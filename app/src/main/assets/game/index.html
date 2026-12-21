@@ -175,7 +175,7 @@ button.soft{background:#2b2664;color:#fff;border-color:var(--line);font-size:20p
 .big:after{content:'';position:absolute;left:10%;right:10%;top:5px;height:36%;border-radius:20px;background:#ffffff59;pointer-events:none}
 .big:active{animation:none;transform:translateY(8px);box-shadow:0 0 0 5px #fff,0 3px 0 5px #0d3b22,0 8px 16px 4px #0008}
 @keyframes pulse{50%{transform:scale(1.05)}}
-#mplay{left:50%;translate:-50% 0;bottom:max(5vh,30px)}
+#mplay{left:50%;translate:-50% 0;bottom:calc(max(5vh,30px) + 40px)}#mpick{position:absolute;left:50%;translate:-50% 0;bottom:max(1.2vh,6px);background:none!important;border:0!important;box-shadow:none!important;color:#cfc8ff;font-size:16px;text-decoration:underline;padding:8px 16px}#maplist{position:absolute;left:50%;bottom:calc(max(5vh,30px) + 20px);translate:-50% 0;z-index:5;display:flex;flex-direction:column;gap:8px;width:min(78vw,300px);padding:14px;border-radius:22px;background:rgba(20,13,63,.94);box-shadow:0 10px 30px #0008}#maplist.hide{display:none}#maplist button{width:100%;min-height:46px;font-size:18px}
 #levels{background:radial-gradient(circle at 20% 30%,#ffffff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 40%,#3a1f8a,#140d3f 70%)}
 #levels:not(.hide){animation:slidein .35s ease-out}#menu:not(.hide):not(.first){animation:fadein .3s ease-out}@keyframes slidein{from{transform:translateX(40px);opacity:0}}@keyframes fadein{from{opacity:0}}
 #lvtop{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 18px);display:flex;align-items:center;gap:12px;padding:0 16px}
@@ -294,6 +294,8 @@ body button.soft{background:rgba(255,255,255,.1);color:#fff;border:2px solid rgb
   <div id="mshadow"></div>
   <img id="hero" src="hero.webp" alt="Three aliens in a trench coat, acting natural" draggable="false">
   <button id="mplay" class="big">Play</button>
+  <button id="mpick" class="quiet">Choose map</button>
+  <div id="maplist" class="hide"></div>
 </section>
 <section class="card hide" id="levels"></section>
 <section class="card hide" id="rest"><h2 data-t="Paused">Paused</h2><div class="foot"><button id="resume">Carry on</button><button id="report" class="quiet">Copy error report</button></div><textarea id="reportbox" class="hide" readonly></textarea></section>
@@ -357,7 +359,7 @@ function size() {
   W = innerWidth || 1; H = innerHeight || 1; gl.setPixelRatio(ratio); gl.setSize(W, H, false); cam.aspect = W / H;
   cam.fov = W < H ? Math.min(72, 2 * Math.atan(.36 * H / W) * 57.3) : 46; cam.updateProjectionMatrix(); hfov = Math.atan(Math.tan(cam.fov / 114.6) * Math.min(1, cam.aspect));
 }
-const BUILD = 'v51', errLog = [], fps = [];
+const BUILD = 'v52', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 addEventListener('error', e => logErr('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => logErr('promise', e.reason && e.reason.message || e.reason, e.reason && e.reason.stack));
 function report() {
@@ -829,7 +831,7 @@ addEventListener('keyup', e => keys.delete(e.code));
 let mode = 'menu', far = 1, best = 0; const bestKey = () => planet === 1 ? 'planet-best-22' : 'planet-best-22p' + planet;
 const menuLayout = () => { const W = innerWidth, H = innerHeight, k = 756 / 1344, logo = $('logo'), hero = $('hero'), sh = $('mshadow'), bg = $('mbg'), btn = $('mplay'); if (!logo) return; const lr = 494 / 900, hr = 1112 / 560;
   if (W <= H * 1.05) { bg.style.objectPosition = '50% 100%'; const ih = Math.max(H, W / k), top = H - ih, lw = Math.min(W * .86, 460, H * .25 / lr), lt = Math.max(16, H * .035); Object.assign(logo.style, { width: lw + 'px', top: lt + 'px', left: '50%' });
-    const feet = top + ih * .79, room = feet - (lt + lw * lr + 4), hh = Math.min(ih * .43, H * .5, room, (H - (H - feet) - 0)); Object.assign(hero.style, { height: hh + 'px', top: feet - hh + 'px', left: '50%' }); Object.assign(sh.style, { width: hh * .62 + 'px', height: hh * .1 + 'px', top: feet - hh * .05 + 'px', left: '50%' }); Object.assign(btn.style, { left: '50%', bottom: 'max(5vh, 30px)', top: '' }); }
+    const feet = top + ih * .79, room = feet - (lt + lw * lr + 4), hh = Math.min(ih * .43, H * .5, room, (H - (H - feet) - 0)); Object.assign(hero.style, { height: hh + 'px', top: feet - hh + 'px', left: '50%' }); Object.assign(sh.style, { width: hh * .62 + 'px', height: hh * .1 + 'px', top: feet - hh * .05 + 'px', left: '50%' }); Object.assign(btn.style, { left: '50%', bottom: 'calc(max(5vh, 30px) + 34px)', top: '' }); }
   else { bg.style.objectPosition = '50% 72%'; const lw = Math.min(W * .4, 500, H * .48 / lr); Object.assign(logo.style, { width: lw + 'px', top: H * .08 + 'px', left: W * .28 + 'px' }); const hh = H * .8; Object.assign(hero.style, { height: hh + 'px', top: H * .13 + 'px', left: W * .72 + 'px' }); Object.assign(sh.style, { width: hh * .62 + 'px', height: hh * .1 + 'px', top: H * .91 + 'px', left: W * .72 + 'px' }); Object.assign(btn.style, { left: W * .28 + 'px', top: H * .08 + lw * lr + 26 + 'px', bottom: 'auto' }); } };
 addEventListener('resize', menuLayout);
 const show = id => { if (id === 'menu') menuLayout(); if (id === 'levels') $('levels').classList.remove('warp'); for (const s of ['menu', 'levels', 'rest', 'end', 'crew']) $(s).classList.toggle('hide', s !== id); $('hud').classList.toggle('hide', outside()); if (id !== 'end') $('end').classList.remove('on'); };
@@ -913,7 +915,9 @@ const hyper = (() => {
   return { go(work, end) { if (job) return; job = { t0: performance.now(), work, end }; cv.style.opacity = 0; cv.style.display = 'block'; requestAnimationFrame(frame); }, get busy() { return !!job; } };
 })();
 let warping = 0;
-$('mplay').onclick = () => { if (warping) return; warping = 1; wakeSound(); note(523, 0, .12, 'triangle', .1); note(784, .08, .18, 'triangle', .1); buzz([20, 30, 40]); note(220, .1, .6, 'sine', .12, 880); hiss(.1, .7, 400, .9, .1, 4500); hyper.go(() => { $('menu').classList.remove('first'); start(); far = 1; tick(1 / 60); }, () => { warping = 0; }); };
+const go = p => { if (warping) return; warping = 1; $('maplist').classList.add('hide'); wakeSound(); note(523, 0, .12, 'triangle', .1); note(784, .08, .18, 'triangle', .1); buzz([20, 30, 40]); note(220, .1, .6, 'sine', .12, 880); hiss(.1, .7, 400, .9, .1, 4500); hyper.go(() => { $('menu').classList.remove('first'); start(p); far = 1; tick(1 / 60); }, () => { warping = 0; }); };
+$('mplay').onclick = () => go();
+$('mpick').onclick = () => { const L = $('maplist'); if (!L.childElementCount) { for (const [n, pl] of Object.entries(PlanetSim.PLANETS)) { const b = document.createElement('button'); b.className = 'soft'; b.textContent = pl.name; b.onclick = () => go(+n); L.append(b); } } L.classList.toggle('hide'); };
 $('next').onclick = garrison; $('pause').onclick = pause; $('resume').onclick = resume;
 $('report').onclick = () => { const txt = report(), box = $('reportbox'), b = $('report'); box.value = txt; const done = () => { b.textContent = 'Copied! Paste it into the chat'; }; const fall = () => { box.classList.remove('hide'); box.focus(); box.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} b.textContent = ok ? 'Copied! Paste it into the chat' : 'Press and hold the text to copy it'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fall); else fall(); };
 document.addEventListener('visibilitychange', () => document.hidden && pause());
