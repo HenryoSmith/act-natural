@@ -28,6 +28,59 @@ body button.soft{background:linear-gradient(var(--p1),var(--p2) 60%,var(--p3));b
 </style>
 </head>
 <body>
+<div id="boot" role="status" aria-label="Loading">
+<style>
+#boot{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:radial-gradient(circle at 20% 30%,#fff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 40%,#3a1f8a,#140d3f 70%);color:#fff;font-family:"Roboto Condensed","Arial Narrow",sans-serif;overflow:hidden;animation:bootstars 30s linear infinite}
+@keyframes bootstars{to{background-position:57px 61px,104px 112px,0 0}}
+#boot.out{opacity:0;pointer-events:none;transition:opacity .45s .3s}
+#bootlogo{width:min(64vw,300px);opacity:0;transform:scale(.8);transition:opacity .5s,transform .6s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 8px 14px #0008)}
+#bootlogo.on{opacity:1;transform:none}
+#bootufo{width:min(46vw,190px);overflow:visible;animation:ufobob 2.2s ease-in-out infinite}
+#boot.out #bootufo{transform:translateY(-75vh) scale(.35);transition:transform .5s cubic-bezier(.6,0,.85,.35);animation:none}
+#boot.out #bootlogo,#boot.out #bootbar,#boot.out #boottxt{opacity:0;transform:scale(.9);transition:opacity .3s,transform .3s}
+@keyframes ufobob{50%{transform:translateY(-8px) rotate(-3deg)}}
+#bootufo .lt{animation:blinky .9s steps(1) infinite}#bootufo .lt:nth-child(2n){animation-delay:.45s}
+@keyframes blinky{50%{fill:#fff}}
+#bootufo .beam{animation:beamw 1.8s ease-in-out infinite;transform-origin:50% 0;transform-box:fill-box}
+@keyframes beamw{50%{opacity:.6;transform:scaleX(.9)}}
+#bootufo .guy{transform-box:fill-box;transform-origin:50% 50%;animation:guyup 2.6s ease-in-out infinite}
+@keyframes guyup{0%{transform:translateY(46px) rotate(0);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateY(-18px) rotate(340deg) scale(.6);opacity:0}}
+#bootbar{position:relative;width:min(72vw,300px);height:24px;border-radius:99px;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.28);box-shadow:inset 0 3px 8px #0007;overflow:hidden;margin-top:6px}
+#bootfill{height:100%;width:4%;border-radius:99px;background:repeating-linear-gradient(-45deg,#ffffff38 0 8px,#0000 8px 16px),linear-gradient(#c6f76a,#5ed43f 52%,#2fae3b);background-size:22.6px 22.6px,100% 100%;animation:bootstripes .6s linear infinite;box-shadow:0 0 14px #7dff6a88}
+@keyframes bootstripes{to{background-position:22.6px 0,0 0}}
+#boottxt{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:52px}
+#bootpc{font:400 22px/1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.04em}
+#boottip{font-weight:700;font-size:16px;color:#cfc8ff;transition:opacity .25s}
+</style>
+<img id="bootlogo" src="logo.webp" alt="" onload="this.classList.add('on')">
+<svg id="bootufo" viewBox="0 0 200 190" aria-hidden="true">
+<path class="beam" d="M78 62h44l46 124H32z" fill="url(#bootbeam)"/>
+<defs><linearGradient id="bootbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8ffb0" stop-opacity=".75"/><stop offset="1" stop-color="#7dff6a" stop-opacity="0"/></linearGradient></defs>
+<g class="guy"><circle cx="100" cy="128" r="7" fill="#ffcf9e" stroke="#1d1640" stroke-width="2.5"/><path d="M93 135h14l2 16H91z" fill="#2196ff" stroke="#1d1640" stroke-width="2.5" stroke-linejoin="round"/><path d="M92 138l-9-8M108 138l9-8M96 151l-3 10M104 151l3 10" stroke="#1d1640" stroke-width="3" stroke-linecap="round"/></g>
+<path d="M66 40c0-20 15-32 34-32s34 12 34 32z" fill="#8ff6ff" fill-opacity=".85" stroke="#1d1640" stroke-width="4"/>
+<circle cx="100" cy="30" r="12" fill="#5ed43f" stroke="#1d1640" stroke-width="3"/><circle cx="95.5" cy="29" r="3" fill="#1d1640"/><circle cx="104.5" cy="29" r="3" fill="#1d1640"/>
+<path d="M76 22q-4-6 0-10" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/>
+<ellipse cx="100" cy="46" rx="78" ry="19" fill="#b9c3e8" stroke="#1d1640" stroke-width="4"/>
+<ellipse cx="100" cy="55" rx="40" ry="9" fill="#6b5bd6" stroke="#1d1640" stroke-width="4"/>
+<g><circle class="lt" cx="42" cy="47" r="5" fill="#ffd23f"/><circle class="lt" cx="71" cy="53" r="5" fill="#ffd23f"/><circle class="lt" cx="100" cy="55" r="5" fill="#ffd23f"/><circle class="lt" cx="129" cy="53" r="5" fill="#ffd23f"/><circle class="lt" cx="158" cy="47" r="5" fill="#ffd23f"/></g>
+</svg>
+<div id="bootbar"><div id="bootfill"></div></div>
+<div id="boottxt"><b id="bootpc">Loading 0%</b><span id="boottip">Ironing the trench coat…</span></div>
+</div>
+<script>
+(() => {
+  const B = document.getElementById('boot'), fill = document.getElementById('bootfill'), pc = document.getElementById('bootpc'), tip = document.getElementById('boottip');
+  const tips = ['Ironing the trench coat…', 'Gluing on human masks…', 'Practising small talk…', 'Hiding the spaceship…', 'Learning to walk on two legs…', 'Rehearsing "nice weather, innit"…', 'Counting the humans…', 'Polishing the tractor beam…'];
+  let k = 0; const tipT = setInterval(() => { tip.style.opacity = 0; setTimeout(() => { k = (k + 1) % tips.length; tip.textContent = tips[k]; tip.style.opacity = 1; }, 250); }, 1400);
+  const t0 = performance.now(), MIN = 1800, TOTAL = 5; let done = 0, shown = 0, ended = false;
+  const tick = () => { done++; };
+  try { document.fonts.ready.then(tick, tick); } catch (e) { tick(); }
+  document.addEventListener('DOMContentLoaded', () => { tick(); for (const id of ['mbg', 'logo', 'hero']) { const im = document.getElementById(id); if (!im) { tick(); continue; } let once = false; const f = () => { if (once) return; once = true; (im.decode ? im.decode() : Promise.resolve()).then(tick, tick); }; if (im.complete) f(); else { im.addEventListener('load', f); im.addEventListener('error', f); } } });
+  const finish = () => { if (ended) return; ended = true; clearInterval(tipT); fill.style.width = '100%'; pc.textContent = 'Ready!'; setTimeout(() => { B.classList.add('out'); try { window.menuIntro && window.menuIntro(); } catch (e) {} setTimeout(() => B.remove(), 900); }, 250); };
+  const step = () => { if (ended) return; const el = performance.now() - t0, want = Math.min(done / TOTAL, el / MIN); shown += (want - shown) * .16 + .002; shown = Math.min(shown, want + .001, 1); fill.style.width = Math.max(4, shown * 100).toFixed(1) + '%'; pc.textContent = 'Loading ' + Math.floor(shown * 100) + '%'; if ((done >= TOTAL && el >= MIN && shown > .985) || el > 10000) finish(); else requestAnimationFrame(step); };
+  requestAnimationFrame(step); setTimeout(finish, 12000);
+})();
+</script>
 <canvas id="view"></canvas>
 <div id="touch"></div>
 
@@ -175,8 +228,79 @@ button.soft{background:#2b2664;color:#fff;border-color:var(--line);font-size:20p
 .big:after{content:'';position:absolute;left:10%;right:10%;top:5px;height:36%;border-radius:20px;background:#ffffff59;pointer-events:none}
 .big:active{animation:none;transform:translateY(8px);box-shadow:0 0 0 5px #fff,0 3px 0 5px #0d3b22,0 8px 16px 4px #0008}
 @keyframes pulse{50%{transform:scale(1.05)}}
-#mplay{left:50%;translate:-50% 0;bottom:calc(max(5vh,30px) + 40px)}#mlinks{position:absolute;left:50%;translate:-50% 0;bottom:max(1.2vh,6px);display:flex;gap:6px;white-space:nowrap}#mlinks button,#lbclose,#lbname{position:static;background:none!important;border:0!important;box-shadow:none!important;color:#cfc8ff;font-size:16px;text-decoration:underline;padding:8px 12px;min-height:0;animation:none}#lbcard{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:6;width:min(88vw,360px);max-height:78vh;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:22px;background:rgba(20,13,63,.96);box-shadow:0 10px 30px #0008;color:#fff}#lbcard.hide{display:none}#lbhead{display:flex;align-items:center;justify-content:space-between}#lbhead b{font:400 26px/1 "Luckiest Guy",Impact,sans-serif;color:#ffd21f;letter-spacing:.5px}#lbclose{text-decoration:none!important;font-size:22px!important}#lbtabs{display:flex;flex-wrap:wrap;gap:6px}#lbtabs button{flex:1 1 30%;min-height:34px;font-size:13px;padding:4px 6px;position:static}#lbtabs button.on{background:#3ddc6a!important;color:#0d3b22}#lbrows{list-style:none;margin:0;padding:0;overflow:auto;display:flex;flex-direction:column;gap:4px;min-height:120px}#lbrows li{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:12px;background:#2b2664;font:400 17px/1 "Luckiest Guy",Impact,sans-serif}#lbrows li i{font-style:normal;width:26px;color:#cfc8ff}#lbrows li span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lbrows li.me{background:#3ddc6a;color:#0d3b22}#lbrows li.me i{color:#0d3b22}#lbrows li.gap{background:none;justify-content:center;color:#8f86c8;padding:0}#lbrows p{margin:20px 0;text-align:center;color:#cfc8ff;font-size:15px}#lbline{display:block;margin-top:4px;font:400 16px/1.2 "Luckiest Guy",Impact,sans-serif;color:#ffd21f}#lbline:empty{display:none}#lbnamebox{display:flex;gap:8px;justify-content:center}#lbnamebox.hide{display:none}#lbnameinput{flex:1;min-width:0;height:44px;border-radius:14px;border:0;padding:0 12px;font:700 18px/1 "Roboto Condensed",sans-serif;color:#110d2e;background:#fff;user-select:text;-webkit-user-select:text}#lbnamesave{min-height:44px!important;padding:0 18px!important;font-size:18px;position:static}
-#namebox{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 4px;color:#fff;font:400 16px/1.2 "Luckiest Guy",Impact,sans-serif;pointer-events:auto}#namebox.hide{display:none}#namebox>div{display:flex;gap:8px}#nameinput{width:min(52vw,210px);height:44px;border-radius:14px;border:0;padding:0 12px;font:700 18px/1 "Roboto Condensed",sans-serif;color:#110d2e;background:#fff;user-select:text;-webkit-user-select:text}#namesave{min-height:44px!important;padding:0 18px!important;font-size:18px}#maplist{position:absolute;left:50%;bottom:calc(max(5vh,30px) + 20px);translate:-50% 0;z-index:5;display:flex;flex-direction:column;gap:8px;width:min(78vw,300px);padding:14px;border-radius:22px;background:rgba(20,13,63,.94);box-shadow:0 10px 30px #0008}#maplist.hide{display:none}#maplist button{width:100%;min-height:46px;font-size:18px}
+#mplay{left:50%;translate:-50% 0;bottom:calc(max(5vh,30px) + 40px)}#mlinks{position:absolute;left:50%;translate:-50% 0;bottom:max(1.2vh,6px);display:flex;gap:6px;white-space:nowrap}#mlinks button{position:static;background:none!important;border:0!important;box-shadow:none!important;color:#cfc8ff;font-size:16px;text-decoration:underline;padding:8px 12px;min-height:0;animation:none}#mtw{position:absolute;left:0;right:0;width:auto!important;top:0;height:42%;pointer-events:none}#mtw i{position:absolute;width:var(--z);height:var(--z);background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:0;animation:twk 2.6s ease-in-out var(--d) infinite;filter:drop-shadow(0 0 4px #fff)}@keyframes twk{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+#mbeam{position:absolute;top:0;translate:-50% 0;opacity:0;pointer-events:none;clip-path:polygon(36% 0,64% 0,100% 100%,0 100%);background:repeating-linear-gradient(0deg,#ffffff22 0 3px,#0000 3px 26px),linear-gradient(#c8ffb000,#c8ffb066 40%,#9dff8acc);background-size:100% 26px,100% 100%;mix-blend-mode:screen}
+#mshine{position:absolute;translate:-50% 0;pointer-events:none;background:linear-gradient(105deg,#0000 42%,#ffffffc0 50%,#0000 58%) 160% 0/300% 100% no-repeat;-webkit-mask:url(logo.webp) 0 0/100% 100%;mask:url(logo.webp) 0 0/100% 100%;mix-blend-mode:screen;animation:pop .7s cubic-bezier(.3,1.6,.5,1) both,bob 3.4s ease-in-out .7s infinite,shine 6s 1s infinite}
+@keyframes shine{0%{background-position:160% 0}22%,100%{background-position:-60% 0}}
+#mpuff{position:absolute;width:0;height:0;pointer-events:none}#mpuff i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:radial-gradient(#f2eeffe6,#cfc8ff80 60%,#0000 72%);opacity:0;scale:var(--s)}
+@keyframes puff{0%{transform:translate(0,0) scale(.3);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.4);opacity:0}}
+#mboard{position:absolute;right:max(16px,calc(env(safe-area-inset-right) + 10px));bottom:max(14px,calc(env(safe-area-inset-bottom) + 8px));width:66px;height:66px;min-height:0;padding:0!important;border-radius:50%!important;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#c58bff,#8b27ff 55%,#5d12c4)!important;border:4px solid #1d1640!important;box-shadow:0 0 0 4px #fff,0 8px 0 4px #1d1640,0 14px 22px 4px #0008!important;overflow:visible;-webkit-tap-highlight-color:transparent;animation:bpop .5s .2s cubic-bezier(.3,1.6,.5,1) both}
+#mboard svg{width:42px;height:42px;margin-top:-6px;animation:cupwig 4.5s 2s infinite}
+#mboard span{position:absolute;left:50%;bottom:-13px;translate:-50% 0;white-space:nowrap;padding:5px 8px 3px;border-radius:8px;background:var(--yel);border:3px solid #1d1640;color:#1d1640;font:400 12px/1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.04em;rotate:-4deg}
+#mboard:active{transform:translateY(6px);box-shadow:0 0 0 4px #fff,0 2px 0 4px #1d1640!important}
+@keyframes cupwig{0%,84%,100%{transform:none}87%{transform:rotate(-14deg) scale(1.12)}90%{transform:rotate(11deg) scale(1.12)}93%{transform:rotate(-7deg)}96%{transform:rotate(3deg)}}
+@keyframes bpop{0%{transform:scale(0) rotate(-10deg)}}
+@keyframes bgin{from{transform:scale(1.2);filter:brightness(.25) saturate(.4)}}
+@keyframes ldrop{0%{transform:translateY(-140%) rotate(-8deg);opacity:0}10%{opacity:1}55%{transform:translateY(6%) scale(1.07,.9) rotate(2deg)}75%{transform:translateY(-2%) scale(.98,1.04)}100%{transform:none}}
+@keyframes beamdown{0%{transform:translateY(calc(var(--drop) * -1)) rotate(-10deg) scale(.8)}65%{transform:translateY(-26px) rotate(5deg) scale(.96)}80%{transform:translateY(0) scale(1.1,.86)}91%{transform:scale(.95,1.06)}100%{transform:none}}
+@keyframes look{25%{transform:rotate(-6deg)}60%{transform:rotate(6deg)}}
+@keyframes shin{0%{transform:scale(.15);opacity:0}80%{transform:scale(1.15);opacity:1}}
+@keyframes beamon{0%{opacity:0;transform:scaleX(.15)}14%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0;transform:scaleX(.5)}}
+@keyframes fadeup{from{opacity:0;transform:translateY(12px)}}
+#menu.intro #mbg{animation:bgin 1.7s cubic-bezier(.2,.7,.2,1) both}
+#menu.intro #logo{animation:ldrop .95s .25s cubic-bezier(.3,1.2,.5,1) both,bob 3.4s ease-in-out 1.2s infinite}
+#menu.intro #mshine{animation:ldrop .95s .25s cubic-bezier(.3,1.2,.5,1) both,bob 3.4s ease-in-out 1.2s infinite,shine 6s 1.25s infinite}
+#menu.intro #mbeam{animation:beamon 1.75s .5s ease-out both}
+#menu.intro #hero{animation:beamdown 1.35s .65s cubic-bezier(.35,.1,.3,1) both,look 1.1s 2.1s ease-in-out,sway 3.2s ease-in-out 3.2s infinite}
+#menu.intro #mshadow{animation:shin 1.35s .65s both}
+#menu.intro #mpuff i{animation:puff .75s 1.72s ease-out both}
+#menu.intro #mplay{animation:bpop .55s 2s cubic-bezier(.3,1.6,.5,1) both,pulse 1.6s ease-in-out 2.8s infinite}
+#menu.intro #mboard{animation:bpop .5s 2.25s cubic-bezier(.3,1.6,.5,1) both}
+#menu.intro #mlinks{animation:fadeup .4s 2.4s both}
+#lbscreen{position:absolute;inset:0;width:auto!important;z-index:8;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(circle at 20% 30%,#fff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 30%,#4a24a8,#140d3f 72%);animation:lbin .3s cubic-bezier(.3,1.3,.5,1)}#lbscreen.hide{display:none}
+@keyframes lbin{from{opacity:0;transform:translateY(24px)}}
+#lbin{display:flex;flex-direction:column;align-items:stretch;gap:12px;width:min(100%,460px);margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 18px);color:#fff}
+#lbtop{display:flex;align-items:center;gap:12px}
+#lbtop h2{flex:1;margin:0;padding-top:4px;font:400 32px/1 "Luckiest Guy",Impact,sans-serif;color:var(--yel);letter-spacing:.02em;text-shadow:0 3px 0 #1d1640,0 0 18px #ffd23f55}
+#lbclose{width:48px;height:48px;min-height:0;padding:0!important;display:grid;place-items:center;border-radius:50%!important;background:rgba(255,255,255,.12)!important;border:2px solid rgba(255,255,255,.3)!important;box-shadow:none!important}#lbclose svg{width:24px;height:24px}
+#lbcup svg{width:46px;height:46px;display:block;animation:cupwig 4.5s 1s infinite;filter:drop-shadow(0 0 10px #ffd23f66)}
+#lbtabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 6px;margin:0 -14px;padding-inline:14px;scroll-snap-type:x proximity}#lbtabs::-webkit-scrollbar{display:none}
+#lbtabs button{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:4px 15px 0!important;font:400 15px/1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.03em;scroll-snap-align:center;box-shadow:none}
+#lbtabs button i{width:14px;height:14px;margin-top:-3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,var(--c) 45%,#0006);box-shadow:0 0 8px var(--c)}
+#lbtabs button.on{background:var(--yel)!important;color:#1d1640;border:0!important;box-shadow:0 6px 16px #ffbe2855!important}
+#lbpod{position:relative;display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:6px;height:204px;padding:0 4px;isolation:isolate;margin-top:4px}
+#lbpod:before{content:'';position:absolute;left:50%;top:-110px;width:340px;height:340px;margin-left:-170px;z-index:-1;border-radius:50%;background:repeating-conic-gradient(#ffd23f26 0 9deg,#0000 9deg 24deg);-webkit-mask:radial-gradient(#000 20%,#0000 66%);mask:radial-gradient(#000 20%,#0000 66%);animation:rays 24s linear infinite}
+@keyframes rays{to{transform:rotate(360deg)}}
+.pd{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
+.pdav{position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#2b2664;border:4px solid var(--m);box-shadow:0 0 0 3px #1d1640,0 0 18px var(--m);animation:popin .45s calc(var(--i) * .14s + .3s) cubic-bezier(.3,1.6,.5,1) both}
+.pd.p1 .pdav{width:66px;height:66px}.pdav svg{width:84%;height:84%}
+.pd.empty .pdav svg{opacity:.25;filter:grayscale(1)}
+.pdcrown{position:absolute;left:50%;top:-30px;width:40px;margin-left:-20px;animation:crown .6s calc(var(--i) * .14s + .55s) cubic-bezier(.3,1.6,.5,1) both,crownbob 2.4s ease-in-out 1.4s infinite}
+@keyframes crown{from{transform:translateY(-40px) rotate(-30deg);opacity:0}}@keyframes crownbob{50%{transform:translateY(-4px) rotate(-6deg)}}
+.pdname{max-width:100%;margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 16px/1.1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.02em;animation:popin .45s calc(var(--i) * .14s + .38s) cubic-bezier(.3,1.6,.5,1) both}
+.pdscore{font:400 15px/1.1 "Luckiest Guy",Impact,sans-serif;color:var(--yel);animation:popin .45s calc(var(--i) * .14s + .42s) cubic-bezier(.3,1.6,.5,1) both}
+.pdyou{margin-top:2px;padding:3px 7px 1px;border-radius:7px;background:#ff6b80;color:#fff;font:400 11px/1 "Luckiest Guy",Impact,sans-serif;animation:popin .45s calc(var(--i) * .14s + .45s) cubic-bezier(.3,1.6,.5,1) both}
+.pdblock{width:100%;height:var(--h);margin-top:6px;border-radius:14px 14px 4px 4px;display:grid;place-items:center;background:linear-gradient(#fff6 0 7px,#0000 7px),linear-gradient(var(--m),var(--m2));border:3px solid #1d1640;box-shadow:inset 0 -8px 0 #0002,0 8px 18px #0006;transform-origin:50% 100%;animation:grow .55s calc(var(--i) * .14s) cubic-bezier(.3,1.35,.5,1) both}
+.pdblock i{font:400 34px/1 "Luckiest Guy",Impact,sans-serif;font-style:normal;color:#fff;padding-top:6px;text-shadow:0 3px 0 #1d164099}
+.pd.p1{--m:#ffd23f;--m2:#ff9d1c;--h:78px}.pd.p2{--m:#e4e8ff;--m2:#99a1d6;--h:56px}.pd.p3{--m:#ffb07a;--m2:#c9672f;--h:40px}
+@keyframes grow{from{transform:scaleY(0)}}@keyframes popin{from{transform:scale(0);opacity:0}}
+#lbrows{list-style:none;margin:0;padding:7px;display:grid;gap:4px;border-radius:20px;background:rgba(22,15,60,.72);border:2px solid rgba(255,255,255,.1)}
+#lbrows li{display:flex;align-items:center;gap:10px;height:36px;padding:0 14px 0 6px;border-radius:13px;background:rgba(255,255,255,.06);font:400 17px/1 "Luckiest Guy",Impact,sans-serif;animation:rowin .35s calc(var(--i) * .045s + .35s) ease-out both}
+#lbrows li i{display:grid;place-items:center;width:28px;height:28px;padding-top:3px;border-radius:50%;background:rgba(255,255,255,.14);font-style:normal;font-size:14px;color:#cfc8ff}
+#lbrows li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding-top:3px}
+#lbrows li b{padding-top:3px;color:var(--yel)}
+#lbrows li.me{background:rgba(255,107,128,.35);box-shadow:inset 0 0 0 2px #ff6b80}#lbrows li.me i{background:#fff;color:#1d9a49}
+#lbrows li.sk{background:linear-gradient(90deg,#ffffff0d 30%,#ffffff22 50%,#ffffff0d 70%) 0 0/300% 100%;animation:skel 1.2s linear infinite}
+@keyframes skel{from{background-position:100% 0}to{background-position:-50% 0}}
+#lbrows p{margin:16px 8px;text-align:center;color:#cfc8ff;font-weight:700;font-size:16px}#lbrows p button{display:block;margin:12px auto 0;min-height:42px;font-size:16px}
+@keyframes rowin{from{opacity:0;transform:translateX(30px)}}
+#lbyou{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;border-radius:20px;background:linear-gradient(100deg,rgba(255,107,128,.42),rgba(139,39,255,.35));border:2px solid #ff6b80aa;box-shadow:0 8px 22px #0005;animation:fadeup .4s .6s both}
+#lbyou:empty{display:none}#lbyou .av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#2b2664;border:3px solid #fff}#lbyou .av svg{width:86%}
+#lbyou div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left}#lbyou b{font:400 19px/1.1 "Luckiest Guy",Impact,sans-serif}#lbyou small{font-weight:700;font-size:14px;color:#ffe2e7}
+#lbyou em{font:400 24px/1 "Luckiest Guy",Impact,sans-serif;font-style:normal;color:var(--yel);padding-top:3px}
+#lbname{align-self:center;min-height:42px!important;font-size:16px!important;padding:0 20px!important}
+#lbnamebox{display:flex;gap:8px;justify-content:center}#lbnamebox.hide{display:none}#lbnameinput{flex:1;min-width:0;height:46px;border-radius:14px;border:0;padding:0 14px;font:700 18px/1 "Roboto Condensed",sans-serif;color:#110d2e;background:#fff;user-select:text;-webkit-user-select:text}#lbnamesave{min-height:46px!important;padding:0 20px!important;font-size:18px}
+#lbline{display:block;margin-top:4px;font:400 16px/1.2 "Luckiest Guy",Impact,sans-serif;color:#ffd21f}#lbline:empty{display:none}#namebox{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 4px;color:#fff;font:400 16px/1.2 "Luckiest Guy",Impact,sans-serif;pointer-events:auto}#namebox.hide{display:none}#namebox>div{display:flex;gap:8px}#nameinput{width:min(52vw,210px);height:44px;border-radius:14px;border:0;padding:0 12px;font:700 18px/1 "Roboto Condensed",sans-serif;color:#110d2e;background:#fff;user-select:text;-webkit-user-select:text}#namesave{min-height:44px!important;padding:0 18px!important;font-size:18px}#maplist{position:absolute;left:50%;bottom:calc(max(5vh,30px) + 20px);translate:-50% 0;z-index:5;display:flex;flex-direction:column;gap:8px;width:min(78vw,300px);padding:14px;border-radius:22px;background:rgba(20,13,63,.94);box-shadow:0 10px 30px #0008}#maplist.hide{display:none}#maplist button{width:100%;min-height:46px;font-size:18px}
 #levels{background:radial-gradient(circle at 20% 30%,#ffffff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 40%,#3a1f8a,#140d3f 70%)}
 #levels:not(.hide){animation:slidein .35s ease-out}#menu:not(.hide):not(.first){animation:fadein .3s ease-out}@keyframes slidein{from{transform:translateX(40px);opacity:0}}@keyframes fadein{from{opacity:0}}
 #lvtop{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 18px);display:flex;align-items:center;gap:12px;padding:0 16px}
@@ -289,15 +413,15 @@ body button.soft{background:rgba(255,255,255,.1);color:#fff;border:2px solid rgb
 #warpfx{position:fixed;inset:0;width:100%;height:100%;z-index:50;pointer-events:none;display:none}
 </style>
 <section class="card first" id="menu">
-  <img id="mbg" src="bg.jpg" alt="" draggable="false">
+  <img id="mbg" src="bg.jpg" alt="" draggable="false"><div id="mtw" aria-hidden="true"></div><div id="mbeam" aria-hidden="true"></div>
   <h1 class="sr">Act Natural!</h1>
-  <img id="logo" src="logo.webp" alt="" draggable="false">
-  <div id="mshadow"></div>
+  <img id="logo" src="logo.webp" alt="" draggable="false"><div id="mshine" aria-hidden="true"></div>
+  <div id="mshadow"></div><div id="mpuff" aria-hidden="true"><i style="--dx:-70px;--dy:-14px;--s:1.2"></i><i style="--dx:-46px;--dy:-30px;--s:0.9"></i><i style="--dx:-22px;--dy:-40px;--s:0.7"></i><i style="--dx:24px;--dy:-38px;--s:0.75"></i><i style="--dx:48px;--dy:-28px;--s:0.95"></i><i style="--dx:72px;--dy:-12px;--s:1.2"></i><i style="--dx:0px;--dy:-20px;--s:0.6"></i></div>
   <img id="hero" src="hero.webp" alt="Three aliens in a trench coat, acting natural" draggable="false">
   <button id="mplay" class="big">Play</button>
-  <div id="mlinks"><button id="mpick" class="quiet">Choose map</button><button id="mboard" class="quiet">Leaderboard</button></div>
+  <div id="mlinks"><button id="mpick" class="quiet">Choose map</button></div><button id="mboard" aria-label="Leaderboard"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 16H9c0 10 5 14 11 14M45 16h10c0 10-5 14-11 14" fill="none" stroke="#1d1640" stroke-width="4.5" stroke-linecap="round"/><path d="M18 9h28v12c0 10-6 17-14 17S18 31 18 21z" fill="#ffd23f" stroke="#1d1640" stroke-width="4.5" stroke-linejoin="round"/><path d="M23 13v8c0 5 2 9 5 11" fill="none" stroke="#fff6" stroke-width="3.5" stroke-linecap="round"/><path d="M28 38h8v7h-8z" fill="#ffb21f" stroke="#1d1640" stroke-width="4.5" stroke-linejoin="round"/><path d="M19 46h26v9H19z" fill="#ffd23f" stroke="#1d1640" stroke-width="4.5" stroke-linejoin="round"/><path d="M32 15.5l2.1 4.3 4.7.6-3.4 3.2.9 4.7-4.3-2.3-4.3 2.3.9-4.7-3.4-3.2 4.7-.6z" fill="#fff"/></svg><span>Top 10</span></button>
   <div id="maplist" class="hide"></div>
-  <div id="lbcard" class="hide"><div id="lbhead"><b>Leaderboard</b><button id="lbclose" class="quiet" aria-label="Close">✕</button></div><div id="lbtabs"></div><ol id="lbrows"></ol><div id="lbnamebox" class="hide"><input id="lbnameinput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name"><button id="lbnamesave" class="soft">Save</button></div><button id="lbname" class="quiet">Change name</button></div>
+  <div id="lbscreen" class="hide" role="dialog" aria-label="Leaderboard"><div id="lbin"><div id="lbtop"><button id="lbclose" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Leaderboard</h2><span id="lbcup"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 16H9c0 10 5 14 11 14M45 16h10c0 10-5 14-11 14" fill="none" stroke="#1d1640" stroke-width="4.5" stroke-linecap="round"/><path d="M18 9h28v12c0 10-6 17-14 17S18 31 18 21z" fill="#ffd23f" stroke="#1d1640" stroke-width="4.5" stroke-linejoin="round"/><path d="M23 13v8c0 5 2 9 5 11" fill="none" stroke="#fff6" stroke-width="3.5" stroke-linecap="round"/><path d="M28 38h8v7h-8z" fill="#ffb21f" stroke="#1d1640" stroke-width="4.5" stroke-linejoin="round"/><path d="M19 46h26v9H19z" fill="#ffd23f" stroke="#1d1640" stroke-width="4.5" stroke-linejoin="round"/><path d="M32 15.5l2.1 4.3 4.7.6-3.4 3.2.9 4.7-4.3-2.3-4.3 2.3.9-4.7-3.4-3.2 4.7-.6z" fill="#fff"/></svg></span></div><div id="lbtabs"></div><div id="lbpod"></div><ol id="lbrows"></ol><div id="lbyou"></div><div id="lbnamebox" class="hide"><input id="lbnameinput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name"><button id="lbnamesave">Save</button></div><button id="lbname" class="soft">Change name</button></div></div>
 </section>
 <section class="card hide" id="levels"></section>
 <section class="card hide" id="rest"><h2 data-t="Paused">Paused</h2><div class="foot"><button id="resume">Carry on</button><button id="report" class="quiet">Copy error report</button></div><textarea id="reportbox" class="hide" readonly></textarea></section>
@@ -368,18 +492,37 @@ const lbCall = (fn, body) => fetch(LB.url + fn, { method: 'POST', headers: { api
 const lbSubmit = (pl, sc) => lbCall('submit_score', { p_player: lbId(), p_name: store.get('an-name') || 'Alien', p_planet: pl, p_score: Math.max(0, Math.min(5000, Math.round(sc))) });
 const bestOf = pl => +store.get(pl === 1 ? 'planet-best-22' : 'planet-best-22p' + pl) || 0;
 let lbTab = 2;
+const MAPC = { 1: '#3ddc6a', 2: '#2196ff', 3: '#ff3d9a', 4: '#00f5d4', 5: '#ff8a1f', 6: '#9fb6ff' };
+const FACE = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 9l3 5M27 9l-3 5" stroke="#1d1640" stroke-width="3" stroke-linecap="round"/><circle cx="13" cy="8" r="2.6" fill="#5ed43f" stroke="#1d1640" stroke-width="2"/><circle cx="27" cy="8" r="2.6" fill="#5ed43f" stroke="#1d1640" stroke-width="2"/><circle cx="20" cy="23" r="14.5" fill="#5ed43f" stroke="#1d1640" stroke-width="3"/><ellipse cx="14.5" cy="22" rx="4.3" ry="5.6" fill="#fff"/><ellipse cx="25.5" cy="22" rx="4.3" ry="5.6" fill="#fff"/><circle cx="15.3" cy="23" r="2.3" fill="#1d1640"/><circle cx="24.7" cy="23" r="2.3" fill="#1d1640"/><path d="M15.5 30q4.5 2.6 9 0" stroke="#1d1640" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>', CROWN = '<svg viewBox="0 0 48 34" aria-hidden="true"><path d="M5 12l9 8 10-16 10 16 9-8-4 19H9z" fill="#ffd23f" stroke="#1d1640" stroke-width="3.5" stroke-linejoin="round"/><circle cx="24" cy="21" r="3" fill="#ff4766"/><circle cx="5" cy="12" r="3" fill="#ffd23f" stroke="#1d1640" stroke-width="2.5"/><circle cx="43" cy="12" r="3" fill="#ffd23f" stroke="#1d1640" stroke-width="2.5"/><circle cx="24" cy="4" r="3" fill="#ffd23f" stroke="#1d1640" stroke-width="2.5"/></svg>';
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+function lbTabs() {
+  const tabs = $('lbtabs');
+  if (!tabs.childElementCount) for (const [n, p] of Object.entries(PlanetSim.PLANETS)) { const b = document.createElement('button'); b.className = 'soft'; b.innerHTML = `<i style="--c:${MAPC[n] || '#fff'}"></i>`; b.append(p.name); b.dataset.p = n; b.onclick = () => lbShow(+n); tabs.append(b); }
+  for (const b of tabs.children) { const on = +b.dataset.p === lbTab; b.classList.toggle('on', on); b.classList.toggle('soft', !on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }
+}
+function lbPodium(top) {
+  $('lbpod').innerHTML = [2, 1, 3].map((n, k) => { const x = top[n - 1]; return `<div class="pd p${n}${x ? '' : ' empty'}${x && x.me ? ' me' : ''}" style="--i:${[1, 2, 0][k]}"><div class="pdav">${n === 1 && x ? `<span class="pdcrown">${CROWN}</span>` : ''}${FACE}</div><b class="pdname">${x ? esc(x.name) : '—'}</b><span class="pdscore">${x ? x.score : '&nbsp;'}</span>${x && x.me ? '<span class="pdyou">You</span>' : ''}<div class="pdblock"><i>${n}</i></div></div>`; }).join('');
+}
 function lbShow(pl = lbTab) {
-  lbTab = pl; const tabs = $('lbtabs'), rows = $('lbrows');
-  if (!tabs.childElementCount) for (const [n, p] of Object.entries(PlanetSim.PLANETS)) { const b = document.createElement('button'); b.className = 'soft'; b.textContent = p.name; b.dataset.p = n; b.onclick = () => lbShow(+n); tabs.append(b); }
-  for (const b of tabs.children) b.classList.toggle('on', +b.dataset.p === pl);
-  rows.innerHTML = '<p>Loading…</p>'; $('lbname').textContent = store.get('an-name') ? `Change name (${store.get('an-name')})` : 'Set your name';
+  lbTab = pl; lbTabs(); const rows = $('lbrows'), you = $('lbyou'), map = PlanetSim.PLANETS[pl].name;
+  lbPodium([]); rows.innerHTML = Array.from({ length: 7 }, () => '<li class="sk"></li>').join(''); you.innerHTML = '';
+  $('lbname').textContent = store.get('an-name') ? `Change name (${store.get('an-name')})` : 'Set your name';
   lbCall('leaderboard', { p_planet: pl, p_player: lbId() }).then(list => {
-    if (lbTab !== pl) return; if (!list.length) { rows.innerHTML = '<p>No scores yet. Be the first!</p>'; return; }
-    rows.replaceChildren(...list.flatMap((x, k) => { const li = document.createElement('li'); li.className = x.me ? 'me' : ''; li.innerHTML = '<i></i><span></span><b></b>'; li.children[0].textContent = x.rank; li.children[1].textContent = x.me ? x.name + ' (you)' : x.name; li.children[2].textContent = x.score; const out = []; if (k && x.rank > list[k - 1].rank + 1) { const g = document.createElement('li'); g.className = 'gap'; g.textContent = '…'; out.push(g); } out.push(li); return out; }));
-  }, () => { if (lbTab === pl) rows.innerHTML = '<p>Leaderboard offline. Check your connection.</p>'; });
+    if (lbTab !== pl) return;
+    const top = list.filter((x, k) => k < 10 && x.rank <= 10), mine = list.find(x => x.me);
+    lbPodium(top);
+    const rest = top.slice(3);
+    rows.innerHTML = rest.length ? rest.map((x, k) => `<li class="${x.me ? 'me' : ''}" style="--i:${k}"><i>${x.rank}</i><span>${esc(x.me ? x.name + ' (you)' : x.name)}</span><b>${x.score}</b></li>`).join('') : `<p>${top.length ? 'Places 4 to 10 are up for grabs!' : `No scores on ${esc(map)} yet. Be the first!`}</p>`;
+    let head, sub;
+    if (!mine) { head = 'Not on the board yet'; sub = `Play ${map} to get a score`; }
+    else if (mine.rank === 1) { head = `You're #1!`; sub = 'Top alien. Everyone is chasing you.'; }
+    else if (mine.rank <= 10) { const up = top[top.indexOf(mine) - 1] || top[mine.rank - 2]; head = `You're #${mine.rank}`; sub = up ? `${up.score - mine.score + 1} more to beat ${up.name}` : 'Keep climbing!'; }
+    else { const tenth = top[top.length - 1]; head = `You're #${mine.rank}`; sub = tenth ? `${tenth.score - mine.score + 1} more to reach the top 10` : 'Keep climbing!'; }
+    you.innerHTML = `<span class="av">${FACE}</span><div><b></b><small></small></div>${mine ? `<em>${mine.score}</em>` : ''}`; you.querySelector('b').textContent = head; you.querySelector('small').textContent = sub;
+  }, () => { if (lbTab !== pl) return; rows.innerHTML = '<p>Leaderboard offline.<br>Check your connection.<button class="soft" id="lbretry">Try again</button></p>'; $('lbretry').onclick = () => lbShow(pl); });
 }
 function askName(after) { const nb = $('namebox'); nb.classList.remove('hide'); const inp = $('nameinput'); inp.value = store.get('an-name') || ''; $('namesave').onclick = () => { const v = inp.value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); return; } store.set('an-name', v); nb.classList.add('hide'); for (const n of Object.keys(PlanetSim.PLANETS)) { const b = bestOf(+n); if (b > 0) lbSubmit(+n, b).catch(() => {}); } after && after(); }; }
-const BUILD = 'v53', errLog = [], fps = [];
+const BUILD = 'v54', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 addEventListener('error', e => logErr('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => logErr('promise', e.reason && e.reason.message || e.reason, e.reason && e.reason.stack));
 function report() {
@@ -852,9 +995,18 @@ let mode = 'menu', far = 1, best = 0; const bestKey = () => planet === 1 ? 'plan
 const menuLayout = () => { const W = innerWidth, H = innerHeight, k = 756 / 1344, logo = $('logo'), hero = $('hero'), sh = $('mshadow'), bg = $('mbg'), btn = $('mplay'); if (!logo) return; const lr = 494 / 900, hr = 1112 / 560;
   if (W <= H * 1.05) { bg.style.objectPosition = '50% 100%'; const ih = Math.max(H, W / k), top = H - ih, lw = Math.min(W * .86, 460, H * .25 / lr), lt = Math.max(16, H * .035); Object.assign(logo.style, { width: lw + 'px', top: lt + 'px', left: '50%' });
     const feet = top + ih * .79, room = feet - (lt + lw * lr + 4), hh = Math.min(ih * .43, H * .5, room, (H - (H - feet) - 0)); Object.assign(hero.style, { height: hh + 'px', top: feet - hh + 'px', left: '50%' }); Object.assign(sh.style, { width: hh * .62 + 'px', height: hh * .1 + 'px', top: feet - hh * .05 + 'px', left: '50%' }); Object.assign(btn.style, { left: '50%', bottom: 'calc(max(5vh, 30px) + 34px)', top: '' }); }
-  else { bg.style.objectPosition = '50% 72%'; const lw = Math.min(W * .4, 500, H * .48 / lr); Object.assign(logo.style, { width: lw + 'px', top: H * .08 + 'px', left: W * .28 + 'px' }); const hh = H * .8; Object.assign(hero.style, { height: hh + 'px', top: H * .13 + 'px', left: W * .72 + 'px' }); Object.assign(sh.style, { width: hh * .62 + 'px', height: hh * .1 + 'px', top: H * .91 + 'px', left: W * .72 + 'px' }); Object.assign(btn.style, { left: W * .28 + 'px', top: H * .08 + lw * lr + 26 + 'px', bottom: 'auto' }); } };
+  else { bg.style.objectPosition = '50% 72%'; const lw = Math.min(W * .4, 500, H * .48 / lr); Object.assign(logo.style, { width: lw + 'px', top: H * .08 + 'px', left: W * .28 + 'px' }); const hh = H * .8; Object.assign(hero.style, { height: hh + 'px', top: H * .13 + 'px', left: W * .72 + 'px' }); Object.assign(sh.style, { width: hh * .62 + 'px', height: hh * .1 + 'px', top: H * .91 + 'px', left: W * .72 + 'px' }); Object.assign(btn.style, { left: W * .28 + 'px', top: H * .08 + lw * lr + 26 + 'px', bottom: 'auto' }); } menuFx(); };
+const menuFx = () => { const logo = $('logo'), hero = $('hero'), sh = $('mshadow'), sn = $('mshine'), bm = $('mbeam'), pf = $('mpuff'); if (!sn) return; const lw = parseFloat(logo.style.width), ht = parseFloat(hero.style.top), hh = parseFloat(hero.style.height);
+  Object.assign(sn.style, { width: lw + 'px', height: lw * 494 / 900 + 'px', top: logo.style.top, left: logo.style.left });
+  Object.assign(bm.style, { left: hero.style.left, width: hh * .95 + 'px', height: ht + hh * .98 + 'px' }); hero.style.setProperty('--drop', ht + hh + 40 + 'px');
+  Object.assign(pf.style, { left: sh.style.left, top: parseFloat(sh.style.top) + parseFloat(sh.style.height) * .4 + 'px' }); pf.style.scale = Math.max(.6, Math.min(1.4, hh / 300)); };
+{ const tw = $('mtw'); if (tw) for (let i = 0; i < 9; i++) { const e = document.createElement('i'); e.style.cssText = `left:${(4 + Math.random() * 92).toFixed(1)}%;top:${(4 + Math.random() * 90).toFixed(1)}%;--z:${(6 + Math.random() * 9).toFixed(0)}px;--d:${(Math.random() * 2.6).toFixed(2)}s`; tw.append(e); } }
+let introT = 0;
+window.menuIntro = () => { const m = $('menu'); if (!m || m.classList.contains('hide')) return; menuLayout(); m.classList.remove('intro'); void m.offsetWidth; m.classList.add('intro'); introT = performance.now();
+  const skip = () => { if (performance.now() - introT > 2900) return; for (const a of m.getAnimations ? m.getAnimations({ subtree: true }) : []) { const t = a.effect && a.effect.getTiming && a.effect.getTiming(); if (t && t.iterations !== Infinity) try { a.finish(); } catch (e) {} } };
+  m.addEventListener('pointerdown', skip, { once: true, capture: true }); };
 addEventListener('resize', menuLayout);
-const show = id => { if (id === 'menu') menuLayout(); if (id === 'levels') $('levels').classList.remove('warp'); for (const s of ['menu', 'levels', 'rest', 'end', 'crew']) $(s).classList.toggle('hide', s !== id); $('hud').classList.toggle('hide', outside()); if (id !== 'end') $('end').classList.remove('on'); };
+const show = id => { if (id === 'menu') menuLayout(); else $('menu').classList.remove('intro'); if (id === 'levels') $('levels').classList.remove('warp'); for (const s of ['menu', 'levels', 'rest', 'end', 'crew']) $(s).classList.toggle('hide', s !== id); $('hud').classList.toggle('hide', outside()); if (id !== 'end') $('end').classList.remove('on'); };
 const clock = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const held = () => { try { return JSON.parse(store.get('planet-held') || '[]'); } catch { return []; } }, perkOf = () => [];
 const wakeSound = () => { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} };
@@ -937,11 +1089,11 @@ const hyper = (() => {
 let warping = 0;
 const go = p => { if (warping) return; warping = 1; $('maplist').classList.add('hide'); wakeSound(); note(523, 0, .12, 'triangle', .1); note(784, .08, .18, 'triangle', .1); buzz([20, 30, 40]); note(220, .1, .6, 'sine', .12, 880); hiss(.1, .7, 400, .9, .1, 4500); hyper.go(() => { $('menu').classList.remove('first'); start(p); far = 1; tick(1 / 60); }, () => { warping = 0; }); };
 $('mplay').onclick = () => go();
-$('mboard').onclick = () => { $('maplist').classList.add('hide'); $('lbcard').classList.remove('hide'); lbShow(lbTab); };
-$('lbclose').onclick = () => $('lbcard').classList.add('hide');
+$('mboard').onclick = () => { $('maplist').classList.add('hide'); $('lbscreen').classList.remove('hide'); $('lbscreen').scrollTop = 0; lbShow(lbTab); };
+$('lbclose').onclick = () => { $('lbscreen').classList.add('hide'); $('lbnamebox').classList.add('hide'); };
 $('lbname').onclick = () => { const box = $('lbnamebox'), inp = $('lbnameinput'); box.classList.toggle('hide'); inp.value = store.get('an-name') || ''; if (!box.classList.contains('hide')) inp.focus(); };
 $('lbnamesave').onclick = () => { const c = $('lbnameinput').value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (c.length < 2) { $('lbnameinput').focus(); return; } store.set('an-name', c); $('lbnamebox').classList.add('hide'); Promise.all(Object.keys(PlanetSim.PLANETS).map(n => bestOf(+n) > 0 ? lbSubmit(+n, bestOf(+n)).catch(() => {}) : 0)).then(() => lbShow(lbTab)); };
-$('mpick').onclick = () => { $('lbcard').classList.add('hide'); const L = $('maplist'); if (!L.childElementCount) { for (const [n, pl] of Object.entries(PlanetSim.PLANETS)) { const b = document.createElement('button'); b.className = 'soft'; b.textContent = pl.name; b.onclick = () => go(+n); L.append(b); } } L.classList.toggle('hide'); };
+$('mpick').onclick = () => { $('lbscreen').classList.add('hide'); const L = $('maplist'); if (!L.childElementCount) { for (const [n, pl] of Object.entries(PlanetSim.PLANETS)) { const b = document.createElement('button'); b.className = 'soft'; b.textContent = pl.name; b.onclick = () => go(+n); L.append(b); } } L.classList.toggle('hide'); };
 $('next').onclick = garrison; $('pause').onclick = pause; $('resume').onclick = resume;
 $('report').onclick = () => { const txt = report(), box = $('reportbox'), b = $('report'); box.value = txt; const done = () => { b.textContent = 'Copied! Paste it into the chat'; }; const fall = () => { box.classList.remove('hide'); box.focus(); box.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} b.textContent = ok ? 'Copied! Paste it into the chat' : 'Press and hold the text to copy it'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fall); else fall(); };
 document.addEventListener('visibilitychange', () => document.hidden && pause());
@@ -987,7 +1139,7 @@ function finish(win, by, why = '') {
     if (record) { $('newbest').className = 'on'; $('bestline').textContent = prev ? `Old best ${prev}` : 'First score on ' + sim.place.name; [784, 988, 1175, 1568].forEach((f, i) => note(f, i * .09, .35, 'triangle', .16)); buzz([30, 30, 30, 30, 80]); confetti(win ? 140 : 70, .25); }
     else { $('bestline').textContent = prev ? `Best ${prev} · ${prev - score} short` : 'Catch some humans to set a score'; if (!win) note(220, 0, .4, 'sine', .08, 180); }
     if (!win) $('again').classList.add('nudge');
-    { const pl = planet, sc = score, lbl = $('lbline'), send = () => { lbl.textContent = 'Saving to the leaderboard…'; lbSubmit(pl, sc).then(r => lbl.textContent = `You're #${r} on ${sim.place.name}`, () => lbl.textContent = 'Leaderboard offline'); };
+    { const pl = planet, sc = score, lbl = $('lbline'); lbTab = pl; const _x = 0, send = () => { lbl.textContent = 'Saving to the leaderboard…'; lbSubmit(pl, sc).then(r => lbl.textContent = `You're #${r} on ${sim.place.name}`, () => lbl.textContent = 'Leaderboard offline'); };
       if (sc > 0) { if (store.get('an-name')) send(); else askName(send); } }
   }, win ? 2300 : 1500);
 }
