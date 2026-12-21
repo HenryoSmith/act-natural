@@ -1,9 +1,26 @@
 package com.actnatural.game;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.method.ScrollingMovementMethod;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.ConsoleMessage;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -18,6 +35,13 @@ import androidx.webkit.WebViewAssetLoader;
 /** A full-screen WebView that plays the game from the files packed inside the app. */
 public class MainActivity extends Activity {
     private WebView web;
+    private final StringBuilder log = new StringBuilder();
+    private LinearLayout diag;
+    private TextView diagText;
+
+    private void note(String line) {
+        synchronized (log) { if (log.length() < 20000) log.append(line).append('\n'); }
+    }
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -28,7 +52,9 @@ public class MainActivity extends Activity {
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
 
+        WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         web.setBackgroundColor(0xFF1A1140);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -39,13 +65,83 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
-                return loader.shouldInterceptRequest(req.getUrl());
+                WebResourceResponse r = loader.shouldInterceptRequest(req.getUrl());
+                if (r == null) note("not found in app: " + req.getUrl());
+                return r;
+            }
+            @Override
+            public void onPageFinished(WebView view, String url) { note("page loaded: " + url); }
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                note("load error: " + req.getUrl() + " -> " + err.getErrorCode() + " " + err.getDescription());
+            }
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest req, WebResourceResponse res) {
+                note("http error: " + req.getUrl() + " -> " + res.getStatusCode());
+            }
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail d) {
+                note("web renderer stopped, crashed=" + d.didCrash());
+                showDiag("The game's renderer stopped.");
+                return true;
             }
         });
-        setContentView(web);
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage m) {
+                if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR || m.messageLevel() == ConsoleMessage.MessageLevel.WARNING)
+                    note(m.messageLevel() + " " + m.sourceId().replaceAll(".*/", "") + ":" + m.lineNumber() + " " + m.message());
+                return true;
+            }
+        });
+
+        FrameLayout root = new FrameLayout(this);
+        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        diag = new LinearLayout(this);
+        diag.setOrientation(LinearLayout.VERTICAL);
+        diag.setBackgroundColor(0xF0101018);
+        diag.setPadding(36, 80, 36, 36);
+        diag.setVisibility(View.GONE);
+        diagText = new TextView(this);
+        diagText.setTextColor(Color.WHITE);
+        diagText.setTextSize(12);
+        diagText.setTextIsSelectable(true);
+        diagText.setMovementMethod(new ScrollingMovementMethod());
+        Button copy = new Button(this);
+        copy.setText("Copy report");
+        copy.setOnClickListener(v -> {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(ClipData.newPlainText("Act Natural report", diagText.getText()));
+            Toast.makeText(this, "Copied. Paste it into the chat.", Toast.LENGTH_LONG).show();
+        });
+        Button close = new Button(this);
+        close.setText("Close");
+        close.setOnClickListener(v -> diag.setVisibility(View.GONE));
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER);
+        row.addView(copy);
+        row.addView(close);
+        diag.addView(row);
+        diag.addView(diagText, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(diag, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        note("app " + BuildConfig.VERSION_NAME + ", Android " + Build.VERSION.RELEASE + " (" + Build.MODEL + ")");
+        try { note("WebView " + android.webkit.WebView.getCurrentWebViewPackage().versionName); } catch (Throwable t) { }
+        // if the game hasn't started after a few seconds, show what happened
+        new Handler(Looper.getMainLooper()).postDelayed(() -> web.evaluateJavascript(
+                "(function(){var c=document.createElement('canvas'),g=null,e='';try{g=c.getContext('webgl')}catch(x){e=String(x)}"
+                + "return JSON.stringify({ready:document.readyState,game:typeof window.game,mode:window.game&&game.mode,"
+                + "menu:!!document.getElementById('menu'),webgl:!!g,webglError:e,size:innerWidth+'x'+innerHeight,"
+                + "report:(typeof report==='function'?report():'')})})()",
+                r -> { note("page state: " + r); if (r == null || r.equals("null") || !r.contains("\\\"game\\\":\\\"object\\\"")) showDiag("The game didn't start."); }), 6000);
         hideBars();
         if (saved != null) web.restoreState(saved);
         else web.loadUrl("https://appassets.androidplatform.net/assets/game/index.html");
+    }
+
+    private void showDiag(String title) {
+        synchronized (log) { diagText.setText(title + "\n\n" + log); }
+        diag.setVisibility(View.VISIBLE);
     }
 
     private void hideBars() {
