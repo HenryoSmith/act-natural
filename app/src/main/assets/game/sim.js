@@ -1,0 +1,793 @@
+/* Planet takeover, version 5: the rules, with no drawing code.
+   Everything stands on a globe of radius R. Owner 0 is a human, 1 is the player, 2 and up are police squads. */
+(function (root) {
+  const R = 42, MAX = 1800, SQUADS = 7, SW = 2 + SQUADS, CHIEF = SW - 1;
+  const BASE = {
+    crew: 3, arms: 0,
+    slow: .8, boost: .08, stray: { far: 5, time: 3 }, hide: 28, chase: { time: 30, wait: 3, lead: 1.2, min: 100, max: 200, pace: .86 }, edge: { hire: .9, speed: 1.025 }, sparse: .4, arrive: 20, leader: 3, humans: 1100, minHumans: 960, spawnRate: 16, cap: 1560,
+    speed: 8.3, policeSpeed: 8.2, sizeSlow: .8, gait: .8,
+    touch: .98, gap: .78, seam: .93, grace: 14,                 // seam: how far apart two fighting crowds stand
+    carry: [30, 50, 80, 125, 200], need: [30, 100, 230, 420],     // how many can follow you, and how many you must deliver to raise it
+    dock: 4.2, gulp: 34, backup: 12,                            // landing ring size, aliens swallowed per second, how close squads must be to add up
+    respawn: 10, bite: .3, hunt: 8, sulk: 7, puff: 8, truce: 2.5, nerve: 1.6, pace: 0.3, back: 0.6, bossy: 1.25, lonely: 1e9, peace: 24, leash: 70, stamina: 9,
+    stations: [100, 320, 750],                                  // strength you need to eat each police station
+    chief: { strength: 1300, escort: 60, run: 9, snack: 3.6 },
+    // what a big enough alien can eat: [strength needed, what it's worth]
+    eat: { hydrant: [50, 0], car: [80, 2], donut: [140, 0], wall: [200, 0], tree: [200, 0], pine: [200, 0], hut: [0, 8] }, mega: { n: 3, time: 25, every: 22, size: 2.3, from: 60 }, time: 300, catchup: 500
+  };
+  /* six sergeants, all starting level with you. pick: seconds to sign up each recruit. nerve: how readily they pick a fight */
+  const SERGEANTS = [
+    { name: 'Crumbs', color: '#2f62e0', pick: .29, nerve: 1.1 }, { name: 'Siren', color: '#e5383b', pick: .35, nerve: 1.2 }, { name: 'Biscuit', color: '#12a5a0', pick: .41, nerve: .65 },
+    { name: 'Whistle', color: '#ff8a1f', pick: .32, nerve: .85 }, { name: 'Badger', color: '#4a4f6b', pick: .37, nerve: .95 }, { name: 'Pickle', color: '#d63a9a', pick: .45, nerve: .75 }
+  ];
+  const SWAT = [
+    { name: 'Siren', color: '#e5383b', pick: .29, nerve: 1.34 }, { name: 'Boulder', color: '#2c3350', swat: 1, pick: .28, nerve: 1.3 }, { name: 'Whistle', color: '#ff8a1f', pick: .26, nerve: 1 },
+    { name: 'Viper', color: '#0fa9cf', swat: 1, pick: .3, nerve: 1.5 }, { name: 'Pickle', color: '#d63a9a', pick: .33, nerve: .95 }, { name: 'Tank', color: '#7a2f3f', swat: 1, pick: .32, nerve: 1.15 }
+  ];
+  const GUARDS = [
+    { name: 'Wristband', color: '#e5383b', pick: .29, nerve: 1.3 }, { name: 'Turnstile', color: '#2f62e0', pick: .28, nerve: 1.25 }, { name: 'Toffee', color: '#ff8a1f', pick: .27, nerve: 1 },
+    { name: 'Lanyard', color: '#12a5a0', pick: .3, nerve: 1.45 }, { name: 'Bouncer', color: '#6b3fd1', pick: .32, nerve: 1.2 }, { name: 'Candyfloss', color: '#e84fa6', pick: .33, nerve: .95 }
+  ];
+  const ROBOTS = [
+    { name: 'Volt', color: '#00d9ff', pick: .29, nerve: 1.3 }, { name: 'Chrome', color: '#7c86b0', swat: 1, pick: .28, nerve: 1.35 }, { name: 'Glitch', color: '#ff2fd0', pick: .26, nerve: 1 },
+    { name: 'Byte', color: '#ffd21f', pick: .3, nerve: 1.45 }, { name: 'Unit-9', color: '#ff7a1f', swat: 1, pick: .32, nerve: 1.2 }, { name: 'Sparky', color: '#9b5cff', swat: 1, pick: .33, nerve: .95 }
+  ];
+  const KNIGHTS = [
+    { name: 'Sir Clank', color: '#3f7bff', pick: .29, nerve: 1.3 }, { name: 'Lady Mace', color: '#ff4f8b', pick: .28, nerve: 1.35 }, { name: 'Sir Rusty', color: '#ff8a1f', swat: 1, pick: .26, nerve: 1 },
+    { name: 'Dame Brie', color: '#ffc81f', pick: .3, nerve: 1.45 }, { name: 'Sir Bumble', color: '#9b5cff', swat: 1, pick: .32, nerve: 1.2 }, { name: 'Squire Pip', color: '#18c8e8', swat: 1, pick: .33, nerve: .95 }
+  ];
+  const SECURITY = [
+    { name: 'Scanner', color: '#3f7bff', pick: .29, nerve: 1.3 }, { name: 'Pat Down', color: '#ff4f8b', pick: .28, nerve: 1.35 }, { name: 'Beepy', color: '#ff8a1f', swat: 1, pick: .26, nerve: 1 },
+    { name: 'Liquids', color: '#ffc81f', pick: .3, nerve: 1.45 }, { name: 'X-Ray', color: '#9b5cff', swat: 1, pick: .32, nerve: 1.2 }, { name: 'Lanyard', color: '#18c8e8', swat: 1, pick: .33, nerve: .95 }
+  ];
+  const PLANETS = {
+    1: { name: 'Earth-ish', boss: 'Chief', city: 1, suburb: 1, racers: SERGEANTS, tune: { eat: { hydrant: [50, 0], lamp: [50, 0], cart: [70, 0], car: [80, 2], fountain: [140, 0], island: [140, 0], bus: [160, 5], tree: [200, 0], pine: [200, 0], wall: [200, 0], house: [0, 8], flat: [0, 10] } } },
+    2: { name: 'Metropolis', boss: 'Commander', city: 1, racers: SWAT, tune: {
+      crew: 10, time: 330, bite: .16, grace: 26, nerve: 1.35, humans: 1150, minHumans: 1010, spawnRate: 24, pace: 0.8, policeSpeed: 8.1, stations: [100, 260, 600], chief: { strength: 1000, escort: 60, run: 9, snack: 3.6, swat: 1 },
+      eat: { hydrant: [50, 0], lamp: [50, 0], cart: [70, 0], car: [100, 2], cup: [160, 0], fountain: [160, 0], island: [160, 0], bus: [180, 5], tree: [200, 0], wall: [200, 0], flat: [0, 12], towerA: [0, 30], towerB: [0, 30], towerC: [0, 30] } } },
+    3: { name: 'Funland', boss: 'Ringmaster', city: 1, theme: 1, racers: GUARDS, tune: {
+      crew: 10, time: 330, bite: .18, grace: 26, nerve: 1.3, humans: 1200, minHumans: 1050, spawnRate: 24, pace: 0.75, policeSpeed: 8.15, stations: [100, 260, 600], chief: { strength: 1000, escort: 60, run: 9, snack: 3.6 },
+      eat: { lamp: [50, 0], bin: [40, 0], bench: [50, 0], planter: [60, 0], balloons: [60, 0], cart: [70, 0], tree: [200, 0], pine: [200, 0], stall: [0, 3], teacups: [0, 6], carousel: [0, 8], hall: [0, 8], helter: [0, 9], drop: [0, 10], wheel: [0, 15], castle: [0, 15] } } }
+  };
+  PLANETS[4] = { name: 'Neon Nights', boss: 'Mech', city: 1, neon: 1, racers: ROBOTS, tune: { ...PLANETS[2].tune, chief: { ...PLANETS[2].tune.chief }, eat: { ...PLANETS[2].tune.eat } } };
+  PLANETS[5] = { name: 'Old Town', boss: 'King', city: 1, medieval: 1, racers: KNIGHTS, tune: { ...PLANETS[2].tune, chief: { ...PLANETS[2].tune.chief, swat: 0 }, eat: { torch: [50, 0], barrel: [40, 0], wagon: [90, 2], tree: [200, 0], stall: [0, 3], tudor: [0, 10], keep: [0, 25], fort: [0, 60] } } };
+  PLANETS[6] = { name: 'Airport', boss: 'Head of Security', city: 1, airport: 1, racers: SECURITY, tune: { ...PLANETS[2].tune, plane: { first: 9, gap: 22, load: 26, belt: 1.45 }, chief: { ...PLANETS[2].tune.chief, swat: 0 }, eat: { ...PLANETS[2].tune.eat, claim: [160, 0], terminal: [0, 12], carpark: [0, 12], hangar: [0, 15], ctower: [0, 35] } } };
+  /* one small upgrade comes with each planet you leave a garrison on */
+  const PERKS = { pockets: t => { t.carry = t.carry.map(c => c + 15); }, legs: t => { t.speed += .5; }, arms: t => { t.arms += .5; } };
+  const COVER = { hut: 1, wall: 1, tree: 1, pine: 1, donut: 1, cup: 1, bus: 1, fountain: 1, island: 1 };
+  const CELL = 1, G = Math.ceil((2 * R + 4) / CELL), G2 = G * G, OFF = R + 2;
+  const cellOf = (x, y, z) => ((x + OFF) | 0) + ((y + OFF) | 0) * G + ((z + OFF) | 0) * G2;
+  function rngFrom(seed) {
+    let a = seed >>> 0;
+    return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+
+  /* The globe is a fine net of points. Each point of land is either clean or covered in your slime. */
+  let mesh = null;
+  function buildMesh(n = 60) {
+    if (mesh) return mesh;
+    const t = (1 + Math.sqrt(5)) / 2;
+    const V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
+    const F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    const ids = new Map(), P = [], index = [];
+    F.forEach((f, fi) => {
+      // name a point by its corners so that faces share the points along their edges
+      const at = (i, j) => {
+        const k = n - i - j, w = [[f[0], k], [f[1], i], [f[2], j]].filter(a => a[1]).sort((a, b) => a[0] - b[0]);
+        const key = w.length === 3 ? `${fi}:${i}:${j}` : w.map(a => a.join('*')).join();
+        let q = ids.get(key); if (q !== undefined) return q;
+        const p = [0, 1, 2].map(a => w.reduce((s, [c, m]) => s + V[c][a] * m / n, 0)), l = R / Math.hypot(...p);
+        q = P.length / 3; ids.set(key, q); P.push(p[0] * l, p[1] * l, p[2] * l); return q;
+      };
+      for (let i = 0; i < n; i++) for (let j = 0; j < n - i; j++) { index.push(at(i, j), at(i + 1, j), at(i, j + 1)); if (j < n - i - 1) index.push(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)); }
+    });
+    const count = P.length / 3, mid = new Float32Array(P), near = Array.from({ length: count }, () => new Set());
+    for (let i = 0; i < index.length; i += 3) for (let a = 0; a < 3; a++) { near[index[i + a]].add(index[i + (a + 1) % 3]); near[index[i + a]].add(index[i + (a + 2) % 3]); }
+    const start = new Int32Array(G2 * G + 1), list = new Int32Array(count), key = new Int32Array(count);
+    for (let i = 0; i < count; i++) { key[i] = cellOf(mid[i * 3], mid[i * 3 + 1], mid[i * 3 + 2]); start[key[i] + 1]++; }
+    for (let i = 0; i < G2 * G; i++) start[i + 1] += start[i];
+    const fill = start.slice(); for (let i = 0; i < count; i++) list[fill[key[i]]++] = i;
+    return mesh = { count, mid, index: new Uint32Array(index), near: near.map(s => [...s]), start, list };
+  }
+
+  const RAIL = 6.2, sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x), railH = (s, L) => .3 + (RAIL - .3) * sm(s / 6) * sm((L - s) / 6);
+  const rwPt = (w, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => w.a[k] * c + w.t[k] * q); }, rwTan = (w, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => -w.a[k] * q + w.t[k] * c); };
+  const rwGap = (w, d) => { const sn = d[0] * w.n[0] + d[1] * w.n[1] + d[2] * w.n[2], al = Math.atan2(d[0] * w.t[0] + d[1] * w.t[1] + d[2] * w.t[2], d[0] * w.a[0] + d[1] * w.a[1] + d[2] * w.a[2]) * R; if (al < -4 || al > w.L + 4) return 99; return Math.abs(Math.asin(Math.max(-1, Math.min(1, sn)))) * R; };
+  const railPt = (L, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => L.a[k] * c + L.t[k] * q); };
+  function create(seed = 1, opts = {}) { const { planet = 1, perks = [] } = opts;
+    const PL = PLANETS[planet], CITY = !!PL.city, SUB = !!PL.suburb, TP = !!PL.theme, NEON = !!PL.neon, MED = !!PL.medieval, AIR = !!PL.airport, LAMP = MED ? 'torch' : 'lamp', TUNE = { ...BASE, ...PL.tune }; for (const p of perks) PERKS[p]?.(TUNE);
+    { const k = opts.sparse ?? TUNE.sparse; TUNE.humans = Math.round(TUNE.humans * k); TUNE.minHumans = Math.round(TUNE.minHumans * k); TUNE.spawnRate *= k; const f = Math.sqrt(k); TUNE.stations = TUNE.stations.map(n => Math.max(30, Math.round(n * f / 10) * 10)); TUNE.catchup = Math.round(TUNE.catchup * f); TUNE.chief = { ...TUNE.chief, strength: Math.round(TUNE.chief.strength * f / 50) * 50, escort: Math.round(TUNE.chief.escort * f) }; }   // fewer people about, so every catch counts
+    const rnd = rngFrom(seed), M = buildMesh();
+    const P = new Float32Array(MAX * 3), D = new Float32Array(MAX * 3);
+    const owner = new Int8Array(MAX).fill(-1), value = new Uint8Array(MAX).fill(1);
+    const phase = new Float32Array(MAX), pop = new Float32Array(MAX).fill(9), cool = new Float32Array(MAX), timer = new Float32Array(MAX), lag = new Float32Array(MAX), pace = new Float32Array(MAX), panic = new Float32Array(MAX);
+    const armour = new Uint8Array(MAX), park = new Uint8Array(M.count), head = new Int32Array(G2 * G).fill(-1), next = new Int32Array(MAX);
+    const land = new Uint8Array(M.count), ground = new Uint8Array(M.count);      // land: 1 is slimed. ground: 1 water, 2 paving
+    const stay = new Uint8Array(MAX), wA = new Int16Array(MAX).fill(-1), wB = new Int16Array(MAX).fill(-1), wOff = new Float32Array(MAX), wGo = new Int32Array(MAX).fill(-1), wX = new Uint8Array(MAX), S = { inside: 0, doors: [], theme: TP, neon: NEON, medieval: MED, airport: AIR, runways: [], planes: [], belts: [], planeT: 9, trains: [], rails: [], pylons: [], cannons: [], coasters: [], queues: [], fly: null, stay, suburb: SUB, R, MAX, TUNE, M, P, D, owner, value, phase, pop, pace, panic, armour, land, ground, park, CHIEF, t: 0, planet, place: PL, racers: PL.racers, city: CITY, over: 0, events: [], painted: [], landCount: [0, 0, 0], landTotal: 0, waves: [], fell: 0, chief: 0, blown: 0 };
+    const side = s => s === 1 ? 1 : 0;
+
+    const unit = v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+    const randDir = () => { const z = rnd() * 2 - 1, a = rnd() * 6.2832, r = Math.sqrt(1 - z * z); return [r * Math.cos(a), z, r * Math.sin(a)]; };
+    const near = (c, r) => { const d = randDir(), k = r / R * Math.sqrt(rnd()); return unit([c[0] + d[0] * k, c[1] + d[1] * k, c[2] + d[2] * k]); };
+    const gapTo = (a, b) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * R;
+    const flatDir = d => { const a = Math.abs(d[1]) < .9 ? [d[2], 0, -d[0]] : [1, 0, 0], k = a[0] * d[0] + a[1] * d[1] + a[2] * d[2]; return unit([a[0] - d[0] * k, a[1] - d[1] * k, a[2] - d[2] * k]); };
+    const along = (a, b, k) => unit([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]);
+
+    /* ---- map ---- */
+    let home = unit([.1, .25, 1]), bases = [unit([1, -.1, .42]), unit([-.95, .55, -.25]), unit([.15, -.55, -1])], net = null; if (CITY) { net = streets(); [home, ...bases] = net.sites.map(c => c.d); }
+    const keep = [home, ...bases], roads = [], obs = [], props = [], towns = [], ponds = [];
+    const WALL = 1.6;                                          // half the length of a wall piece
+    const reachOf = (o, d) => { if (d[0] * o.d[0] + d[1] * o.d[1] + d[2] * o.d[2] < .94) return 99; if (o.box) { const v = [0, 1, 2].map(k => (d[k] - o.d[k]) * R), b = o.box; if (d[0] * o.d[0] + d[1] * o.d[1] + d[2] * o.d[2] < .8) return 99; return Math.hypot(Math.max(0, Math.abs(v[0] * b.u[0] + v[1] * b.u[1] + v[2] * b.u[2]) - b.h), Math.max(0, Math.abs(v[0] * b.w[0] + v[1] * b.w[1] + v[2] * b.w[2]) - b.g)); } if (!o.ends) return gapTo(o.d, d); const [a, b] = o.ends; let t = 0, l = 0; for (let k = 0; k < 3; k++) { const e = b[k] - a[k]; t += (d[k] - a[k]) * e; l += e * e; } t = Math.max(0, Math.min(1, t / l)); return Math.hypot(...[0, 1, 2].map(k => a[k] + (b[k] - a[k]) * t - d[k])) * R; };
+    const clear = (d, r, pad) => obs.every(o => o.base || reachOf(o, d) > o.r + r + (o.ends ? pad * .45 : pad)) && keep.every(s => gapTo(s, d) > r + 5.8);
+    const add = (kind, d, r, size, pad, spin = rnd() * 6.28) => { if (!clear(d, r, pad)) return false; const o = { kind, d, r, size, spin }; obs.push(o); props.push(o); return true; };
+    obs.push({ kind: 'ship', base: 1, d: home, r: 1.8 }); bases.forEach(d => obs.push({ kind: 'station', base: 1, d, r: 2 }));
+    if (CITY) buildCity(); else buildEarth();
+    { const left = S.cannons.map((c, i) => i); while (left.length > 1) { const a = left.shift(); let b = 0, bd = -1; left.forEach((q, n) => { const g = gapTo(S.cannons[a].d, S.cannons[q].d); if (g > bd && g < R * 2.6) { bd = g; b = n; } }); const q = left.splice(b, 1)[0]; S.cannons[a].to = q; S.cannons[q].to = a; } S.cannons = S.cannons.filter(c => c.to !== undefined); }
+    function buildEarth() {
+    for (let i = 0; i < 900 && towns.length < 13; i++) { const d = randDir(); if (towns.every(v => gapTo(v, d) > 20) && keep.every(s => gapTo(s, d) > 13)) towns.push(d); }
+    const stops = [...towns, ...bases, home];
+    stops.forEach((a, i) => { const by = stops.map((b, j) => [gapTo(a, b), j]).filter(b => b[1] !== i).sort((p, q) => p[0] - q[0]); for (const [g, j] of by.slice(0, 2)) if (g < 52 && !roads.some(r => r.i === j && r.j === i)) roads.push({ i, j, a, b: stops[j], g }); });
+    const roadGap = d => { let best = 99; for (const r of roads) for (let k = 0, n = Math.ceil(r.g / 2); k <= n; k++) best = Math.min(best, gapTo(along(r.a, r.b, k / n), d)); return best; };
+    for (let i = 0; i < 1500 && ponds.length < 10; i++) { const d = randDir(), r = 2.2 + rnd() * 2.4; if (clear(d, r, 9) && towns.every(v => gapTo(v, d) > r + 8) && roadGap(d) > r + 3) { const o = { kind: 'pond', d, r }; obs.push(o); ponds.push(o); } }
+    add('donut', towns[0], 1.25, 1, .5);
+    for (const v of towns) { for (let i = 0, c = 0; i < 80 && c < 6; i++) if (add('hut', near(v, 6.2), 1, .95 + rnd() * .25, 1.6)) c++; for (let i = 0, c = 0; i < 12 && c < 1; i++) if (add('hydrant', near(v, 7), .32, 1.15, 1)) c++; }
+    const brick = (mid, dir, pad) => {                         // one piece of wall, centred on mid and running along dir
+      const ends = [-1, 1].map(s => unit([0, 1, 2].map(k => mid[k] + dir[k] * s * WALL / R))); if (roadGap(mid) < 2.7 || ends.some(e => roadGap(e) < 1.7) || [mid, ...ends].some(e => !clear(e, .25, pad))) return;
+      const o = { kind: 'wall', d: mid, r: .25, size: 1, spin: 0, ends, face: dir }; fresh.push(o);
+    };
+    let fresh = []; const lay = () => { for (const o of fresh) { obs.push(o); props.push(o); } fresh = []; };
+    for (const v of towns) {
+      const u = flatDir(v), w = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]], turn0 = rnd() * 6.28, n = 15, rr = 8.6;
+      for (let i = 0; i < n; i++) { if (i % 3 === 2) continue; const a = turn0 + i / n * 6.2832, c = Math.cos(a), q = Math.sin(a); brick(unit([0, 1, 2].map(k => v[k] + (u[k] * c + w[k] * q) * rr / R)), [0, 1, 2].map(k => w[k] * c - u[k] * q), .5); } lay();
+      for (let i = 0; i < 2; i++) {                           // an alley: two walls side by side, just outside town
+        const a = rnd() * 6.28, c = Math.cos(a), q = Math.sin(a), out = [0, 1, 2].map(k => u[k] * c + w[k] * q), side = [0, 1, 2].map(k => w[k] * c - u[k] * q);
+        for (const s of [-1.45, 1.45]) for (const g of [12.2, 15.4]) brick(unit([0, 1, 2].map(k => v[k] + (out[k] * g + side[k] * s) / R)), out, .6); lay();
+      }
+    }
+    for (const r of roads) for (let k = 6; k < r.g - 6; k += 6 + rnd() * 7) { const d = along(r.a, r.b, k / r.g), e = along(r.a, r.b, (k + 1) / r.g); if (rnd() < .75) { add('car', d, .8, 1, 1.2); const o = props[props.length - 1]; if (o && o.d === d) o.face = [e[0] - d[0], e[1] - d[1], e[2] - d[2]]; } }
+    for (let w = 0; w < 30; w++) { const c = randDir(); for (let i = 0; i < 11; i++) { const d = near(c, 6); if (roadGap(d) > 2.2) add(rnd() < .55 ? 'pine' : 'tree', d, .5, .85 + rnd() * .55, 1.5); } }
+    for (let i = 0; i < 130; i++) { const d = randDir(); if (roadGap(d) > 2) add(rnd() < .6 ? 'tree' : 'pine', d, .5, .85 + rnd() * .5, 2.2); }
+    for (let i = 0; i < 900; i++) { const d = randDir(); if (obs.every(o => reachOf(o, d) > o.r + .25)) props.push({ kind: rnd() < .6 ? 'tuft' : 'flower', d, r: 0, size: .7 + rnd() * .6, spin: rnd() * 6.28 }); }
+    for (let i = 0; i < M.count; i++) {
+      const d = [M.mid[i * 3] / R, M.mid[i * 3 + 1] / R, M.mid[i * 3 + 2] / R];
+      for (const p of ponds) if (gapTo(p.d, d) < p.r + .2) ground[i] = 1;
+      if (!ground[i]) { S.landTotal++; if (towns.some(v => gapTo(v, d) < 3.4) || bases.some(v => gapTo(v, d) < 4.6)) ground[i] = 2; }
+    }
+    for (const r of roads) for (let k = 0, n = Math.ceil(r.g * 2); k <= n; k++) { const d = along(r.a, r.b, k / n); touchLand(d[0] * R, d[1] * R, d[2] * R, 1, f => { if (!ground[f]) ground[f] = 2; }); }
+    }
+
+    /* ---- Metropolis. A street plan is drawn first, then buildings are packed along the kerbs ---- */
+    function streets() {
+      const N = 4, nodes = [], cells = [], links = new Map(), E = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], faces = []; for (let i = 0; i < 3; i++) for (const g of [1, -1]) faces.push([E[i].map(v => v * g), E[(i + 1) % 3], E[(i + 2) % 3]]);
+      const at = ([n, a, b], u, v) => { const p = Math.tan(u * .7854), q = Math.tan(v * .7854); return unit([0, 1, 2].map(k => n[k] + a[k] * p + b[k] * q)); };
+      const put = d => { nodes.push({ d, next: [] }); return nodes.length - 1; }, node = d => { for (let i = 0; i < nodes.length; i++) if ((nodes[i].d[0] - d[0]) ** 2 + (nodes[i].d[1] - d[1]) ** 2 + (nodes[i].d[2] - d[2]) ** 2 < 1e-4) return i; return put(d); };
+      const shift = (d, a, l) => unit([0, 1, 2].map(k => d[k] + a[k] * l / R)), any = d => flat0(d, randDir());
+      for (const f of faces) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const q = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => node(at(f, (i + x) / N * 2 - 1, (j + y) / N * 2 - 1))), c = { d: at(f, (i + .5) / N * 2 - 1, (j + .5) / N * 2 - 1), q, use: '', sides: [] };
+        for (let k = 0; k < 4; k++) { const a = Math.min(q[k], q[(k + 1) % 4]), b = Math.max(q[k], q[(k + 1) % 4]), key = a + '-' + b; if (!links.has(key)) links.set(key, { a, b, cells: [] }); links.get(key).cells.push(c); c.sides.push(links.get(key)); } cells.push(c);
+      }
+      const pick = d => { let best = null, bd = 9e9; for (const c of cells) if (!c.use) { const q = gapTo(c.d, d); if (q < bd) { bd = q; best = c; } } best.use = 'plaza'; return best; };
+      const sites = [home, ...bases].map(pick), fixed = new Set(sites.flatMap(c => c.q)); nodes.forEach((n, i) => { n.d = shift(n.d, any(n.d), (fixed.has(i) ? .6 : 2.8) * rnd()); });
+      let roads0 = [...links.values()]; const degree = i => roads0.filter(e => e.a === i || e.b === i).length;
+      const way = (from, to) => { const D = new Map([[from, 0]]), prev = new Map(), open = [from]; while (open.length) { open.sort((a, b) => D.get(a) - D.get(b)); const a = open.shift(); if (a === to) break; for (const e of roads0) { const b = e.a === a ? e.b : e.b === a ? e.a : -1; if (b < 0) continue; const g = D.get(a) + gapTo(nodes[a].d, nodes[b].d) * (e.main ? .55 : 1) + rnd() * 5; if (!(D.get(b) <= g)) { D.set(b, g); prev.set(b, [a, e]); open.push(b); } } } const out = []; for (let a = to; prev.has(a); a = prev.get(a)[0]) out.push(prev.get(a)[1]); return out; };
+      for (const [a, b] of [[0, 1], [0, 2], [0, 3], [1, 3], [2, 3]]) for (const e of way(sites[a].q[(rnd() * 4) | 0], sites[b].q[(rnd() * 4) | 0])) e.main = true;
+      /* knock streets out of the grid: this makes T-junctions, corners and long blocks */
+      const whole = () => { const seen = new Set([roads0[0].a]), open = [roads0[0].a]; while (open.length) { const a = open.pop(); for (const e of roads0) { const b = e.a === a ? e.b : e.b === a ? e.a : -1; if (b >= 0 && !seen.has(b)) { seen.add(b); open.push(b); } } } return seen.size; };
+      const total = whole(); let cut = 0; for (const e of roads0.slice().sort(() => rnd() - .5)) { if (cut > roads0.length * (SUB || TP ? .44 : .34) || e.main || e.cells.some(c => c.use) || degree(e.a) < 3 || degree(e.b) < 3) continue; const was = roads0; roads0 = was.filter(q => q !== e); if (whole() < total) roads0 = was; else { e.gone = true; cut++; } }
+      const segs = [], join = (a, b, hw, kind) => { const g = gapTo(nodes[a].d, nodes[b].d); segs.push({ a, b, g, hw, kind }); nodes[a].next.push([b, g]); nodes[b].next.push([a, g]); };
+      const round = []; nodes.forEach((n, i) => { if (!fixed.has(i) && degree(i) >= 4 && round.length < 6 && rnd() < .45 && round.every(q => gapTo(nodes[q].d, n.d) > 24)) round.push(i); });
+      for (const e of roads0) {                               // every street bends a little in the middle
+        const A = nodes[e.a].d, B = nodes[e.b].d, m = along(A, B, .42 + rnd() * .16), t = unit([0, 1, 2].map(k => B[k] - A[k])), side = cross(m, t), bend = e.cells.some(c => c.use === 'plaza') ? .6 : e.main ? (TP ? 2.4 : 1.5) : TP ? 4.2 : 3; e.mid = put(shift(m, side, (rnd() * 2 - 1) * bend)); const hw = e.main ? (SUB || TP ? 2 : 2.3) : SUB || TP ? 1.45 : 1.65, kind = e.main ? 'main' : 'street'; join(e.a, e.mid, hw, kind); join(e.mid, e.b, hw, kind);
+      }
+      const spare = cells.filter(c => !c.use).sort(() => rnd() - .5); if (TP) { spare.slice(0, 18).forEach(c => c.use = 'ride'); spare.slice(18, 22).forEach(c => c.use = 'coaster'); spare.slice(22, 25).forEach(c => c.use = 'park'); spare.slice(25, 31).forEach(c => c.use = 'square'); } else if (SUB) { spare.slice(0, 13).forEach(c => c.use = 'park'); spare.slice(13, 15).forEach(c => c.use = 'square'); } else { spare.slice(0, 8).forEach(c => c.use = 'park'); spare.slice(8, NEON ? 14 : 12).forEach(c => c.use = 'square'); spare[NEON ? 14 : 12].use = 'cup'; }
+      /* back lanes: straight through, round a corner, zig-zag, or a dead end */
+      for (const c of [...cells, ...cells.filter(c => !c.use && rnd() < (SUB ? .25 : .4))]) {
+        if (c.use === 'plaza' || c.use === 'cup' || c.use === 'ride' || c.use === 'coaster' || rnd() > (c.use ? (SUB ? .3 : .6) : SUB ? .85 : .97)) continue; const doors = c.sides.map((e, i) => e.gone ? null : { i, n: e.mid }).filter(Boolean); if (!doors.length) continue;
+        const a = doors[(rnd() * doors.length) | 0], rest = doors.filter(q => q !== a), b = rest.length ? rest[(rnd() * rest.length) | 0] : null, z = rnd(), mid = () => shift(c.d, any(c.d), rnd() * 3);
+        if (c.use) { if (b) { const m = put(shift(c.d, any(c.d), 2.6)); join(a.n, m, 1.12, 'lane'); join(m, b.n, 1.12, 'lane'); } continue; }
+        if (!b || z < (SUB || TP ? .65 : .2)) join(a.n, put(mid()), SUB ? 1.15 : 1.12, 'lane');
+        else if (z < .58) { const m = put(mid()); join(a.n, m, 1.12, 'lane'); join(m, b.n, 1.12, 'lane'); }
+        else { const A = nodes[a.n].d, B = nodes[b.n].d, t = unit([0, 1, 2].map(k => B[k] - A[k])), o = cross(c.d, t), w = 1.6 + rnd() * 2.2, p = put(shift(along(A, B, .36), o, w)), q = put(shift(along(A, B, .64), o, -w)); join(a.n, p, 1.12, 'lane'); join(p, q, 1.12, 'lane'); join(q, b.n, 1.12, 'lane'); if (rest.length > 1 && rnd() < .5) join(q, rest.find(e => e !== b).n, 1.12, 'lane'); }
+      }
+      nodes.forEach(n => { n.p = n.d.map(a => a * R); });
+      const n = nodes.length, D = new Float32Array(n * n).fill(1e9);
+      for (let s = 0; s < n; s++) { D[s * n + s] = 0; const open = [s]; for (let h = 0; h < open.length; h++) { const a = open[h]; for (const [b, g] of nodes[a].next) if (D[s * n + a] + g < D[s * n + b] - 1e-3) { D[s * n + b] = D[s * n + a] + g; open.push(b); } } }
+      const live = nodes.map((q, i) => i).filter(i => nodes[i].next.length); return { nodes, cells, segs, D, n, round, sites, live };
+    }
+    function cross(a, b) { return unit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]); }
+    function flat0(d, v) { const m = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]; return unit([v[0] - d[0] * m, v[1] - d[1] * m, v[2] - d[2] * m]); }
+    function buildCity() {
+      const { nodes, cells, segs, round } = net, H = 3.4, voids = [], hk = (x, y, z) => ((x + 50) / H | 0) + ((y + 50) / H | 0) * 32 + ((z + 50) / H | 0) * 1024, kerbs = new Map(), plots = new Map();
+      const kerb = (d, hw) => { const p = [d[0] * R, d[1] * R, d[2] * R, hw], k = hk(...p); if (!kerbs.has(k)) kerbs.set(k, []); kerbs.get(k).push(p); };
+      /* how far a spot is from the nearest kerb: below zero means on the road */
+      const road = d => { const x = d[0] * R, y = d[1] * R, z = d[2] * R; let best = 9; for (let a = -H; a <= H; a += H) for (let b = -H; b <= H; b += H) for (let c = -H; c <= H; c += H) { const l = kerbs.get(hk(x + a, y + b, z + c)); if (l) for (const p of l) { const q = Math.sqrt((p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2) - p[3]; if (q < best) { best = q; if (q < -.5) return q; } } } for (const p of voids) { const q = Math.hypot(p[0] - x, p[1] - y, p[2] - z) - p[3]; if (q < best) best = q; } return best; };
+      for (const e of segs) for (let k = 0, m = Math.ceil(e.g / .7); k <= m; k++) kerb(along(nodes[e.a].d, nodes[e.b].d, k / m), e.hw);
+      for (const i of round) { const d = nodes[i].d; voids.push([d[0] * R, d[1] * R, d[2] * R, 3.7]); const o = { kind: 'island', d, r: 1.35, size: 1, spin: rnd() * 6, tall: 3 }; obs.push(o); props.push(o); }
+      const open = cells.filter(c => c.use === 'square' || c.use === 'cup'); for (const c of open) { voids.push([c.d[0] * R, c.d[1] * R, c.d[2] * R, 4.3]); if (TP || (MED && c.use === 'square')) { const q = { kind: MED ? 'catapult' : 'cannon', d: c.d, r: 0, size: 1, spin: rnd() * 6.28 }; props.push(q); S.cannons.push({ d: c.d, p: c.d.map(a => a * R), armed: true, prop: q }); continue; } if (MED) continue; if (NEON && c.use === 'square') { const q = { kind: 'platform', d: c.d, r: 0, size: 1, spin: 0 }; props.push(q); S.trains.push({ d: c.d, p: c.d.map(a => a * R), armed: true, prop: q }); continue; } if (AIR && c.use === 'cup') continue; const o = { kind: c.use === 'cup' ? 'cup' : AIR ? 'claim' : 'fountain', d: c.d, r: c.use === 'cup' ? 1.25 : 1.4, size: 1, spin: 0, tall: 3.2 }; obs.push(o); props.push(o); }
+      const parks = cells.filter(c => c.use === 'park');
+      if (AIR) for (let tries = 0; tries < 400 && S.runways.length < 2; tries++) { const a = randDir(), t0 = flat0(a, randDir()), w = { a, t: t0, n: cross(a, t0), L: 44 }; let ok = true; for (let q = -16; q <= w.L + 16 && ok; q += 2) { const p = rwPt(w, q); if (keep.some(k => gapTo(k, p) < 8) || S.runways.some(v => rwGap(v, p) < 10)) ok = false; } if (ok) S.runways.push(w); }
+      if (NEON) { const T = S.trains, N = T.length, best = { n: -1, cost: 1e9, m: null }, go = (left, m) => { if (left.length < 2) { const ok = m.filter(([a, b]) => { const g = gapTo(T[a].d, T[b].d); return g > 26 && g < R * 1.8; }), cost = ok.reduce((c, [a, b]) => c + Math.abs(gapTo(T[a].d, T[b].d) - 55), 0); if (ok.length > best.n || (ok.length === best.n && cost < best.cost)) Object.assign(best, { n: ok.length, cost, m: ok }); return; } const [a, ...rest] = left; for (let k = 0; k < rest.length; k++) go(rest.filter((_, n) => n !== k), [...m, [a, rest[k]]]); if (left.length % 2) go(rest, m); };
+        go(T.map((c, i) => i), []); for (const [a, q] of best.m || []) { T[a].to = q; T[q].to = a; const A = T[a].d, B = T[q].d, n = cross(A, B); S.rails.push({ a: A, b: B, n, t: cross(n, A), L: gapTo(A, B), from: a, to: q }); T[a].line = T[q].line = S.rails.length - 1; const L = S.rails[S.rails.length - 1], th = L.L / R; T[a].prop.face = L.t; T[q].prop.face = [0, 1, 2].map(k => -(-L.a[k] * Math.sin(th) + L.t[k] * Math.cos(th))); }
+        T.forEach(c => { if (c.to === undefined) { c.dead = 1; props.splice(props.indexOf(c.prop), 1); } }); }
+      const railAt = (d, ex) => { let lo = 99; for (const L of S.rails) { const s0 = d[0] * L.n[0] + d[1] * L.n[1] + d[2] * L.n[2], p = unit([0, 1, 2].map(k => d[k] - L.n[k] * s0)), c1 = cross(L.a, p), c2 = cross(p, L.b); if (c1[0] * L.n[0] + c1[1] * L.n[1] + c1[2] * L.n[2] < 0 || c2[0] * L.n[0] + c2[1] * L.n[1] + c2[2] * L.n[2] < 0) continue; if (Math.abs(Math.asin(Math.max(-1, Math.min(1, s0)))) * R - ex > 1.9) continue; lo = Math.min(lo, Math.max(1.1, railH(gapTo(L.a, p), L.L) - 1)); } return lo; };
+      const hit = (A, B) => { const v = [0, 1, 2].map(k => (A.d[k] - B.d[k]) * R), dot = (a, b) => Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]); for (const x of [A.u, A.w, B.u, B.w]) if (dot(v, x) > A.h * dot(A.u, x) + A.g * dot(A.w, x) + B.h * dot(B.u, x) + B.g * dot(B.w, x) + .05) return false; return true; };
+      const RIM = [[-1, -1], [-1, 1], [1, -1], [1, 1], [0, 1], [0, -1], [1, 0], [-1, 0], [.5, 1], [-.5, 1], [.5, -1], [-.5, -1], [1, .5], [1, -.5], [-1, .5], [-1, -.5], [0, 0]];
+      const spanned = B => { const ks = new Set(), e = Math.hypot(B.h, B.g) + .1; for (const a of [-e, 0, e]) for (const b of [-e, 0, e]) for (const c of [-e, 0, e]) ks.add(hk(B.d[0] * R + a, B.d[1] * R + b, B.d[2] * R + c)); return ks; };
+      const fits = B => { for (const [x, y] of RIM) { const p = unit([0, 1, 2].map(k => B.d[k] + (B.u[k] * x * B.h + B.w[k] * y * B.g) / R)); if ((AIR && S.runways.some(w => rwGap(w, p) < 3.6)) || road(p) < .14 || keep.some(q => gapTo(q, p) < 5.6) || parks.some(q => gapTo(q.d, p) < 5.4)) return false; } for (const k of spanned(B)) for (const q of plots.get(k) || []) if (hit(B, q)) return false; return true; };
+      const FUN = { stall: 3, teacups: 6, carousel: 8, hall: 8, helter: 9, drop: 10, wheel: 15, castle: 15 }, line = (B, n) => { const p0 = [0, 1, 2].map(k => B.d[k] + B.u[k] * (B.h + .55) / R), slots = []; for (let q = 0; q < n; q++) { const t = -B.g + .3 + q * .5, d = unit([0, 1, 2].map(k => p0[k] + B.w[k] * t / R)); if (keep.some(x => gapTo(x, d) < 6)) break; slots.push({ d, face: B.w.map(v => -v), who: -1 }); } if (slots.length > 2) S.queues.push(slots); };
+      const raise = (B, kind, tall) => { if (NEON && S.rails.length) tall = Math.min(tall, railAt(B.d, Math.hypot(B.h, B.g))); const vol = B.h * B.g * 4 * tall, o = { kind, d: B.d, r: 0, wide: Math.hypot(B.h, B.g), box: { u: B.u, w: B.w, h: B.h, g: B.g }, size: 1, tall, spin: 0, face: B.u, worth: TP ? FUN[kind] || 5 : SUB ? Math.max(5, Math.min(10, Math.round(vol))) : Math.max(2, Math.min(15, Math.round(vol * .13))) }; if (TP) { const RR = { teacups: .98, carousel: 1, helter: .66, drop: .56 }[kind], CB = { wheel: [.55, .93], castle: [.9, .9], stall: [.92, .97] }[kind]; if (RR) o.rr = RR * Math.min(B.h, B.g); else if (CB) o.cb = { u: B.u, w: B.w, h: B.h * CB[0], g: B.g * CB[1] }; } obs.push(o); props.push(o); if (NEON) neonSigns(o, B, tall); for (const k of spanned(B)) { if (!plots.has(k)) plots.set(k, []); plots.get(k).push(B); } };
+      if (AIR) for (const c of open) if (c.use === 'cup') { const u = flat0(c.d, randDir()); raise({ d: c.d, u, w: cross(c.d, u), h: 1.3, g: 1.3 }, 'ctower', 6.2); }
+      if (MED) for (const c of open) if (c.use === 'cup') { const u = flat0(c.d, randDir()); raise({ d: c.d, u, w: cross(c.d, u), h: 2.3, g: 2.3 }, 'fort', 3.2); }
+      function neonSigns(o, B, tall) { o.signs = []; const at = (a, b) => unit([0, 1, 2].map(k => B.d[k] + (B.u[k] * a + B.w[k] * b) / R)), sgn = q => { q.r = 0; q.size = 1; q.spin = 0; q.host = o; q.hue = (rnd() * 6) | 0; props.push(q); o.signs.push(q); };
+        if (rnd() < .85) { const side = rnd() < .5 ? 1 : -1, len = Math.min(.9, .45 + B.h * .3), hgt = Math.min(tall * .5, .9 + rnd() * 1.1); sgn({ kind: 'sign', d: at(B.h + len / 2, side * B.g * .62), face: B.u, lift: Math.max(.9, tall * (.35 + rnd() * .3)) - .22, sx0: .09, sy0: hgt, sz0: len }); }
+        if (rnd() < .7) sgn({ kind: 'sign', d: at(B.h + .03, 0), face: B.u, lift: tall - .55 - rnd() * .4 - .22, sx0: B.g * (1.2 + rnd() * .4), sy0: .32 + rnd() * .14, sz0: .05 });
+        if (tall > 3.2 && rnd() < .5) sgn({ kind: 'sign', d: at(-B.h - .03, 0), face: B.u.map(v => -v), lift: tall - .7 - .22, sx0: B.g * 1.3, sy0: .38, sz0: .05 }); }
+      if (TP) {
+        const big = ['wheel', 'castle', 'drop', 'carousel', 'helter', 'wheel', 'castle', 'drop', 'carousel', 'wheel', 'helter', 'castle', 'drop'], SZ = { wheel: [1.1, 2.6, 5.2], castle: [3, 3, 3.6], drop: [1.4, 1.4, 7.5], carousel: [2.6, 2.6, 2.4], helter: [1.7, 1.7, 4.8] };
+        cells.filter(c => c.use === 'ride').forEach((c, n) => { const kind = big[n % big.length]; for (const k of [1, .85, .7]) { const [h, g, tall] = SZ[kind], u = flat0(c.d, randDir()), B = { d: c.d, u, w: cross(c.d, u), h: h * k, g: g * k }; if (fits(B)) { raise(B, kind, tall * k); line(B, 10); break; } } });
+        for (const c of cells.filter(c => c.use === 'coaster')) {
+          const a = flat0(c.d, randDir()), b = cross(c.d, a); let ok = null;
+          for (const k of [1, .85, .7, .55]) { const pts = []; for (let q = 0; q < 64; q++) { const t = q / 64 * 6.2832, x = Math.cos(t) * 6 * k, y = Math.sin(t) * 4.2 * k + Math.sin(2 * t) * .9 * k; pts.push(unit([0, 1, 2].map(m => c.d[m] + (a[m] * x + b[m] * y) / R))); } if (pts.every(p => road(p) > .3 && keep.every(q => gapTo(q, p) > 6))) { ok = { pts, k }; break; } }
+          if (!ok) { c.use = 'park'; continue; }
+          const loop = ok.pts.map((d, q) => { const t = q / 64 * 6.2832, h = Math.max(.75, 1.9 + 1.5 * Math.sin(2 * t + 1) + .6 * Math.sin(3 * t)); return [d[0] * R, d[1] * R, d[2] * R, h]; });
+          S.coasters.push({ pts: loop }); voids.push([c.d[0] * R, c.d[1] * R, c.d[2] * R, 6.6 * ok.k]);
+          loop.forEach((p, q) => { const n = loop[(q + 1) % 64], d = [p[0] / R, p[1] / R, p[2] / R], f = flat0(d, [n[0] - p[0], n[1] - p[1], n[2] - p[2]]), len = Math.hypot(n[0] - p[0], n[1] - p[1], n[2] - p[2]); props.push({ kind: 'rail', d, r: 0, size: 1, sy0: 1, sx0: 1, sz0: len / .8 + .05, lift: p[3], face: f, spin: 0, pitch: Math.atan2(n[3] - p[3], len) }); if (q % 3 === 0) { props.push({ kind: 'post', d, r: 0, size: 1, sy0: p[3], sx0: 1, sz0: 1, spin: 0, face: f }); } });
+        }
+      }
+      const rank = { main: 0, street: 1, lane: 2 };
+      for (const e of segs.slice().sort((a, b) => rank[a.kind] - rank[b.kind])) for (const s of [1, -1]) {
+        const A = nodes[e.a].d, C = nodes[e.b].d; let t = .2; const lane = e.kind === 'lane', main = e.kind === 'main';
+        while (t < e.g - .8) {
+          const W = main ? 3 + rnd() * 3 : lane ? 1.8 + rnd() * 1.6 : 2.2 + rnd() * 2.6; let done = 0;
+          for (const [wide, deep] of TP ? (rnd() < .78 ? [[2.6 + rnd() * .6, 2.6 + rnd() * .3], [2.2, 2.2], [1.5, 1.2]] : [[1.5 + rnd() * .3, 1.2]]) : SUB ? [[2 + rnd() * .7, 1.8 + rnd() * .5], [1.7, 1.6]] : [[W, main ? 4.2 : 3.4], [W, 2.5], [W * .68, 1.9], [1.35, 1.25]]) {
+            const m = along(A, C, Math.min(.99, (t + wide / 2) / e.g)), dir = flat0(m, [0, 1, 2].map(k => C[k] - A[k])), out = cross(m, dir).map(v => v * s), l = e.hw + (TP ? (deep < 1.5 ? .3 : .85) : SUB ? (main ? .95 : 1.25) : .88) + deep / 2, d = unit([0, 1, 2].map(k => m[k] + out[k] * l / R)), u = flat0(d, out.map(v => -v)), B = { d, u, w: cross(d, u), h: deep / 2, g: wide / 2 };
+            if (!fits(B)) continue; if (TP) { if (deep < 1.5) raise(B, 'stall', .95 + rnd() * .25); else { const z2 = rnd(), sq = Math.abs(wide - deep) < .5, kind = !sq || z2 < .3 ? 'hall' : z2 < .55 ? 'teacups' : z2 < .8 ? 'carousel' : z2 < .9 ? 'helter' : 'drop', tall = { hall: 1.5 + rnd() * .4, teacups: .9, carousel: 1.9, helter: 3.6, drop: 5.5 }[kind]; raise(B, kind, tall); line(B, 5 + ((rnd() * 5) | 0)); } done = wide; break; } if (AIR) { const z3 = rnd(), sq = Math.abs(wide - deep) < .8; if (deep < 1.5) raise(B, 'terminal', 1 + rnd() * .3); else if (main && deep > 3) raise(B, 'terminal', 1.3 + rnd() * .4); else if (sq && z3 < .02) raise(B, 'ctower', 4.6 + rnd()); else raise(B, z3 < .25 ? 'hangar' : z3 < .48 ? 'carpark' : 'terminal', z3 < .25 ? 1.7 + rnd() * .5 : z3 < .48 ? 1.4 + rnd() * .7 : 1.2 + rnd() * .5); done = wide; break; } if (MED) { const sq = Math.abs(wide - deep) < .8, tw = sq && rnd() < (main ? .16 : .07); if (deep < 1.5) raise(B, rnd() < .35 ? 'stall' : 'tudor', 1.25 + rnd() * .4); else raise(B, tw ? 'keep' : 'tudor', tw ? 3.2 + rnd() * 1.2 : (main ? 1.7 : 1.45) + rnd() * .8); done = wide; break; } if (SUB) { const shop = main && rnd() < .3; raise(B, shop ? 'flat' : 'house', shop ? 1.2 + rnd() * .5 : 1.25 + rnd() * .45); done = wide; break; } const sq = Math.abs(wide - deep) < .7, tower = rnd() < (main ? .8 : lane ? .06 : .36), tall = tower ? (main ? 4 + rnd() * 4.2 : 3.2 + rnd() * 2.4) : lane ? 1.6 + rnd() * 1.1 : 2 + rnd() * 1.5;
+            raise(B, tower ? 'tower' + (sq && rnd() < .5 ? 'C' : rnd() < .5 ? 'A' : 'B') : 'flat', tall); done = wide; break;
+          }
+          t += done ? done + (TP ? (rnd() < .55 ? .02 : 2 + rnd() * .8) : SUB ? .8 + rnd() * 1.3 : rnd() < .13 ? 1.5 : .07) : .7;
+        }
+      }
+      /* fill in behind the street fronts, leaving the odd courtyard */
+      for (let i = 0; i < (SUB || TP ? 0 : 2600); i++) {
+        const d = randDir(); if (road(d) < .8) continue; const l = plots.get(hk(d[0] * R, d[1] * R, d[2] * R)), by = l && l[(rnd() * l.length) | 0], u = flat0(d, by ? by.u : randDir()), w = cross(d, u); if (!by && rnd() < .5) continue;
+        for (const z of [3.6, 2.8, 2.1, 1.5, 1.15]) { const B = { d, u, w, h: z / 2, g: z * (.8 + rnd() * .45) / 2 }; if (!fits(B)) continue; const tower = z > 2 && rnd() < (MED ? .12 : .4); if (AIR) { const z3 = rnd(); raise(B, z3 < .25 ? 'hangar' : z3 < .48 ? 'carpark' : 'terminal', z3 < .25 ? 1.7 + rnd() * .5 : z3 < .48 ? 1.4 + rnd() * .7 : 1.2 + rnd() * .5); } else if (MED) raise(B, tower ? 'keep' : 'tudor', tower ? 3 + rnd() * 1.2 : 1.45 + rnd() * .8); else raise(B, tower ? 'tower' + 'ABC'[(rnd() * 3) | 0] : 'flat', tower ? 3.4 + rnd() * 3.4 : 1.7 + rnd() * 1.4); break; }
+      }
+      if (TP) for (let i = 0; i < 9000; i++) {
+        const d = randDir(); if (road(d) < 1.1) continue; const l = plots.get(hk(d[0] * R, d[1] * R, d[2] * R)), by = l && l[(rnd() * l.length) | 0], u = flat0(d, by ? by.u : randDir()), w = cross(d, u);
+        if (rnd() < .08) { const B = { d, u, w, h: 1.1, g: 2.6 }; if (fits({ ...B, h: B.h + 1.7, g: B.g + 1.7 })) { raise(B, 'wheel', 5.2); line(B, 8); continue; } }
+        for (const z of [3.4, 2.7, 2.2, 1.5]) { const B = { d, u, w, h: z / 2, g: z / 2 }; if (!fits({ ...B, h: B.h + 1.7, g: B.g + 1.7 })) continue; if (z < 2) { raise(B, 'stall', .95 + rnd() * .25); break; } const k = rnd(), kind = k < .25 ? 'hall' : k < .45 ? 'teacups' : k < .7 ? 'carousel' : k < .85 ? 'helter' : z > 3 ? 'castle' : 'drop'; raise(B, kind, { hall: 1.5 + rnd() * .4, teacups: .9, carousel: 1.9 + (z > 3 ? .4 : 0), helter: 3.8, drop: 5.8, castle: 3.4 }[kind]); line(B, 4 + ((rnd() * 5) | 0)); break; }
+      }
+      for (const c of parks) { if (road(c.d) > 1.6) { const o = { kind: 'pond', d: c.d, r: 1.25 }; obs.push(o); ponds.push(o); } for (let i = 0; i < 40; i++) { const d = near(c.d, 5.4); if (road(d) > .45) add(rnd() < .7 ? 'tree' : 'pine', d, .4, .7 + rnd() * .45, .7); } }
+      const inBox = d => { for (const B of plots.get(hk(d[0] * R, d[1] * R, d[2] * R)) || []) { const v = [0, 1, 2].map(k => (d[k] - B.d[k]) * R); if (Math.abs(v[0] * B.u[0] + v[1] * B.u[1] + v[2] * B.u[2]) < B.h && Math.abs(v[0] * B.w[0] + v[1] * B.w[1] + v[2] * B.w[2]) < B.g) return true; } return false; };
+      if (NEON) for (const L of S.rails) for (let q = 2.2; q < L.L - 1; q += 4.6) { const d = railPt(L, q), h = railH(q, L.L); if (h > 1.3 && !inBox(d)) S.pylons.push({ d, h }); }
+      for (let i = 0; i < (SUB ? 1500 : TP ? 2400 : 260); i++) { const d = randDir(); if (road(d) > (SUB ? .9 : TP ? 1.1 : 1.5) && !inBox(d)) add((SUB || TP) && rnd() < .3 ? 'pine' : 'tree', d, .4, SUB || TP ? .5 + rnd() * .45 : .55 + rnd() * .3, .35); }
+      if (TP) for (let i = 0; i < 1600; i++) { const d = randDir(); if (road(d) > .6 && !inBox(d)) { const q = rnd(); props.push({ kind: q < .45 ? 'planter' : q < .7 ? 'balloons' : q < .9 ? 'bench' : 'cart', d, r: 0, size: q > .9 ? .9 : 1, spin: rnd() * 6.28 }); } }
+      if (SUB || TP) for (let i = 0; i < (TP ? 3200 : 1400); i++) { const d = randDir(); if (road(d) > .35 && !inBox(d) && obs.every(o => reachOf(o, d) > o.r + .2)) props.push({ kind: rnd() < .55 ? 'tuft' : 'flower', d, r: 0, size: .7 + rnd() * .6, spin: rnd() * 6.28 }); }
+      const forks = i => nodes[i].next.length > 2;
+      for (const e of segs) {
+        const A = nodes[e.a].d, B = nodes[e.b].d, mid = along(A, B, .5), dir = flat0(mid, [0, 1, 2].map(k => B[k] - A[k])), side = cross(mid, dir), off = (k, l) => { const c = along(A, B, k); return unit([0, 1, 2].map(i => c[i] + side[i] * l / R)); }, z = rnd(), s = rnd() < .5 ? 1 : -1, sunk = p => { const o = props[props.length - 1]; if (o && o.d === p) o.face = dir.map(v => v * s); };
+        if (AIR && e.kind === 'lane' && e.g > 4.5 && z < .22) { props.push({ kind: 'belt', d: mid, r: 0, size: 1, spin: 0, face: dir, sx0: e.hw * 1.5, sy0: 1, sz0: e.g - .8, lift: -.02 }); S.belts.push({ a: A, b: B, n: cross(A, B), hw: e.hw, g: e.g }); continue; }
+        if (e.kind === 'lane') { if (z < .14) add(MED ? 'barrel' : 'cart', off(.5, s * .75), .4, .9, .2); else if (z < .34) add(LAMP, off(.5, s * 1.1), .12, .85, .2); continue; }
+        if (TP) { for (let x = 1.2; x < e.g - 1.2; x += 1.7) if (rnd() < .55) { const q = rnd(), sg = rnd() < .5 ? 1 : -1, kind = q < .4 ? 'planter' : q < .75 ? 'bench' : 'bin'; const d = off(x / e.g, sg * (e.hw - (kind === 'planter' ? .42 : .3))), o = { kind, d, r: 0, size: 1, spin: rnd() * 6.28 }; if (kind === 'bench') o.face = side.map(v => -v * sg); props.push(o); } const k = .2 + rnd() * .6; if (z < .3) props.push({ kind: 'balloons', d: off(k, s * (e.hw - .4)), r: 0, size: 1, spin: rnd() * 6.28 }); else if (z < .55) props.push({ kind: 'cart', d: off(k, s * (e.hw - .55)), r: 0, size: .9, spin: rnd() * 6.28 }); if (rnd() < .6) add('lamp', off(.25 + rnd() * .5, -s * (e.hw + .02)), .12, 1, .3); continue; }
+        if (!MED && e.kind === 'main' && z < (SUB ? .12 : .3) && e.g > 4.5) { const c = off(.5, s * 1.55), ends = [-1, 1].map(q => unit([0, 1, 2].map(k => c[k] + dir[k] * q * 1.15 / R))); if (clear(c, .6, .3)) { const o = { kind: 'bus', d: c, r: .56, len: 1.15, ends, size: 1, spin: 0, face: dir.map(v => v * s) }; obs.push(o); props.push(o); } }
+        else if (z < .62) { const p = off(.3 + rnd() * .4, s * (e.hw - .78)); if (add(MED ? 'wagon' : 'car', p, .62, .82, .3, 0)) sunk(p); }
+        else if (z < .72) add(MED ? 'barrel' : 'hydrant', off(.4, s * (e.hw + .66)), .16, .95, .1);
+        if (rnd() < .5) add(LAMP, off(.25 + rnd() * .5, -s * (e.hw + .68)), .1, 1, .1);
+        for (const sg of [1, -1]) {                                   // tidy pavement: continuous runs, cut cleanly where another road crosses
+          const runs = []; let st = -1; for (let x = 0; x <= e.g + .001; x += .25) { const ok = x < e.g && road(off(x / e.g, sg * (e.hw + .38))) > .1 && road(off(x / e.g, sg * (e.hw + .05))) > -.3; if (ok && st < 0) st = x; if (!ok && st >= 0) { runs.push([st, x]); st = -1; } }
+          for (const [x0, x1] of runs) { const L = x1 - x0; if (L < .9) continue; const n = Math.ceil(L / 1.6), pl = L / n; for (let k = 0; k < n; k++) props.push({ kind: 'pave', d: off((x0 + pl * (k + .5)) / e.g, sg * (e.hw + .38)), r: 0, size: 1, spin: 0, face: sg > 0 ? dir : dir.map(v => -v), sx0: .4, sy0: 1, sz0: pl / 2, lift: -.03 }); }
+        }
+        const a0 = forks(e.a) ? e.hw + 1.6 : .4, b0 = forks(e.b) ? e.hw + 1.6 : .4; if (!MED) for (let x = a0 + .5; x < e.g - b0; x += 1.5) props.push({ kind: 'dash', d: along(A, B, x / e.g), r: 0, size: 1, spin: 0, face: dir });
+        for (const [f, x] of [[e.a, (e.hw + .75) / e.g], [e.b, 1 - (e.hw + .75) / e.g]]) if (forks(f) && !round.includes(f) && e.g > 4.6) { if (!MED) props.push({ kind: 'zebra', d: along(A, B, x), r: 0, size: e.hw / 1.75, spin: 0, face: dir }); (e.zebra ||= {})[f] = 1; }
+      }
+      for (const c of open) for (let i = 0; i < 5; i++) add(rnd() < .5 ? (MED ? 'barrel' : 'cart') : LAMP, near(c.d, 3.6), .4, 1, .8);
+      if (AIR) { for (let i = props.length - 1; i >= 0; i--) { const o = props[i]; if (!o.box && S.runways.some(w => rwGap(w, o.d) < 3.1)) { props.splice(i, 1); const j = obs.indexOf(o); if (j >= 0) obs.splice(j, 1); } }
+        for (const w of S.runways) { for (let q = 2.5; q < w.L - 2.5; q += 3.2) props.push({ kind: 'dash', d: rwPt(w, q), r: 0, size: 1, spin: 0, face: rwTan(w, q), sx0: 2.2, sy0: 1, sz0: 2.4 }); for (const q of [1.4, w.L - 1.4]) for (const l of [-1.9, -1.4, -.9, .9, 1.4, 1.9]) { const c = rwPt(w, q); props.push({ kind: 'dash', d: unit([0, 1, 2].map(k => c[k] + w.n[k] * l / R)), r: 0, size: 1, spin: 0, face: rwTan(w, q), sx0: 2.2, sy0: 1, sz0: 2.6 }); } } }
+      const pave = (d, q) => touchLand(d[0] * R, d[1] * R, d[2] * R, q, f => { ground[f] = 2; });
+      for (const e of segs) for (let k = 0, m = Math.ceil(e.g * 1.5); k <= m; k++) pave(along(nodes[e.a].d, nodes[e.b].d, k / m), e.hw - .1); for (const i of round) pave(nodes[i].d, 3.6); for (const c of open) pave(c.d, 4.1); for (const w of S.runways) for (let q = -1; q <= w.L + 1; q += .7) pave(rwPt(w, q), 2.5);
+      for (const p of ponds) touchLand(p.d[0] * R, p.d[1] * R, p.d[2] * R, p.r + .25, f => { ground[f] = 1; });
+      for (let i = 0; i < M.count; i++) { if (ground[i] === 1) continue; if (ground[i] === 2) { S.landTotal++; continue; } const d = [M.mid[i * 3] / R, M.mid[i * 3 + 1] / R, M.mid[i * 3 + 2] / R]; if (!inBox(d)) S.landTotal++; if (SUB || TP ? parks.some(c => gapTo(c.d, d) < 5) : road(d) > 1.3 && keep.every(q => gapTo(q, d) > 5) || parks.some(c => gapTo(c.d, d) < 5.5)) park[i] = 1; }
+      const miles = segs.reduce((a, e) => a + e.g, 0); net.spot = () => { let x = rnd() * miles, e = segs[0]; for (e of segs) if ((x -= e.g) < 0) break; const A = nodes[e.a].d, B = nodes[e.b].d, c = along(A, B, rnd()), q = cross(c, unit([0, 1, 2].map(k => B[k] - A[k]))), l = (rnd() * 2 - 1) * (e.hw - .4); return unit([0, 1, 2].map(k => c[k] + q[k] * l / R)); };
+    }
+    obs.forEach((o, i) => { o.id = i; o.x = o.d[0] * R; o.y = o.d[1] * R; o.z = o.d[2] * R; });
+    /* which obstacles can be felt from each patch of ground */
+    const OC = 2, OG = Math.ceil(G / OC) + 1, oCell = (x, y, z) => ((x + OFF) / OC | 0) + ((y + OFF) / OC | 0) * OG + ((z + OFF) / OC | 0) * OG * OG, felt = new Map();
+    for (const o of obs) { if (o.ends) o.ab = o.ends.map(p => p.map(a => a * R)); const e = (o.wide || o.r) + .9 + (o.ends ? o.len || WALL : 0), seen = new Set(); for (let x = o.x - e; x <= o.x + e + OC; x += OC) for (let y = o.y - e; y <= o.y + e + OC; y += OC) for (let z = o.z - e; z <= o.z + e + OC; z += OC) { const k = oCell(Math.min(x, o.x + e), Math.min(y, o.y + e), Math.min(z, o.z + e)); if (!seen.has(k)) { seen.add(k); if (!felt.has(k)) felt.set(k, []); felt.get(k).push(o); } } }
+    for (const p of props) { p.x = p.d[0] * R; p.y = p.d[1] * R; p.z = p.d[2] * R; const q = p.box ? [0, 1, 2].map(k => p.d[k] * R + p.box.u[k] * (p.box.h + .8)) : [p.x, p.y, p.z]; p.spot = spotAt(...q); }
+    Object.assign(S, { props, towns, ponds, roads, obs });
+
+    function touchLand(x, y, z, r, fn) {
+      const e = Math.ceil(r / CELL), q = r * r;
+      for (let c = -e; c <= e; c++) for (let b = -e; b <= e; b++) for (let a = -e; a <= e; a++) {
+        const k = cellOf(x + a, y + b, z + c); if (k < 0 || k >= G2 * G) continue;
+        for (let n = M.start[k]; n < M.start[k + 1]; n++) { const f = M.list[n] * 3; if ((M.mid[f] - x) ** 2 + (M.mid[f + 1] - y) ** 2 + (M.mid[f + 2] - z) ** 2 < q) fn(M.list[n]); }
+      }
+    }
+    function spotAt(x, y, z) { let best = 0, bd = 9; touchLand(x, y, z, 1.4, f => { const q = (M.mid[f * 3] - x) ** 2 + (M.mid[f * 3 + 1] - y) ** 2 + (M.mid[f * 3 + 2] - z) ** 2; if (q < bd) { bd = q; best = f; } }); return best; }
+
+    /* ---- helpers on the globe ---- */
+    const fix = i => { const a = i * 3, l = R / Math.hypot(P[a], P[a + 1], P[a + 2]); P[a] *= l; P[a + 1] *= l; P[a + 2] *= l; };
+    const flat = (v, x, y, z) => { const k = (v[0] * x + v[1] * y + v[2] * z) / (R * R); v[0] -= x * k; v[1] -= y * k; v[2] -= z * k; const l = Math.hypot(v[0], v[1], v[2]) || 1; v[0] /= l; v[1] /= l; v[2] /= l; return v; };
+    const toward = (i, x, y, z) => flat([x - P[i * 3], y - P[i * 3 + 1], z - P[i * 3 + 2]], P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+    const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    function place(i, d, who) {
+      P[i * 3] = d[0] * R; P[i * 3 + 1] = d[1] * R; P[i * 3 + 2] = d[2] * R; stay[i] = 0; wX[i] = 0; wB[i] = -1; wGo[i] = -1; owner[i] = who; value[i] = 1; phase[i] = rnd() * 6.28; pop[i] = 0; cool[i] = 0; timer[i] = 0; pace[i] = 0;
+      D.set(flat(randDir(), P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), i * 3);
+    }
+    /* finding a way through the streets */
+    const blocked = (x, y, z, m) => { const l = felt.get(oCell(x, y, z)); if (l) for (const o of l) if (o.box && !o.gone) { const b = o.box, a = x - o.x, c = y - o.y, e = z - o.z; if (Math.abs(a * b.u[0] + c * b.u[1] + e * b.u[2]) < b.h + m && Math.abs(a * b.w[0] + c * b.w[1] + e * b.w[2]) < b.g + m) return true; } return false; };
+    const sees = (p, q) => { const g = far(p, q), n = Math.ceil(g / .7); for (let i = 1; i < n; i++) { const k = i / n, x = p[0] + (q[0] - p[0]) * k, y = p[1] + (q[1] - p[1]) * k, z = p[2] + (q[2] - p[2]) * k, l = R / Math.hypot(x, y, z); if (blocked(x * l, y * l, z * l, .3)) return false; } return true; };
+    const nearestNode = p => { let best = 0, bd = 1e9; net.live.forEach(i => { const n = net.nodes[i]; const q = far(n.p, p); if (q < bd) { bd = q; best = i; } }); return best; };
+    function nav(p, q) {
+      if (!CITY || (far(p, q) < 17 && sees(p, q))) return q; const b = nearestNode(q); let best = q, bd = 1e9;
+      net.live.forEach(i => { const n = net.nodes[i]; const g = far(n.p, p); if (g > 14) return; const c = g * .93 + net.D[i * net.n + b]; if (c < bd && sees(p, n.p)) { bd = c; best = n.p; } }); return bd < 1e9 ? best : net.nodes[nearestNode(p)].p;
+    }
+    S.nav = nav; S.away = (i, t, h, at) => { const d = runFrom(i, t, h); return [0, 1, 2].map(k => at[k] + d[k] * 4); }; const go = (i, x, y, z) => { const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], q = nav(p, [x, y, z]); return toward(i, ...q); };
+    const hidden = (p, q) => { const g = far(p, q), n = Math.ceil(g / .6); for (let i = 1; i < n; i++) { const k = i / n, x = p[0] + (q[0] - p[0]) * k, y = p[1] + (q[1] - p[1]) * k, z = p[2] + (q[2] - p[2]) * k, l = R / Math.hypot(x, y, z), c = [x * l, y * l, z * l]; if (blocked(...c, 0)) return true; const f = felt.get(oCell(...c)); if (f) for (const o of f) if (!o.gone && !o.box && COVER[o.kind]) { if (o.ab) { const [a, b] = o.ab, e = [0, 1, 2].map(v => b[v] - a[v]), t = Math.max(0, Math.min(1, e.reduce((s, v, j) => s + v * (c[j] - a[j]), 0) / (e[0] ** 2 + e[1] ** 2 + e[2] ** 2))); if (far(c, a.map((v, j) => v + e[j] * t)) < .35) return true; } else if (far(c, [o.x, o.y, o.z]) < o.r) return true; } } return false; };
+    const spots = (w, at, you, d) => { if (d < 3.5) return true; const g = far(at, you) || 1; return ((you[0] - at[0]) * w.h[0] + (you[1] - at[1]) * w.h[1] + (you[2] - at[2]) * w.h[2]) / g > .3 && !hidden(at, you); };
+    const runFrom = (i, t, h) => { const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], a = toward(i, ...t); if (CITY) { let best = null, bd = -1e9; for (const i of net.live) { const n = net.nodes[i]; const g = far(n.p, p); if (g > 18 || g < 2.2 || !sees(p, n.p)) continue; const d = toward(i, ...n.p), c = far(n.p, t) - (d[0] * a[0] + d[1] * a[1] + d[2] * a[2]) * 7 + (d[0] * h[0] + d[1] * h[1] + d[2] * h[2]) * 2 + Math.min(3, n.next.length) * 1.6 - (n.next.length < 2 ? 6 : 0); if (c > bd) { bd = c; best = d; } } if (best) return best; } return flat([-a[0] + h[0] * .5, -a[1] + h[1] * .5, -a[2] + h[2] * .5], p[0], p[1], p[2]); };
+    let clumpD = null, clumpN = 0; const crowdSpot = () => { if (clumpN-- > 0) return near(clumpD, 2.2); clumpD = humanSpot(); clumpN = qPick ? 0 : rnd() < (CITY ? .04 : .4) ? 5 + ((rnd() * 9) | 0) : 0; return clumpD; };
+    const greens = CITY ? net.cells.filter(c => c.use === 'park' || c.use === 'square') : [], greenSpot = () => { for (let k = 0; k < 6; k++) { const d = near(greens[(rnd() * greens.length) | 0].d, 4.2); if (clear(d, .5, .3)) return d; } return net.spot(); };
+    if (CITY) for (const o of props) if (o.box && !['wheel', 'teacups', 'carousel', 'drop', 'helter', 'towerA', 'towerB', 'towerC'].includes(o.kind)) { const b = o.box, k = (b.h + .3) / R; S.doors.push({ o, d: unit([0, 1, 2].map(m => o.d[m] + b.u[m] * k)), u: b.u }); }
+    let qPick = null; const queueSpot = () => { for (let k = 0; k < 6; k++) { const line = S.queues[(rnd() * S.queues.length) | 0], q = line.find(q => q.who < 0 || owner[q.who] !== 0 || !stay[q.who]); if (q) { qPick = q; return q.d; } } return net.spot(); };
+    const HW = new Map(), SEG = new Map(); if (CITY) for (const e of net.segs) { HW.set(e.a * 4096 + e.b, e.hw); HW.set(e.b * 4096 + e.a, e.hw); SEG.set(e.a * 4096 + e.b, e); SEG.set(e.b * 4096 + e.a, e); }
+    const sideOf = hw => TP ? (rnd() * 2 - 1) * Math.max(.2, hw - .55) : (rnd() < .5 ? 1 : -1) * (hw + .38);      // pavements; the park paths are all pavement
+    const walkSpot = () => { const e = net.segs[(rnd() * net.segs.length) | 0], A = net.nodes[e.a].d, B = net.nodes[e.b].d, f = .1 + rnd() * .8, m = unit([0, 1, 2].map(k => A[k] + (B[k] - A[k]) * f)), sd = unit(cross(m, unit([0, 1, 2].map(k => B[k] - A[k])))), o = sideOf(e.hw) / R; return unit([0, 1, 2].map(k => m[k] + sd[k] * o)); };
+    const humanSpot = () => TP && S.queues.length && rnd() < .5 ? queueSpot() : CITY ? (SUB && rnd() < .2 ? greenSpot() : TP && rnd() < .15 ? greenSpot() : walkSpot()) : rnd() < .45 ? near(towns[(rnd() * towns.length) | 0], 8) : randDir();
+    const queued = u => { if (!qPick) return; stay[u] = 1; qPick.who = u; D.set(qPick.face, u * 3); qPick = null; };
+    const free = () => { for (let i = 0; i < MAX; i++) if (owner[i] < 0) return i; return -1; };
+    const radius = n => .425 * Math.sqrt(n) + .35;
+
+    /* ---- the player, and an empty slot for each squad ---- */
+    const swarms = S.swarms = [null];
+    const blank = s => ({ id: s, alive: false, lead: -1, h: [1, 0, 0], want: [1, 0, 0], off: [0, 0, 0], c: [0, 0, 0], coat: false, stored: 0, belly: 0, mega: 0, level: 0, limit: TUNE.carry[0], gave: 0, carry: 0, docked: false, sip: 0, count: 0, eff: 0, drawn: 0, peak: 0, rad: 1, size: 1, reach: .4, budget: 0, caught: 0, speed: 0, go: 0, ate: 0, think: 0, food: -1, foodT: 0, visit: 0, hunting: false, bored: 0, hunted: 0, puff: 3, tired: 0, mood: 'patrol', hire: 0, legs: 12, rest: 0, wait: 0, times: 0, ax: 0, ay: 0, az: 0, mx: 0, my: 0, mz: 0 });
+    for (let s = 1; s < SW; s++) swarms.push(blank(s));
+    function muster(s, d, strength, follow) {                 // put a leader and some followers on the ground
+      const w = Object.assign(swarms[s], blank(s), { times: swarms[s].times, sarge: swarms[s].sarge, trail: [], alive: true }), lead = free(); if (lead < 0) { w.alive = false; return w; }
+      place(lead, d, s); value[lead] = s === 1 ? TUNE.leader : 3; w.lead = lead; w.h = flat(randDir(), d[0] * R, d[1] * R, d[2] * R); w.want = w.h.slice(); w.c = d.map(a => a * R);
+      let n = Math.min(follow, Math.max(0, strength - 3)); w.stored = Math.max(0, strength - 3 - n);
+      while (n-- > 0) { const u = free(); if (u < 0) break; place(u, near(d, 3), s); armour[u] = shielded(w); dodge(u, .28); fix(u); }
+      return w;
+    }
+    const shielded = w => w.id > 1 && (w.sarge ? w.sarge.swat : TUNE.chief.swat) ? 1 : 0;
+    const ring = (d, r) => { const a = flat(randDir(), d[0] * R, d[1] * R, d[2] * R); return unit([d[0] + a[0] * r / R, d[1] + a[1] * r / R, d[2] + a[2] * r / R]); };
+    const me = muster(1, CITY ? net.live.map(i => net.nodes[i]).filter(n => gapTo(n.d, home) > 4.8).sort((a, b) => gapTo(a.d, home) - gapTo(b.d, home))[0].d : ring(home, 3), 3, 0); me.coat = true; me.limit = TUNE.carry[0]; pop[me.lead] = 9;
+    S.pads = [{ d: home, p: home.map(a => a * R), ship: true }]; S.boosts = []; S.munch = 0; S.chaser = 0; S.lead = 1; let boostT = 8;
+    const stations = S.stations = TUNE.stations.map((need, i) => ({ id: i, d: bases[i], p: bases[i].map(a => a * R), need, alive: true, bite: 0 }));
+    PL.racers.forEach((g, i) => { swarms[2 + i].sarge = g; let d = ring(bases[i % 3], i < 3 ? 5 : 20); for (let k = 0; k < 30 && (gapTo(d, home) < 34 || (i > 2 && !clear(d, 1, 1))); k++) d = ring(bases[i % 3], 16 + rnd() * 10); if (CITY && i > 2) { const n = net.live.map(i => net.nodes[i]).filter(n => { const q = gapTo(n.d, bases[i % 3]); return q > 16 && q < 24 && gapTo(n.d, home) > 34; }); if (n.length) d = n[(rnd() * n.length) | 0].d; } const w = muster(2 + i, d, 3, 0); pop[w.lead] = 9; });
+    const postOf = at => { let best = null, bd = 1e9; for (const st of stations) if (st.alive) { const q = far(st.p, at); if (q < bd) { bd = q; best = st; } } return best; };
+    const CLEAR = 9, crewNear = (d, r = CLEAR) => { for (let s = 1; s < SW; s++) { const w = swarms[s]; if (!w.alive) continue; const l = w.lead * 3; if ((P[l] - d[0] * R) ** 2 + (P[l + 1] - d[1] * R) ** 2 + (P[l + 2] - d[2] * R) ** 2 < r * r) return true; } return false; };
+    for (let i = 0; i < TUNE.humans; i++) { const u = free(); let d, k = 0; do { qPick = null; d = crowdSpot(); } while ((gapTo(home, d) < 5 || crewNear(d)) && k++ < 40); place(u, d, 0); pop[u] = 9; queued(u); }
+    // nobody spawns with humans already in reach: move any that ended up close to a crew somewhere else
+    const clearAround = w => { const l = w.lead * 3; for (let i = 0; i < MAX; i++) { if (owner[i] !== 0) continue; const a = i * 3; if ((P[a] - P[l]) ** 2 + (P[a + 1] - P[l + 1]) ** 2 + (P[a + 2] - P[l + 2]) ** 2 > CLEAR * CLEAR) continue; let d, k = 0; do { qPick = null; d = crowdSpot(); } while ((gapTo(home, d) < 5 || crewNear(d)) && k++ < 40); place(i, d, 0); pop[i] = 9; queued(i); } };
+    for (let s = 1; s < SW; s++) if (swarms[s].alive) clearAround(swarms[s]);
+
+    function tally() {
+      { const m = swarms[1]; if (m && m.alive && m.lead >= 0 && owner[m.lead] !== 1) { owner[m.lead] = 1; value[m.lead] = TUNE.leader; pop[m.lead] = 1; } }
+      if (S.fullT > 0) S.fullT -= 1 / 60;
+      for (let s = 1; s < SW; s++) swarms[s].count = swarms[s].drawn = 0;
+      S.humans = 0; S.total = 0;
+      for (let i = 0; i < MAX; i++) { const o = owner[i]; if (o < 0) continue; S.total++; if (o === 0) S.humans++; else { swarms[o].count += value[i]; swarms[o].drawn++; } }
+      for (let s = 1; s < SW; s++) {
+        const w = swarms[s]; if (!w.alive) continue; w.count += w.stored + w.belly; w.carry = w.drawn - 1 + w.belly; w.rad = radius(w.drawn); if (w.count > w.peak) w.peak = w.count;
+        w.size = w.coat ? 1 : s === CHIEF ? 2.5 : 1.05; w.reach = Math.max(.6, .4 * w.size); if (w.mega > 0 && s !== CHIEF) { const M = TUNE.mega, f = Math.min(1, (M.time - w.mega) / .7, w.mega / .9); w.size *= 1 + (M.size - 1) * f; w.reach = Math.max(.6, .4 * w.size) * 1.2; }
+      }
+      for (let s = 1; s < SW; s++) swarms[s].eff = swarms[s].count;
+    }
+    const room = w => w.drawn - 1 + w.belly < w.limit;
+    function convert(i, to) {
+      const from = owner[i]; owner[i] = to; armour[i] = shielded(swarms[to]); pop[i] = 0; cool[i] = .3; swarms[to].count += value[i]; swarms[to].drawn++;
+      if (from > 0) { swarms[from].count -= value[i]; swarms[from].drawn--; }
+      S.events.push({ type: 'catch', unit: i, from, to });
+    }
+    function loose(i, cured) {
+      const was = owner[i], w = swarms[was]; if (w) { w.count -= value[i]; w.drawn--; } lag[i] = 0;
+      owner[i] = 0; stay[i] = 0; wB[i] = -1; wGo[i] = -1; value[i] = 1; pop[i] = 0; cool[i] = 1.1; timer[i] = 1.2; pace[i] = 2.7; D.set(flat(randDir(), P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), i * 3);
+      S.events.push({ type: cured ? 'cured' : 'loose', unit: i, from: was });
+    }
+    const take = (i, w) => w.id > 1 ? (owner[i] > 1 && room(w) ? convert(i, w.id) : loose(i, owner[i] === 1)) : room(w) ? convert(i, 1) : loose(i);      // police turn aliens back into humans
+    function wipe(s, by) {
+      const w = swarms[s]; if (!w.alive) return; w.alive = false; swarms[by].ate++; w.wait = TUNE.respawn; w.times++;
+      for (let i = 0; i < MAX; i++) if (owner[i] === s) { value[i] = 1; take(i, swarms[by]); }
+      S.events.push({ type: 'wipe', who: s, by }); if (s === 1) end(-1, by); else if (s === CHIEF) end(1, 1);
+    }
+    function end(result, by, why = '') {
+      if (S.over) return; S.over = result; S.winner = by; S.why = why; S.endT = S.t; const l = me.lead * 3;
+      S.waves.push({ x: P[l], y: P[l + 1], z: P[l + 2], r: 0, to: result > 0 ? 1 : 0 });
+      if (result > 0) for (let s = 2; s < SW; s++) if (swarms[s].alive) { swarms[s].alive = false; for (let i = 0; i < MAX; i++) if (owner[i] === s) { owner[i] = 1; pop[i] = -rnd() * .5; } }
+      S.events.push({ type: 'end', result, by, why });
+    }
+    function paint(f, to) { if (ground[f] === 1 || land[f] === to) return; S.landCount[1] += to ? 1 : -1; land[f] = to; S.painted.push(f); }      // police scrub your slime off again
+
+    function meet(i, j) {
+      const oi = owner[i], oj = owner[j]; if (oi === oj || oi < 0 || oj < 0) return;
+      if (S.chase) { const fro = o => o > 1 && o < CHIEF; if (fro(oi) || fro(oj)) return; if (oi === CHIEF || oj === CHIEF) { if ((oi === 1 || oj === 1) && !S.chase.done && S.chase.wait <= 0) grab(oi === CHIEF ? i : j); return; } }
+      if (!S.arrived && oi !== CHIEF && oj !== CHIEF) { if ((oi === 1 && oj > 1) || (oj === 1 && oi > 1)) return; if ((oi > 1 && !oj) || (oj > 1 && !oi)) { const u = (oi ? j : i) * 3, l = me.lead * 3; if (Math.hypot(P[u] - P[l], P[u + 1] - P[l + 1], P[u + 2] - P[l + 2]) < TUNE.hide) return; } }
+      if (!oi || !oj) { const u = oi ? j : i, w = swarms[oi || oj]; if (cool[u] > 0 || !room(w)) return;
+        if (w.id > 1) { if (w.hire > 0) return; const gap = w.count / Math.max(8, me.count); w.hire = (w.sarge ? w.sarge.pick : .3) * TUNE.pace * TUNE.edge.hire * (S.arrived ? 1 : .7) * (gap > 1.8 ? 3.5 : gap > 1.4 ? 1.6 : gap < .5 ? .55 : gap < .8 ? .75 : 1) * (w.id === S.chaser ? .45 : 1); }      // signing up a new officer takes a moment; the race tightens up if someone runs away with it
+        convert(u, w.id); return; }
+      if ((oi === 1 || oj === 1) && (me.coat || S.t < TUNE.grace + 2)) return;           // the trench coat fools them completely
+      const A = swarms[oi], B = swarms[oj]; if (A.count === B.count || (S.t < TUNE.peace && oi !== 1 && oj !== 1) || (oi > 1 && oj > 1 && (oi === CHIEF || oj === CHIEF))) return;
+      if (oi === 1 || oj === 1) { const q = oi === 1 ? B : A; if (q.count > me.count && q.id !== CHIEF && (q.bored > 0 || ((S.brawl > 0 || S.truce > 0) && !q.hunting))) return; }      // once he's given up he really has
+      const win = A.count > B.count ? A : B, lose = win === A ? B : A, u = owner[i] === lose.id ? i : j;
+      if (win === me && lose.id !== CHIEF && !room(me)) { if (!(S.fullT > 0)) { S.fullT = 2.5; S.events.push({ type: 'noroom', who: lose.id }); } return; }      // full up: you bump off other crews until you've emptied out at your ship
+      if (lose.budget < 1 || cool[u] > 0) return;
+      if (win === me) S.brawl = 3; lose.caught = .5; const a = win.count, b = lose.count, cost = 1 / Math.min(3.5, Math.max(.6, (a / b - 1) * 1.6 + .5));
+      if (u !== lose.lead && armour[u]) { armour[u] = 0; cool[u] = .3; lose.budget -= cost * .8; S.events.push({ type: 'clang', unit: u, by: win.id }); }
+      else if (u !== lose.lead) { lose.budget -= cost; take(u, win); }
+      else if (lose.stored + lose.belly > 0) {
+        lose.budget -= cost; if (lose.belly > 0) lose.belly--; else lose.stored--; lose.count--; S.events.push({ type: 'drain', who: lose.id, by: win.id });
+        if (!room(win) || win !== me) { if (lose.stored & 1 && (win === me || win.count < me.count * 1.5 + 60)) { win.stored++; win.count++; } if (win === me || lose !== me) return; }
+        const n = S.total < MAX - 40 ? free() : -1; if (n >= 0) { S.total++; place(n, near([P[u * 3] / R, P[u * 3 + 1] / R, P[u * 3 + 2] / R], lose.reach + .6), 0); if (win === me && room(me)) convert(n, 1); else { cool[n] = 1; timer[n] = 1; pace[n] = 3; } }
+      } else if (lose.drawn <= 3) wipe(lose.id, win.id);
+    }
+
+    /* ---- what a squad decides to do ---- */
+    function giveUp(w) {                                          // out of puff: he stops, turns away and leaves you be
+      w.hunting = false; w.hunted = 0; w.lost = 0; w.bored = TUNE.sulk; w.rest = 9; w.visit = 0; w.mood = 'bored'; w.think = 0; S.truce = TUNE.truce; S.events.push({ type: 'giveup', who: w.id });
+    }
+    function think(w, dt) {
+      w.visit -= dt; w.bored -= dt; if (w.hunting) { w.hunted += dt; if (w.hunted > TUNE.hunt || w.from - me.count > Math.max(20, w.from * TUNE.bite) || (S.brawl > 0 && far(w.c, me.c) - w.rad - me.reach > 2.5) || (w.hunted > 4 && far(w.c, me.c) - w.rad > 15)) giveUp(w); } w.think -= dt; w.foodT -= dt; w.tired -= dt; w.hire -= dt; w.rest -= dt; if (w.mood === 'chase') { w.legs -= dt; if (w.legs < 0) { w.rest = 7; w.legs = TUNE.stamina; } } else w.legs = Math.min(TUNE.stamina, w.legs + dt * .7); if (w.mood === 'flee') w.puff -= dt; else w.puff = Math.min(TUNE.puff, w.puff + dt * .6);
+      if (w.think > 0) return; w.think = .2 + rnd() * .12;
+      const L = w.lead * 3, x = P[L], y = P[L + 1], z = P[L + 2], at = [x, y, z], pl = me.lead * 3, you = [P[pl], P[pl + 1], P[pl + 2]], d = far(you, at) - w.rad * .4 - me.reach;
+      if (w.id === CHIEF) {                                        // he never gives up, but he does stop for doughnuts
+        if (S.chase) { w.mood = 'flee'; const toHide = go(w.lead, ...S.chase.hp), dx = w.c[0] - me.c[0], dy = w.c[1] - me.c[1], dz = w.c[2] - me.c[2], dl = Math.hypot(dx, dy, dz) || 1; w.want = toHide[0] * dx + toHide[1] * dy + toHide[2] * dz < -.3 * dl && dl - w.rad - me.rad < 8 ? runFrom(w.lead, me.c, w.h) : toHide; return; }
+        w.run = (w.run ?? TUNE.chief.run) - .26; if (w.run < -TUNE.chief.snack) { w.run = TUNE.chief.run; w.mood = 'chase'; }
+        if (w.run < 0 && d > 3) { if (w.mood !== 'snack') S.events.push({ type: 'snack' }); w.mood = 'snack'; } else w.mood = 'chase';
+        w.want = go(w.lead, ...you); return;
+      }
+      if (!S.arrived && far(w.c, me.c) - w.rad < TUNE.hide + 6) { w.mood = 'bored'; w.hunting = false; w.want = runFrom(w.lead, me.c, w.h); if (far(w.c, me.c) - w.rad > TUNE.hide) { w.think = 0; } return;
+      }
+      const calm = S.t < TUNE.grace || me.coat || S.t < S.blown + 5, post = postOf(at), nerve = w.sarge.nerve * TUNE.nerve;
+      let threat = null, td = 9.5, prey = null, pd = 0;
+      for (let q = 1; q < CHIEF; q++) {
+        const o = swarms[q]; if (o === w || !o.alive) continue; const ol = o.lead * 3, e = far(o.c, at) - o.rad - o.reach, you1 = q === 1; if (you1 ? me.coat : S.t < TUNE.peace) continue; const wasHunting = w.hunting;
+        { const ee = you1 ? e - 5.5 : e; if (o.count > w.count * 1.04 && ee < td && (!you1 || e < 9.5 || spots(w, at, you, e))) { td = ee; threat = o; } }
+        const mine = !you1 && me.count > o.count && far(me.c, o.c) < 13;                 // that one's yours
+        const range = you1 ? (wasHunting ? 20 : calm || w.rest > 0 || w.bored > 0 || S.truce > 0 || S.brawl > 0 || swarms.some((q, i) => i > 1 && i < CHIEF && q.alive && q.hunting) ? 0 : 13 * nerve) : (mine ? 0 : w.id === S.chaser ? 75 : w.rest > 0 ? 0 : 8 * nerve);
+        if (o.count < w.count * (w.id === S.chaser && !you1 ? .97 : .9) && e < range && range - e > pd && (!you1 || wasHunting || spots(w, at, you, e))) { pd = range - e; prey = o; }
+      }
+      if (threat) {                                             // someone bigger is coming: run
+        if (w.puff <= 0) { w.tired = 2; w.puff = .01; }
+        if (w.tired <= 0) { w.mood = 'flee'; w.fear = threat.id; w.want = runFrom(w.lead, threat.c, w.h); w.food = -1; return; }
+      }
+      if (prey !== me && w.hunting) { w.hunting = false; w.hunted = 0; }
+      if (w.bored > 0) { w.mood = 'bored'; w.food = -1; if (far(w.c, me.c) - w.rad < 20) { w.want = runFrom(w.lead, me.c, w.h); return; } }
+      const full = w.carry >= w.limit * .92;
+      if (post && w.carry > 0 && !(prey && (pd > 9 || w.id === S.chaser)) && (w.docked || full)) { w.mood = 'home'; w.want = go(w.lead, ...post.p); w.food = -1; return; }
+      if (!prey && !(w.mega > 0)) { const bz = S.boosts.find(b => b.alive && far(at, b.p) < 13); if (bz) { w.mood = 'orb'; w.food = -1; w.want = go(w.lead, ...bz.p); return; } }
+      if (prey && (!post || w.id === S.chaser || far(at, post.p) < TUNE.leash)) {
+        if (prey === me && !w.hunting) { S.events.push({ type: 'spot', who: w.id }); w.hunted = 0; w.from = me.count; } w.hunting = prey === me;
+        if (prey === me) { if (d > 3.5 && hidden(at, you)) { w.lost = (w.lost || 0) + w.think; if (w.lost > 2) { giveUp(w); w.want = runFrom(w.lead, you, w.h); return; } } else w.lost = 0; }
+        w.mood = 'chase'; w.food = -1; const l = prey.lead * 3, lag = Math.min(1, far(prey.c, at) / 14); w.want = go(w.lead, P[l] + prey.h[0] * 5 * lag, P[l + 1] + prey.h[1] * 5 * lag, P[l + 2] + prey.h[2] * 5 * lag); return;
+      }
+      w.mood = 'patrol';
+      if (w.visit > 0) { const e = far(at, you); if (e > 9) { const n = Math.min(7, e * .3); w.food = -1; w.want = go(w.lead, you[0] + me.h[0] * n, you[1] + me.h[1] * n, you[2] + me.h[2] * n); return; } w.visit = 0; }
+      if (w.food < 0 || owner[w.food] !== 0 || w.foodT < 0) {
+        let best = 1e9; w.food = -1;
+        for (let k = 0; k < 34; k++) { const i = (rnd() * MAX) | 0; if (owner[i] !== 0) continue; const a = i * 3, q = far([P[a], P[a + 1], P[a + 2]], at) - ((P[a] - x) * w.h[0] + (P[a + 1] - y) * w.h[1] + (P[a + 2] - z) * w.h[2]) * .25 + (post ? far([P[a], P[a + 1], P[a + 2]], post.p) * (.08 + w.carry / w.limit * .3) : 0); if (q < best) { best = q; w.food = i; } }
+        w.foodT = 3.5;
+      }
+      if (w.food >= 0) w.want = go(w.lead, P[w.food * 3], P[w.food * 3 + 1], P[w.food * 3 + 2]);
+    }
+
+    function dodge(i, body, hungry, follow) {
+      const a = i * 3, l = felt.get(oCell(P[a], P[a + 1], P[a + 2])); if (!l) return;
+      for (const o of l) {
+        if (o.gone) continue;
+        if (o.rr) {
+          const b = o.box, dx = P[a] - o.x, dy = P[a + 1] - o.y, dz = P[a + 2] - o.z, du = dx * b.u[0] + dy * b.u[1] + dz * b.u[2], dw = dx * b.w[0] + dy * b.w[1] + dz * b.w[2], d = Math.hypot(du, dw) || 1e-6, gap = d - o.rr;
+          if (hungry) { const e = TUNE.eat[o.kind]; if (canEat(o, e) && gap < me.reach + .2 && eat(o, o.worth || e[1])) continue; }
+          if (gap >= body) continue; const m = (body - gap) / d; for (let k = 0; k < 3; k++) P[a + k] += (b.u[k] * du + b.w[k] * dw) * m; continue;
+        }
+        if (o.box) {
+          const b = o.cb || o.box, dx = P[a] - o.x, dy = P[a + 1] - o.y, dz = P[a + 2] - o.z, du = dx * b.u[0] + dy * b.u[1] + dz * b.u[2], dw = dx * b.w[0] + dy * b.w[1] + dz * b.w[2], gu = du - Math.max(-b.h, Math.min(b.h, du)), gw = dw - Math.max(-b.g, Math.min(b.g, dw)), q = gu * gu + gw * gw; let mu = 0, mw = 0;
+          if (hungry) { const e = TUNE.eat[o.kind]; if (canEat(o, e) && q < (me.reach + .2) ** 2 && eat(o, o.worth || e[1])) continue; }
+          if (q >= body * body) continue;
+          if (q > 1e-8) { const d = Math.sqrt(q), m = (body - d) / d; mu = gu * m; mw = gw * m; } else { const pu = b.h + body - Math.abs(du), pw = b.g + body - Math.abs(dw); if (pu < pw) mu = pu * Math.sign(du || 1); else mw = pw * Math.sign(dw || 1); }
+          if (follow) { const c = follow.c, t = Math.abs(mu) > Math.abs(mw); const k = t ? (c[0] - P[a]) * b.w[0] + (c[1] - P[a + 1]) * b.w[1] + (c[2] - P[a + 2]) * b.w[2] : (c[0] - P[a]) * b.u[0] + (c[1] - P[a + 1]) * b.u[1] + (c[2] - P[a + 2]) * b.u[2], g = Math.sign(k || 1) * .05; if (t) mw += g; else mu += g; }
+          for (let k = 0; k < 3; k++) P[a + k] += b.u[k] * mu + b.w[k] * mw; continue;
+        }
+        let ox = o.x, oy = o.y, oz = o.z;
+        if (o.ab) { const [p, b] = o.ab, ex = b[0] - p[0], ey = b[1] - p[1], ez = b[2] - p[2], t = Math.max(0, Math.min(1, ((P[a] - p[0]) * ex + (P[a + 1] - p[1]) * ey + (P[a + 2] - p[2]) * ez) / (ex * ex + ey * ey + ez * ez))); ox = p[0] + ex * t; oy = p[1] + ey * t; oz = p[2] + ez * t; }
+        const dx = P[a] - ox, dy = P[a + 1] - oy, dz = P[a + 2] - oz, r = o.r + body, q = dx * dx + dy * dy + dz * dz;
+        if (hungry) { const e = TUNE.eat[o.kind], z = o.r + me.reach + .15; if (canEat(o, e) && q < z * z && eat(o, e[1])) continue; }
+        if (q < r * r && q > 1e-6) { const d = Math.sqrt(q), m = (r - d) / d; P[a] += dx * m; P[a + 1] += dy * m; P[a + 2] += dz * m;
+          if (!follow && owner[i] > 0 && !o.ab) { const h = swarms[owner[i]].h, e = -(dx * h[0] + dy * h[1] + dz * h[2]) / d; if (e > .8) { const n = [P[a] / R, P[a + 1] / R, P[a + 2] / R], c = [n[1] * dz - n[2] * dy, n[2] * dx - n[0] * dz, n[0] * dy - n[1] * dx], g = (c[0] * h[0] + c[1] * h[1] + c[2] * h[2] < 0 ? -1 : 1) * .07 / d; for (let v = 0; v < 3; v++) P[a + v] += c[v] * g; } }
+          if (o.ab && follow) {                                // followers caught behind a wall run round the nearest end of it
+            const c = follow.c, near0 = far(o.ab[0], c) + far(o.ab[0], [P[a], P[a + 1], P[a + 2]]) < far(o.ab[1], c) + far(o.ab[1], [P[a], P[a + 1], P[a + 2]]) ? -1 : 1;
+            for (let k = 0; k < 3; k++) P[a + k] += (o.ab[1][k] - o.ab[0][k]) / (2 * (o.len || WALL)) * near0 * .075;
+          }
+        }
+      }
+    }
+    const BUILT = { terminal: 1, hangar: 1, carpark: 1, ctower: 1, tudor: 1, keep: 1, fort: 1, stall: 1, teacups: 1, carousel: 1, hall: 1, helter: 1, drop: 1, wheel: 1, castle: 1, house: 1, hut: 1, flat: 1, towerA: 1, towerB: 1, towerC: 1 }, canEat = (o, e) => e && (me.mega > 0 || (!BUILT[o.kind] && me.count >= e[0]));
+    function eat(o, worth, me = swarms[1]) {
+      const left = me.limit - (me.drawn - 1 + me.belly); if (left < 1 && worth > 1) { S.events.push({ type: 'stuffed' }); return false; }      // no room: buildings and cars stay put, small street stuff just gets flattened
+      worth = Math.max(0, Math.min(worth, Math.max(0, left))); o.gone = true; me.belly += worth; me.count += worth; S.events.push({ type: 'eat', prop: o, worth, who: me.id });
+      const out = o.kind === 'hut' ? 3 : o.kind === 'flat' ? 1 : o.box ? 3 : o.kind === 'bus' ? 4 : 0; for (let k = 0; k < out; k++) { const n = S.total < MAX - 40 ? free() : -1; if (n < 0) break; S.total++; place(n, near(o.d, o.box ? Math.min(o.box.h, o.box.g) : 1.3), 0); cool[n] = .5; timer[n] = 1.5; pace[n] = 3; }
+      return true;
+    }
+
+    let spawnAcc = 0, turn = 0, odd = 0; const huts = props.filter(p => p.kind === 'hut'); let reached = 0; const menu = [...new Set(Object.entries(TUNE.eat).filter(([k]) => !BUILT[k]).map(([, e]) => e[0]))].sort((a, b) => a - b);
+    S.hold = 1; S.steer = v => { S.hold = 0; const l = me.lead * 3; me.want = flat(v.slice(), P[l], P[l + 1], P[l + 2]); };
+    S.auto = null;
+
+    /* the round is won: the boss makes a run for his hideout with his crew, and you get a short chase */
+    /* planes: glide in, roll to a stop, let the passengers off, then roar away down the runway */
+    function planes(dt) {
+      const PT = TUNE.plane;
+      if ((S.planeT -= dt) <= 0 && S.planes.length < S.runways.length) { const free = S.runways.filter(w => !S.planes.some(p => p.w === w)); if (free.length) { const w = free[(rnd() * free.length) | 0], p = { w, dir: rnd() < .5 ? 1 : -1, ph: 'in', t: 0, u: -22, h: 7, left: PT.load + ((rnd() * 10) | 0), spawnT: 0, hitT: 0 }; S.planes.push(p); pose(p); S.events.push({ type: 'planeIn', x: p.pos[0], y: p.pos[1], z: p.pos[2] }); } S.planeT = PT.gap * (S.planes.length ? 1 : .5) + rnd() * 6; }
+      for (let k = S.planes.length - 1; k >= 0; k--) {
+        const p = S.planes[k], L = p.w.L, mid = L * .45; p.t += dt;
+        if (p.ph === 'in') { const q = Math.min(1, p.t / 3.4); p.u = -22 + 22 * q; p.h = 7 * Math.pow(1 - q, 1.6); p.tilt = -.1 * (1 - q); if (q >= 1) { p.ph = 'roll'; p.t = 0; S.events.push({ type: 'touchdown', x: p.pos[0], y: p.pos[1], z: p.pos[2] }); } }
+        else if (p.ph === 'roll') { const q = Math.min(1, p.t / 2.8); p.u = mid * (1 - (1 - q) * (1 - q)); p.h = 0; p.tilt = 0; if (q >= 1) { p.ph = 'unload'; p.t = 0; S.events.push({ type: 'unload', x: p.pos[0], y: p.pos[1], z: p.pos[2] }); } }
+        else if (p.ph === 'unload') { if (p.left > 0 && (p.spawnT -= dt) <= 0) { p.spawnT = .09; const n = S.total < MAX - 40 ? free() : -1; if (n >= 0) { S.total++; const side = cross0(p.tg, p.pos.map(v => v / R)), d = unit([0, 1, 2].map(j => p.pos[j] / R + (side[j] * (1.4 + rnd() * 1.2) + p.tg[j] * (rnd() * 2.4 - 1.6)) / R)); place(n, d, 0); cool[n] = .4; timer[n] = 1.2; pace[n] = 2.4; } p.left--; } if (p.t > 4.2) { p.ph = 'out'; p.t = 0; S.events.push({ type: 'takeoff', x: p.pos[0], y: p.pos[1], z: p.pos[2] }); } }
+        else if (p.ph === 'out') { const q = Math.min(1, p.t / 4.6); p.u = mid + (L + 26 - mid) * q * q; p.h = p.u > L * .82 ? (p.u - L * .82) * .42 : 0; p.tilt = p.h > 0 ? .16 : 0; if (q >= 1) { S.planes.splice(k, 1); continue; } }
+        pose(p);
+        if (p.h < .6 && (p.ph === 'roll' || p.ph === 'out')) {       // anything in the way gets scattered
+          const c = p.pos, side = cross0(p.tg, c.map(v => v / R)); let hit = 0;
+          for (let i = 0; i < MAX; i++) { const o = owner[i]; if (o < 1 || o === CHIEF) continue; const w = swarms[o]; if (!w || i === w.lead) continue; const a = i * 3, rx = P[a] - c[0], ry = P[a + 1] - c[1], rz = P[a + 2] - c[2], al = rx * p.tg[0] + ry * p.tg[1] + rz * p.tg[2], la = Math.abs(rx * side[0] + ry * side[1] + rz * side[2]); if ((Math.abs(al) < 2.5 && la < .8) || (Math.abs(al - .2) < .6 && la < 2.8)) { loose(i); if (o === 1) hit++; } }
+          if (hit && (p.hitT -= dt) <= 0) { p.hitT = .6; S.events.push({ type: 'planeHit', x: c[0], y: c[1], z: c[2] }); }
+        }
+      }
+    }
+    function cross0(a, b) { return unit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]); }
+    function pose(p) { const w = p.w, s = p.dir > 0 ? p.u : w.L - p.u, d = rwPt(w, s), t = rwTan(w, s); p.pos = d.map(v => v * R); p.tg = t.map(v => v * p.dir); }
+    function startChase() {
+      const l = me.lead * 3, c = [P[l] / R, P[l + 1] / R, P[l + 2] / R], spots = CITY ? net.live.map(i => net.nodes[i].d) : Array.from({ length: 300 }, randDir);
+      const want0 = TUNE.chase.min + ((rnd() * (TUNE.chase.max - TUNE.chase.min + 1)) | 0), gap0 = Math.max(16, me.rad * 1.5 + radius(want0) + 8);
+      const hs = spots.filter(n => { const q = gapTo(n, c); return q > 112; }), hide = hs.length ? hs[(rnd() * hs.length) | 0] : unit(c.map(v => -v));
+      const toward = gapTo(c, hide), ds = spots.filter(n => { const q = gapTo(n, c); return q > gap0 && q < gap0 + 6 && gapTo(n, hide) < toward - gap0 * .7; });
+      let d = ds.length ? ds[(rnd() * ds.length) | 0] : null; if (!d) { const X = (a, b) => unit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]), n0 = X(c, hide), t0 = X(n0, c), th = gap0 / R; d = unit([0, 1, 2].map(k => c[k] * Math.cos(th) + t0[k] * Math.sin(th))); }
+      for (let s = 2; s < CHIEF; s++) { const w = swarms[s]; w.mega = 0; w.mx = w.my = w.mz = w.ax = w.ay = w.az = 0; w.go = 0; w.hunting = false; }
+      const want = want0; let spare = 0; for (let i = 0; i < MAX; i++) if (owner[i] < 0) spare++;
+      for (let i = 0; i < MAX && spare < want + 2; i++) if (owner[i] === 0 && far([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], [P[l], P[l + 1], P[l + 2]]) > 40) { owner[i] = -1; spare++; }
+      let w = muster(CHIEF, d, want + 3, want); if (!w.alive) { for (let i = 0; i < MAX && spare < want + 2; i++) if (owner[i] === 0) { owner[i] = -1; spare++; } w = muster(CHIEF, d, want + 3, want); } if (!w.alive) { end(1, 1, 'time'); return; } w.limit = 0; S.chief = 1; let n = 0; for (let i = 0; i < MAX; i++) if (owner[i] === CHIEF && i !== w.lead) n++; w.stored = 0;
+      S.chase = { v: Math.max(5, me.speed), wait: TUNE.chase.wait, d0: gapTo(d, hide), t: TUNE.chase.time, T: TUNE.chase.time, hide, hp: hide.map(a => a * R), total: n, caught: 0, boss: 0, done: 0 };
+      S.events.push({ type: 'chase', total: n, x: d[0] * R, y: d[1] * R, z: d[2] * R });
+    }
+    function grab(u) {                                             // one of the boss's crew, straight into your total
+      const b = swarms[CHIEF];
+      if (u === b.lead) { for (let i = 0; i < MAX; i++) if (owner[i] === CHIEF && i !== u) { owner[i] = -1; me.stored++; S.chase.caught++; } owner[u] = -1; b.alive = false; S.chase.boss = 1; S.events.push({ type: 'grabBoss', x: P[u * 3], y: P[u * 3 + 1], z: P[u * 3 + 2] }); return; }
+      owner[u] = -1; me.stored++; S.chase.caught++; S.events.push({ type: 'grab', x: P[u * 3], y: P[u * 3 + 1], z: P[u * 3 + 2] });
+    }
+    function finishChase(why) {
+      const c = S.chase, b = swarms[CHIEF]; c.done = 1; c.how = why;
+      if (b.alive) { for (let i = 0; i < MAX; i++) if (owner[i] === CHIEF) owner[i] = -1; b.alive = false; if (why === 'escaped') S.events.push({ type: 'escaped', x: c.hp[0], y: c.hp[1], z: c.hp[2] }); }
+      end(1, 1, c.boss ? 'boss' : 'time');
+    }
+    function sendChief() {
+      S.chief = 1; const l = me.lead * 3, c = [P[l] / R, P[l + 1] / R, P[l + 2] / R]; let d = ring(c, 30); if (CITY) { const n = net.live.map(i => net.nodes[i]).filter(n => { const q = gapTo(n.d, c); return q > 24 && q < 40; }); d = n[(rnd() * n.length) | 0].d; } else for (let k = 0; k < 20 && !clear(d, 2, 1); k++) d = ring(c, 28 + rnd() * 10);
+      const w = muster(CHIEF, d, Math.max(TUNE.chief.strength, Math.min(Math.round(TUNE.chief.strength * 1.6), Math.round(me.count * TUNE.bossy))), TUNE.chief.escort); w.limit = TUNE.chief.escort; S.events.push({ type: 'chief', strength: w.count + w.stored });
+    }
+
+    const spin = (v, ax, c, q) => { const k = ax[0] * v[0] + ax[1] * v[1] + ax[2] * v[2]; return [v[0] * c + (ax[1] * v[2] - ax[2] * v[1]) * q + ax[0] * k * (1 - c), v[1] * c + (ax[2] * v[0] - ax[0] * v[2]) * q + ax[1] * k * (1 - c), v[2] * c + (ax[0] * v[1] - ax[1] * v[0]) * q + ax[2] * k * (1 - c)]; };
+    const nearDoor = (x, y, z, r2) => { let best = -1, bd = r2; for (let k = 0; k < S.doors.length; k++) { const q = S.doors[k]; if (q.o.gone) continue; const g = (q.d[0] * R - x) ** 2 + (q.d[1] * R - y) ** 2 + (q.d[2] * R - z) ** 2; if (g < bd) { bd = g; best = k; } } return best; };
+    function walk(i, a, x, y, z, dt) {                          // follow the pavement, stop to chat, pop into buildings
+      if (wB[i] < 0) { let best = -1, bd = 1e9; for (const n of net.live) { const p = net.nodes[n].p, g = (p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2; if (g < bd && net.nodes[n].next.length) { bd = g; best = n; } } if (best < 0) return false; const nx = net.nodes[best].next, b = nx[(rnd() * nx.length) | 0][0]; wA[i] = best; wB[i] = b; wOff[i] = sideOf(HW.get(best * 4096 + b) || 1.5); timer[i] = rnd() * 3; pace[i] = .5 + rnd() * .45; }
+      timer[i] -= dt;
+      if (timer[i] <= 0) { timer[i] = 2 + rnd() * 4; if (wGo[i] < 0) { const q = rnd(); if (q < .13) { pace[i] = 0; timer[i] = 1 + rnd() * 2.5; } else { pace[i] = .5 + rnd() * .45; if (q < .165 && S.doors.length) { const k = nearDoor(x, y, z, 16); if (k >= 0) wGo[i] = k; } } } }
+      let tx, ty, tz;
+      if (wGo[i] >= 0) { const q = S.doors[wGo[i]]; if (q.o.gone) { wGo[i] = -1; return true; } tx = q.d[0] * R; ty = q.d[1] * R; tz = q.d[2] * R; if ((tx - x) ** 2 + (ty - y) ** 2 + (tz - z) ** 2 < .2) { owner[i] = -1; wB[i] = -1; wGo[i] = -1; S.inside++; return true; } if (!pace[i]) pace[i] = .6; }
+      else {
+        let A = wA[i], B = wB[i], na = net.nodes[A].p, nb = net.nodes[B].p, sx = nb[0] - na[0], sy = nb[1] - na[1], sz = nb[2] - na[2]; const L = Math.hypot(sx, sy, sz) || 1; sx /= L; sy /= L; sz /= L;
+        const f = (x - na[0]) * sx + (y - na[1]) * sy + (z - na[2]) * sz;
+        const e = SEG.get(A * 4096 + B), zd = e && e.zebra && e.zebra[B] ? e.hw + .75 : 0;
+        if (zd && !wX[i] && f > L - zd - 1.6) wX[i] = rnd() < .45 ? 1 : 2;                                  // some cross at the zebra
+        if (wX[i] === 1) { const at = L - zd, side = f < at - .25 ? wOff[i] : -wOff[i], ux = x / R, uy = y / R, uz = z / R; let px = uy * sz - uz * sy, py = uz * sx - ux * sz, pz = ux * sy - uy * sx; const pl = Math.hypot(px, py, pz) || 1, o = side / pl; tx = na[0] + sx * at + px * o; ty = na[1] + sy * at + py * o; tz = na[2] + sz * at + pz * o; if (side !== wOff[i] && (tx - x) ** 2 + (ty - y) ** 2 + (tz - z) ** 2 < .1) { wOff[i] = -wOff[i]; wX[i] = 2; } }
+        else if (f > L - .5) { wX[i] = 0; const nx = net.nodes[B].next; let c = nx.filter(q => q[0] !== A); if (!c.length) { c = nx; wOff[i] = -wOff[i]; } const n2 = c[(rnd() * c.length) | 0][0]; wA[i] = B; wB[i] = n2; const hw = HW.get(B * 4096 + n2) || 1.5; wOff[i] = Math.sign(wOff[i] || 1) * Math.abs(sideOf(hw)); return true; }
+        else { const ah = Math.min(L, Math.max(0, f) + 1.5), ux = x / R, uy = y / R, uz = z / R; let px = uy * sz - uz * sy, py = uz * sx - ux * sz, pz = ux * sy - uy * sx; const pl = Math.hypot(px, py, pz) || 1, o = wOff[i] / pl;
+        tx = na[0] + sx * ah + px * o; ty = na[1] + sy * ah + py * o; tz = na[2] + sz * ah + pz * o; }
+      }
+      if (!pace[i]) { phase[i] += dt * .5; return true; }
+      const d = flat([tx - x, ty - y, tz - z], x, y, z), k = Math.min(1, dt * 6); D[a] += (d[0] - D[a]) * k; D[a + 1] += (d[1] - D[a + 1]) * k; D[a + 2] += (d[2] - D[a + 2]) * k;
+      phase[i] += dt * (2 + pace[i] * 5); P[a] += D[a] * pace[i] * dt; P[a + 1] += D[a + 1] * pace[i] * dt; P[a + 2] += D[a + 2] * pace[i] * dt; dodge(i, .28); fix(i); return true;
+    }
+    let exitAcc = 0;
+    function comeOut(dt) {                                          // people leave the buildings again, often near you so you see it
+      if (!S.inside || !S.doors.length) return; exitAcc += dt * (1.5 + S.inside * .15);
+      while (exitAcc > 1 && S.inside > 0) { exitAcc--; const u = free(); if (u < 0) break; const l = me.lead * 3; let q = null;
+        if (rnd() < .55) { const k = nearDoor(P[l], P[l + 1], P[l + 2], 22 * 22); if (k >= 0) { const near2 = S.doors.filter(z => !z.o.gone && (z.d[0] * R - P[l]) ** 2 + (z.d[1] * R - P[l + 1]) ** 2 + (z.d[2] * R - P[l + 2]) ** 2 < 22 * 22); q = near2[(rnd() * near2.length) | 0]; } }
+        for (let t = 0; !q && t < 8; t++) { const z = S.doors[(rnd() * S.doors.length) | 0]; if (!z.o.gone) q = z; } if (!q) break;
+        place(u, q.d, 0); pop[u] = 0; D.set(q.u, u * 3); timer[u] = 1.5; S.inside--; }
+    }
+    function launch(from) {
+      const to = S.cannons[from.to], ax = (() => { const v = [from.d[1] * to.d[2] - from.d[2] * to.d[1], from.d[2] * to.d[0] - from.d[0] * to.d[2], from.d[0] * to.d[1] - from.d[1] * to.d[0]]; return Math.hypot(...v) < 1e-3 ? flatDir(from.d) : unit(v); })(), ang = Math.acos(Math.max(-1, Math.min(1, from.d[0] * to.d[0] + from.d[1] * to.d[1] + from.d[2] * to.d[2]))), l = me.lead * 3, back = [0, 1, 2].map(k => from.p[k] - P[l + k]), units = [];
+      for (let i = 0; i < MAX; i++) if (owner[i] === 1) units.push([i, P[i * 3] + back[0] * (i === me.lead ? 1 : .6), P[i * 3 + 1] + back[1] * (i === me.lead ? 1 : .6), P[i * 3 + 2] + back[2] * (i === me.lead ? 1 : .6)]);
+      S.fly = { t: 0, T: 2.2 + ang * .35, ax, ang, H: 6 + ang * 3, units, to, h0: me.h.slice() }; from.armed = false; to.armed = false;
+      S.events.push({ type: 'launch', x: from.p[0], y: from.p[1], z: from.p[2] });
+    }
+    function board(st) {                                          // everyone piles onto the sky train
+      const L = S.rails[st.line], units = []; for (let i = 0; i < MAX; i++) if (owner[i] === 1) units.push(i);
+      S.fly = { train: 1, t: 0, T: 1.6 + L.L / 14, L, fwd: gapTo(st.d, L.a) < 1, units, to: S.trains[st.to], h: .3 }; st.armed = false; S.trains[st.to].armed = false;
+      S.events.push({ type: 'board', x: st.p[0], y: st.p[1], z: st.p[2] });
+    }
+    function riding(dt) {
+      const f = S.fly, L = f.L; f.t += dt; const k = Math.min(1, f.t / f.T), e = k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k), s = (f.fwd ? e : 1 - e) * L.L, u = railPt(L, s), h = railH(s, L.L), r0 = R + h, c = Math.cos(s / R), q = Math.sin(s / R), sg = f.fwd ? 1 : -1, tg = [0, 1, 2].map(j => sg * (-L.a[j] * q + L.t[j] * c));
+      f.h = h; f.s = s; for (const i of f.units) if (owner[i] === 1) { P[i * 3] = u[0] * r0; P[i * 3 + 1] = u[1] * r0; P[i * 3 + 2] = u[2] * r0; }
+      const l = me.lead * 3; for (let a = 0; a < 3; a++) { me.h[a] = me.want[a] = D[l + a] = tg[a]; me.c[a] = u[a] * R; me.off[a] = 0; } me.go = 0; me.mx = me.my = me.mz = me.ax = me.ay = me.az = 0; me.trail = []; me.docked = false; me.pad = null;
+      if (k >= 1) { const rad = radius(f.units.length) * .85; for (const i of f.units) if (owner[i] === 1) { const d = i === me.lead ? u : ring(u, rnd() * rad); P[i * 3] = d[0] * R; P[i * 3 + 1] = d[1] * R; P[i * 3 + 2] = d[2] * R; fix(i); } S.fly = null; S.events.push({ type: 'land', train: 1, x: u[0] * R, y: u[1] * R, z: u[2] * R }); }
+    }
+    function flying(dt) {
+      if (S.fly.train) return riding(dt);
+      const f = S.fly; f.t += dt; const k = Math.min(1, f.t / f.T), e = k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k), c = Math.cos(f.ang * e), q = Math.sin(f.ang * e), up = 1 + f.H * Math.sin(Math.PI * k) / R;
+      for (const [i, x, y, z] of f.units) { if (owner[i] !== 1) continue; const v = spin([x, y, z], f.ax, c, q), l = R / Math.hypot(...v) * up; P[i * 3] = v[0] * l; P[i * 3 + 1] = v[1] * l; P[i * 3 + 2] = v[2] * l; }
+      const l = me.lead * 3, h = spin(f.h0, f.ax, c, q); flat(h, P[l], P[l + 1], P[l + 2]); me.h[0] = me.want[0] = D[l] = h[0]; me.h[1] = me.want[1] = D[l + 1] = h[1]; me.h[2] = me.want[2] = D[l + 2] = h[2];
+      const g = R / Math.hypot(P[l], P[l + 1], P[l + 2]); for (let a = 0; a < 3; a++) { me.c[a] = P[l + a] * g; me.off[a] = 0; } me.go = 0; me.mx = me.my = me.mz = me.ax = me.ay = me.az = 0; me.trail = []; me.docked = false; me.pad = null;
+      if (k >= 1) { for (const [i] of f.units) if (owner[i] === 1) fix(i); S.fly = null; S.events.push({ type: 'land', x: P[l], y: P[l + 1], z: P[l + 2] }); }
+    }
+    S.step = dt => {
+      if (S.chase && S.chase.wait > 0) { S.chase.wait -= dt; if (S.chase.wait > TUNE.chase.lead) return; }
+      S.t += dt; if (!S.arrived && S.t >= TUNE.arrive) { S.arrived = 1; for (let q = 2; q < CHIEF; q++) if (swarms[q].alive) S.events.push({ type: 'arrive', who: q }); } S.truce = (S.truce || 0) - dt; S.brawl = (S.brawl || 0) - dt; tally(); const live = !S.over;
+      if (S.fly) flying(dt);
+      else if (live && S.trains.length && me.alive) { const l = me.lead * 3, here = [P[l], P[l + 1], P[l + 2]]; for (const c of S.trains) { if (c.dead) continue; const g = far(here, c.p); if (!c.armed) { if (g > 4) c.armed = true; } else if (g < 1.6) { board(c); break; } } }
+      else if (live && S.cannons.length && me.alive) { const l = me.lead * 3, here = [P[l], P[l + 1], P[l + 2]]; for (const c of S.cannons) { const g = far(here, c.p); if (!c.armed) { if (g > 4) c.armed = true; } else if (g < 1.5) { launch(c); break; } } }
+      for (let s = 1; s < SW; s++) {
+        const w = swarms[s]; if (!w.alive) continue; if (s === 1 && S.fly) continue; const scatter = S.chase && s > 1 && s < CHIEF;
+        if (live) { if (scatter) { if ((w.runT = (w.runT || 0) - dt) <= 0) { w.runT = .25; w.want = runFrom(w.lead, me.c, w.h); } } else if (s > 1) think(w, dt); else if (S.auto) S.auto(w, dt); }
+        const l = w.lead * 3, h = w.h; flat(w.want, P[l], P[l + 1], P[l + 2]);
+        if (h[0] * w.want[0] + h[1] * w.want[1] + h[2] * w.want[2] < -.96) { const nx = P[l] / R, ny = P[l + 1] / R, nz = P[l + 2] / R; h[0] += .3 * (ny * w.want[2] - nz * w.want[1]); h[1] += .3 * (nz * w.want[0] - nx * w.want[2]); h[2] += .3 * (nx * w.want[1] - ny * w.want[0]); }
+        const k = 1 - Math.exp(-dt * (s === 1 ? 13 : 6)); for (let a = 0; a < 3; a++) h[a] += (w.want[a] - h[a]) * k; flat(h, P[l], P[l + 1], P[l + 2]);
+        w.speed = s === 1 ? TUNE.speed - TUNE.sizeSlow * Math.min(1, w.count / 400) : s === CHIEF ? (S.chase ? me.speed * TUNE.chase.pace : w.mood === 'snack' ? .4 : 7.3) : TUNE.policeSpeed * (w.mood === 'chase' || w.mood === 'flee' ? 1 : .95) - .5 * Math.min(1, w.count / 400);
+        if (w.hunting) w.speed *= 1.22 - .42 * Math.min(1, w.hunted / TUNE.hunt); if (w.bored > 0) w.speed *= .8; if (w.mood === 'flee') { w.speed *= 1.09; if (w.fear === 1) w.speed = Math.max(w.speed, me.speed * .97); } if (w.tired > 0) w.speed *= .8; if (w.caught > 0) w.speed *= s === 1 ? .95 : .82; w.caught -= dt;
+        if (s > 1 && me.count > w.eff * 2) w.speed *= .88;
+        if (s === S.chaser) w.speed *= 1.28;
+        if (s !== CHIEF) { let k = 0; for (const n of TUNE.stations) if (w.peak >= n) k++; if (k > (w.spd || 0)) { w.spd = k; S.events.push({ type: 'faster', who: s, n: k }); } w.speed *= TUNE.slow * (1 + TUNE.boost * k) * (s > 1 ? TUNE.edge.speed : 1); }   // start slow, get quicker at each milestone
+        w.speed *= TUNE.gait;
+        /* your ship and captured stations swallow your followers; squads report to their own station */
+        const here = [P[l], P[l + 1], P[l + 2]], pad = s === 1 ? S.pads.find(q => far(here, q.p) < TUNE.dock) : s !== CHIEF && stations.find(q => q.alive && far(here, q.p) < TUNE.dock);
+        w.docked = !!pad; w.pad = pad;
+        if (live && pad && w.carry > 0) {
+          w.speed *= .5; w.sip += dt * Math.max(TUNE.gulp, w.carry * .9);
+          while (w.sip >= 1 && w.carry > 0) {
+            w.sip--; if (w.belly > 0 && (w.drawn < 2 || (w.gave & 1))) { w.belly--; w.stored++; w.gave++; w.carry--; S.events.push({ type: 'gulp', who: s, x: P[l], y: P[l + 1], z: P[l + 2] }); } else { let u = -1, bd = 1e9; for (let i = 0; i < MAX; i++) if (owner[i] === s && i !== w.lead) { const q = (P[i * 3] - P[l]) ** 2 + (P[i * 3 + 1] - P[l + 1]) ** 2 + (P[i * 3 + 2] - P[l + 2]) ** 2; if (q < bd) { bd = q; u = i; } }
+            if (u < 0) break; owner[u] = -1; w.stored += value[u]; w.gave++; w.carry--; w.drawn--; S.events.push({ type: 'gulp', who: s, x: P[u * 3], y: P[u * 3 + 1], z: P[u * 3 + 2] }); }
+            if (w.coat) { w.coat = false; S.blown = S.t; S.events.push({ type: 'reveal' }); }
+            if (w.gave >= TUNE.need[w.level]) { w.level++; w.limit = TUNE.carry[w.level]; if (s === 1) S.events.push({ type: 'limit', limit: w.limit }); }
+          }
+        } else w.sip = 0;
+        if (!live) w.speed *= S.over > 0 || s !== S.winner ? .25 : .6;
+        if (AIR && S.belts.length) { const l = w.lead * 3, d = [P[l] / R, P[l + 1] / R, P[l + 2] / R]; for (const b of S.belts) { const sn = d[0] * b.n[0] + d[1] * b.n[1] + d[2] * b.n[2]; if (Math.abs(sn) * R > b.hw + .2) continue; if (gapTo(d, b.a) + gapTo(d, b.b) > b.g + .6) continue; w.speed *= TUNE.plane.belt; w.onBelt = 1; break; } }
+        if (S.chase && s === 1 && S.chase.wait <= 0 && me.speed > 0) S.chase.v = me.speed;
+        if (S.chase && s === CHIEF) w.speed = S.chase.v * TUNE.chase.pace;
+        if (S.chase && s > 1 && s < CHIEF) w.speed = S.chase.v * 1.3 + 1;
+        if (s === 1 && ((S.hold && !S.auto) || (S.chase && S.chase.wait > 0))) w.speed = 0;
+        if (s > 1) {
+          if (w.go < 2.5 && live && w.mood !== 'snack') w.stuck = (w.stuck || 0) + dt; else if (!(w.round > 0)) w.stuck = 0;
+          if (w.stuck > .35) { w.stuck = 0; w.round = .7; w.side = rnd() < .5 ? -1 : 1; }
+          if (w.round > 0) { w.round -= dt; const a = w.side * 1.3, nx = P[l] / R, ny = P[l + 1] / R, nz = P[l + 2] / R, c = Math.cos(a), q = Math.sin(a), v = w.want, g = [v[0] * c + (ny * v[2] - nz * v[1]) * q, v[1] * c + (nz * v[0] - nx * v[2]) * q, v[2] * c + (nx * v[1] - ny * v[0]) * q]; for (let k = 0; k < 3; k++) h[k] += (g[k] - h[k]) * .5; flat(h, P[l], P[l + 1], P[l + 2]); }
+        }
+        const ox = P[l], oy = P[l + 1], oz = P[l + 2];
+        P[l] += h[0] * w.speed * dt; P[l + 1] += h[1] * w.speed * dt; P[l + 2] += h[2] * w.speed * dt;
+        dodge(w.lead, Math.min(.5, .34 * w.size), s === 1 && live); fix(w.lead); flat(h, P[l], P[l + 1], P[l + 2]); D[l] = h[0]; D[l + 1] = h[1]; D[l + 2] = h[2];
+        w.mx = (P[l] - ox) / dt; w.my = (P[l + 1] - oy) / dt; w.mz = (P[l + 2] - oz) / dt; w.go = Math.hypot(w.mx, w.my, w.mz);
+        const m = 1 - Math.exp(-dt * 5); for (let a = 0; a < 3; a++) { w.off[a] += (-h[a] * (w.rad * .28 + w.reach * .5) * Math.min(1, w.go / Math.max(1, w.speed * .6)) - w.off[a]) * m; w.c[a] = P[l + a] + w.off[a]; }
+        const cl = R / Math.hypot(w.c[0], w.c[1], w.c[2]); w.c[0] *= cl; w.c[1] *= cl; w.c[2] *= cl;
+        w.ax = (P[l + 1] * w.mz - P[l + 2] * w.my) / (R * R); w.ay = (P[l + 2] * w.mx - P[l] * w.mz) / (R * R); w.az = (P[l] * w.my - P[l + 1] * w.mx) / (R * R);
+        if (CITY) { const t = w.trail, z = t[t.length - 1]; if (!z || (z[0] - P[l]) ** 2 + (z[1] - P[l + 1]) ** 2 + (z[2] - P[l + 2]) ** 2 > .3) { t.push([P[l], P[l + 1], P[l + 2]]); const keepN = 14 + Math.ceil((w.drawn * .17 + w.reach) / .55 * 1.5); while (t.length > keepN) t.shift(); } }
+        w.budget = Math.min(w.budget + dt * (s === 1 ? 6 + w.count * .16 : 12 + w.count * .24), 4);
+      }
+      /* stations: stand beside one when you're strong enough and it goes down whole */
+      const L = me.lead * 3, you = [P[L], P[L + 1], P[L + 2]];
+      if (live) for (const st of stations) {
+        if (!st.alive || S.fly) continue; st.near = far(you, st.p) < TUNE.dock + me.reach * .5;
+        if (st.near && me.count >= st.need) { st.bite = 1; if (st.bite >= 1) { st.alive = false; S.fell++; me.stored += 30; me.count += 30; S.pads.push({ d: st.d, p: st.p }); if (false) S.waves.push({ x: st.p[0], y: st.p[1], z: st.p[2], r: 0, to: 1, max: 17 }); S.events.push({ type: 'station', id: st.id, left: stations.length - S.fell }); } } else st.bite = Math.max(0, st.bite - dt);
+      }
+      if (live && !S.chief) for (let s = 2; s < CHIEF; s++) {
+        const w = swarms[s]; if (w.alive || (w.wait -= dt) > 0) continue; const c = unit(you.slice()); let d = null;
+        if (w.fresh) { w.fresh = 0; const nw = muster(s, w.home0, 3, 0); if (nw && nw.alive) { clearAround(nw); pop[nw.lead] = 0; } S.arrived = 1; S.events.push({ type: 'arrive', who: s }); continue; }
+        if (CITY) { const n = net.live.map(i => net.nodes[i]).filter(n => { const q = gapTo(n.d, c); return q > 48; }); if (n.length) d = n[(rnd() * n.length) | 0].d; } else for (let k = 0; k < 20; k++) { d = ring(c, 50 + rnd() * 40); if (clear(d, 2, 1)) break; }
+        if (!d) continue; const hard = false && S.t > 80 && me.count > 120 && me.count < TUNE.chief.strength * 1.1 && !swarms.some((q, i) => i > 1 && i < CHIEF && q.alive && q.count > me.count * .95);      // always someone out there worth running from
+        const nw = muster(s, d, hard ? Math.round(me.count * 1.15) : Math.round(Math.max(10, Math.min(60 + S.t * .5, me.count * TUNE.back)) * (.7 + rnd() * .6)), 26); if (nw && nw.alive) clearAround(nw); S.events.push({ type: 'squad', who: s, hard });
+      }
+      if (live && !me.coat && S.t > TUNE.grace) {
+        let close = 1e9; for (let s = 2; s < CHIEF; s++) if (swarms[s].alive) close = Math.min(close, far(swarms[s].c, you) - swarms[s].rad);
+        S.alone = close < 14 ? 0 : (S.alone || 0) + dt;
+        if (S.alone > TUNE.lonely) { S.alone = -7; const g = []; for (let s = 2; s < CHIEF; s++) if (swarms[s].alive) g.push(swarms[s]); const reach = w => far(w.c, you) + (w.count > me.count ? 14 : w.count > me.count * .3 ? -16 : 0); g.sort((a, b) => reach(a) - reach(b)); for (const w of g.slice(0, 2)) w.visit = 16; }
+      }
+      if (live) {
+        for (let s = 1; s < CHIEF; s++) { const w = swarms[s]; if (w.mega > 0 && ((w.mega -= dt) <= 0 || !w.alive)) { w.mega = 0; S.events.push({ type: 'megaEnd', who: s }); } }
+        if ((S.scare = (S.scare || 0) - dt) <= 0) { S.scare = .2; for (let s = 1; s < CHIEF; s++) { const w = swarms[s]; if (!(w.mega > 0) || !w.alive) continue; const q = w.lead * 3, r2 = 24 * 24; let fresh = 0; for (let i = 0; i < MAX; i++) { if (owner[i] !== 0) continue; const a = i * 3, dx = P[a] - P[q], dy = P[a + 1] - P[q + 1], dz = P[a + 2] - P[q + 2], g = dx * dx + dy * dy + dz * dz; if (g > r2) continue; if (!(panic[i] > 0)) { timer[i] = 0; fresh++; } panic[i] = 1.4; const l = Math.sqrt(g) || 1, f = flat([dx / l + D[a] * .35 + (rnd() - .5) * .9, dy / l + D[a + 1] * .35 + (rnd() - .5) * .9, dz / l + D[a + 2] * .35 + (rnd() - .5) * .9], P[a], P[a + 1], P[a + 2]); D[a] = f[0]; D[a + 1] = f[1]; D[a + 2] = f[2]; } if (fresh > 2) S.events.push({ type: 'scream', who: s, n: fresh, x: P[q], y: P[q + 1], z: P[q + 2] }); } }
+        if (++S.munch % 4 === 0) for (let s = 2; s < CHIEF; s++) { const w = swarms[s]; if (!(w.mega > 0) || !w.alive) continue; const q = w.lead * 3, h = [P[q], P[q + 1], P[q + 2]]; for (const o of props) { if (o.gone || !TUNE.eat[o.kind]) continue; const g = far(h, [o.x, o.y, o.z]) - (o.box ? Math.max(o.box.h, o.box.g) : o.r || .5) - w.reach; if (g < .2) eat(o, Math.ceil((o.worth || TUNE.eat[o.kind][1]) * .5), w); } }
+        if ((S.lead -= dt) <= 0) { S.lead = .5; let top = null; for (let s = 2; s < CHIEF; s++) { const w = swarms[s]; if (w.alive && (!top || w.count > top.count)) top = w; } const gap = top ? me.count - top.count : 0, was = S.chaser;
+          if (!S.chaser && top && gap > TUNE.catchup) S.chaser = top.id; else if (S.chaser && (gap < TUNE.catchup * .5 || !swarms[S.chaser].alive || (top && top.id !== S.chaser && gap < TUNE.catchup))) S.chaser = 0;
+          if (!S.chaser && top && gap > TUNE.catchup) S.chaser = top.id; if (S.chaser !== was) S.events.push({ type: 'chaser', who: S.chaser, was }); }
+        if (S.t >= TUNE.time && !S.chase) { let b = 1, n = me.count; for (let s = 2; s < CHIEF; s++) if (swarms[s].alive && swarms[s].count > n) { n = swarms[s].count; b = s; } if (b === 1 && me.alive) startChase(); else end(-1, b, 'time'); }
+        if (AIR && S.runways.length && !S.chase) planes(dt);
+        if (S.chase && !S.chase.done) { const c = S.chase, b = swarms[CHIEF]; if (c.wait <= 0) c.t -= dt; if (b.alive && far(b.c, c.hp) < 3) finishChase('escaped'); else if (c.t <= 0) finishChase('time'); else if (!b.alive) finishChase('caught'); }
+        if ((boostT -= dt) <= 0 && S.boosts.filter(b => b.alive).length < TUNE.mega.n && (me.count >= TUNE.mega.from || S.boostOn)) { if (!S.boostOn) { S.boostOn = 1; S.events.push({ type: 'orbs' }); } boostT = TUNE.mega.every * (.7 + rnd() * .6);
+          for (let k = 0; k < 30; k++) { const d = CITY ? net.spot() : randDir(); if (gapTo(d, home) < 14 || gapTo(d, unit(you.slice())) < 12 || (!CITY && !clear(d, 1.2, 1)) || S.boosts.some(b => b.alive && gapTo(b.d, d) < 25)) continue; S.boosts.push({ d, p: d.map(a => a * R), alive: true, t: 0 }); break; } }
+        for (const b of S.boosts) if (b.alive) { b.t += dt; for (let s = 1; s < CHIEF && b.alive; s++) { const w = swarms[s], q = w.lead * 3; if (!w.alive || w.coat || w.mega > 0 || (s === 1 && S.fly)) continue; if (far([P[q], P[q + 1], P[q + 2]], b.p) < 1.5 + w.reach) { b.alive = false; w.mega = TUNE.mega.time; S.events.push({ type: 'mega', who: s, x: b.p[0], y: b.p[1], z: b.p[2] }); } } }
+        S.boosts = S.boosts.filter(b => b.alive || b.t < 0);
+      }
+      if (live && S.chiefIn > 0 && (S.chiefIn -= dt) <= 0) sendChief();
+      if (live && reached < menu.length && me.count >= menu[reached]) { S.events.push({ type: 'menu', at: menu[reached], kinds: Object.keys(TUNE.eat).filter(k => !BUILT[k] && TUNE.eat[k][0] === menu[reached]) }); reached++; }
+
+      const ease = 1 - Math.exp(-dt * 10); odd ^= 1;
+      for (let i = 0; i < MAX; i++) {
+        const o = owner[i]; if (o < 0) continue; pop[i] += dt; if (cool[i] > 0) cool[i] -= dt;
+        const a = i * 3; let x = P[a], y = P[a + 1], z = P[a + 2], vx, vy, vz;
+        if (o === 0) {
+          if (CITY && !(panic[i] > 0) && !stay[i] && walk(i, a, x, y, z, dt)) continue;
+          if (stay[i]) { if (panic[i] > 0) stay[i] = 0; else { phase[i] += dt * .6; continue; } }
+          timer[i] -= dt;
+          if (panic[i] > 0) panic[i] -= dt;
+          if (panic[i] > 0) wB[i] = -1;
+          if (timer[i] <= 0) { const p = panic[i] > 0; timer[i] = p ? .15 + rnd() * .25 : 1 + rnd() * 3; pace[i] = p ? 3.2 + rnd() * 1.8 : rnd() < .35 ? 0 : .5 + rnd() * .7; const f = flat([D[a] + rnd() * 2 - 1, D[a + 1] + rnd() * 2 - 1, D[a + 2] + rnd() * 2 - 1], x, y, z); D[a] = f[0]; D[a + 1] = f[1]; D[a + 2] = f[2]; }
+          if (pace[i]) { phase[i] += dt * (2 + pace[i] * 5); P[a] += D[a] * pace[i] * dt; P[a + 1] += D[a + 1] * pace[i] * dt; P[a + 2] += D[a + 2] * pace[i] * dt; dodge(i, .28); fix(i); } continue;
+        }
+        const w = swarms[o]; if (!w.alive || (o === 1 && S.fly)) continue; if (i === w.lead) { phase[i] += dt * (4 + w.go * 1.3); continue; }
+        if (CITY) {
+          const cx = w.c[0] - x, cy = w.c[1] - y, cz = w.c[2] - z, cq = Math.hypot(cx, cy, cz) || 1, edge = cq - w.rad;
+          /* strays: too far from the crowd, or wedged somewhere, for too long and the spell wears off */
+          if (edge > TUNE.stray.far) lag[i] += dt; else lag[i] = Math.max(0, lag[i] - dt * 2);
+          if (lag[i] > TUNE.stray.time && live && S.t > 2 && !S.chase) { lag[i] = 0; loose(i); continue; }
+          if (edge > 2.2 && w.trail.length) {
+            const t = w.trail, n = t.length - 1, l = w.lead * 3; let at = n, bd = 1e9; for (let j = n; j >= 0; j--) { const e = t[j], q = (e[0] - x) ** 2 + (e[1] - y) ** 2 + (e[2] - z) ** 2; if (q < bd) { bd = q; at = j; } }
+            const lat = Math.sqrt(bd), s = (n - at) * .55, len = w.reach + .8 + w.drawn * .17, e = at < n ? t[Math.min(n, at + 2)] : [P[l], P[l + 1], P[l + 2]], b = at < n ? t[at] : [x, y, z]; let tx = e[0] - b[0], ty = e[1] - b[1], tz = e[2] - b[2]; const tl = Math.hypot(tx, ty, tz) || 1, extra = s - len, go0 = extra > 0 ? w.go + Math.min(5.5, extra * 1.4 + .6) : s < w.reach + .7 ? w.go * .85 : w.go * 1.02 + .25, g = go0 / tl;
+            vx = tx * g; vy = ty * g; vz = tz * g; if (lat > 1.4) { const k = Math.min(6.5, (lat - 1.4) * 3 + .6) / lat; vx += (t[at][0] - x) * k; vy += (t[at][1] - y) * k; vz += (t[at][2] - z) * k; }
+            P[a] += vx * dt; P[a + 1] += vy * dt; P[a + 2] += vz * dt; fix(i); const sp = Math.hypot(vx, vy, vz); phase[i] += dt * (4 + sp * 1.3);
+            if (sp > .5) { D[a] += (vx / sp - D[a]) * ease; D[a + 1] += (vy / sp - D[a + 1]) * ease; D[a + 2] += (vz / sp - D[a + 2]) * ease; } continue;
+          }
+          /* in the pack: move with the leader and lean in towards the middle; shoving apart does the rest */
+          const inner = w.rad * .45, pull = cq > inner ? Math.min(9, (cq - inner) * 3.2 + .45) : .45 * Math.min(1, cq / .6), keep = cq > w.rad * .8 ? 1 : .9;
+          vx = w.mx * keep + cx / cq * pull; vy = w.my * keep + cy / cq * pull; vz = w.mz * keep + cz / cq * pull;
+          P[a] += vx * dt; P[a + 1] += vy * dt; P[a + 2] += vz * dt; fix(i); const sp = Math.hypot(vx, vy, vz); phase[i] += dt * (4 + sp * 1.3);
+          if (sp > .6) { D[a] += (vx / sp - D[a]) * ease; D[a + 1] += (vy / sp - D[a + 1]) * ease; D[a + 2] += (vz / sp - D[a + 2]) * ease; }
+          else { const l = w.lead * 3, fx = P[l] - x, fy = P[l + 1] - y, fz = P[l + 2] - z, fq = Math.hypot(fx, fy, fz) || 1; D[a] += (fx / fq - D[a]) * ease * .3; D[a + 1] += (fy / fq - D[a + 1]) * ease * .3; D[a + 2] += (fz / fq - D[a + 2]) * ease * .3; }
+          continue;
+        }
+        vx = w.ay * z - w.az * y; vy = w.az * x - w.ax * z; vz = w.ax * y - w.ay * x;
+        const dx = w.c[0] - x, dy = w.c[1] - y, dz = w.c[2] - z, q = Math.hypot(dx, dy, dz) || 1, pull = q > w.rad * .75 ? Math.min(6, (q - w.rad * .75) * 3 + .4) : .4;
+        vx += dx / q * pull; vy += dy / q * pull; vz += dz / q * pull;
+        P[a] += vx * dt; P[a + 1] += vy * dt; P[a + 2] += vz * dt; fix(i);
+        const sp = Math.hypot(vx, vy, vz); phase[i] += dt * (4 + sp * 1.3);
+        if (sp > .5) { D[a] += (vx / sp - D[a]) * ease; D[a + 1] += (vy / sp - D[a + 1]) * ease; D[a + 2] += (vz / sp - D[a + 2]) * ease; }
+      }
+      /* who is touching whom: only creatures in a swarm need to look around */
+      head.fill(-1);
+      for (let i = 0; i < MAX; i++) if (owner[i] >= 0 && !(S.fly && owner[i] === 1)) { const k = cellOf(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); next[i] = head[k]; head[k] = i; }
+      const gap = TUNE.gap, touch = TUNE.touch;
+      for (let i = 0; i < MAX; i++) {
+        if (owner[i] < 1 || (S.fly && owner[i] === 1)) continue; const a = i * 3, k = cellOf(P[a], P[a + 1], P[a + 2]);
+        for (let cz = -G2; cz <= G2; cz += G2) for (let cy = -G; cy <= G; cy += G) for (let cx = -1; cx < 2; cx++) for (let j = head[k + cx + cy + cz]; j >= 0; j = next[j]) {
+          if (j === i || owner[i] < 1 || (owner[j] > 0 && j < i)) continue;
+          const b = j * 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], q = dx * dx + dy * dy + dz * dz; if (q > touch * touch) continue;
+          if (owner[i] !== owner[j] && live) meet(i, j); const oi = owner[i], oj = owner[j]; if (oi < 0 || oj < 0) continue;
+          const apart = oi > 0 && oj > 0 && oi !== oj && (oi === 1 || oj === 1) ? TUNE.seam : gap;
+          if (q < apart * apart && q > 1e-7) {
+            const l = Math.sqrt(q), m = (apart - l) / l * .5, li = oi > 0 && swarms[oi].lead === i, lj = oj > 0 && swarms[oj].lead === j, mi = li ? 0 : lj ? 1.6 : .8, mj = lj ? 0 : li ? 1.6 : .8;
+            P[a] -= dx * m * mi; P[a + 1] -= dy * m * mi; P[a + 2] -= dz * m * mi; P[b] += dx * m * mj; P[b + 1] += dy * m * mj; P[b + 2] += dz * m * mj;
+          }
+        }
+      }
+      for (let s = 1; s < SW; s++) {
+        const w = swarms[s]; if (!w.alive || (s === 1 && S.fly)) continue; const l = w.lead * 3, body = w.reach + .24;
+        for (let i = 0; i < MAX; i++) {
+          if (owner[i] < 0 || i === w.lead) continue; const a = i * 3, dx = P[a] - P[l]; if (dx > 4 || dx < -4) continue; const dy = P[a + 1] - P[l + 1], dz = P[a + 2] - P[l + 2], q = dx * dx + dy * dy + dz * dz, ow = owner[i] > 0 ? swarms[owner[i]] : null, lead = ow && ow.alive && ow.lead === i, reach = body + (lead ? ow.reach : .25 + (s === 1 && !owner[i] ? TUNE.arms : 0));
+          if (q > reach * reach) continue; if (owner[i] !== s && live) { meet(w.lead, i); if (!w.alive) break; }
+          if (q < body * body && q > 1e-7 && !lead) { const d = Math.sqrt(q), m = (body - d) / d * .5; P[a] += dx * m; P[a + 1] += dy * m; P[a + 2] += dz * m; }
+        }
+      }
+      turn = (turn + 1) % 4;
+      for (let i = 0; i < MAX; i++) {
+        const o = owner[i]; if (o < 1 || (o === 1 && S.fly)) continue; const w = swarms[o], lead = w.alive && w.lead === i; if (!lead) dodge(i, .28, false, w.alive ? w : null); fix(i);
+        if (false && (i & 3) === turn && live) touchLand(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], lead ? .95 + w.reach * .95 : .95, f => paint(f, side(o)));
+      }
+      for (let n = S.waves.length - 1; n >= 0; n--) {
+        const w = S.waves[n]; w.r += dt * (w.max ? 24 : 38); const q = Math.min(w.r, w.max || 999) ** 2;
+        for (let f = 0; f < M.count; f++) if (land[f] !== w.to && (M.mid[f * 3] - w.x) ** 2 + (M.mid[f * 3 + 1] - w.y) ** 2 + (M.mid[f * 3 + 2] - w.z) ** 2 < q) paint(f, w.to);
+        if (w.r > (w.max || R * 2.1)) S.waves.splice(n, 1);
+      }
+      if (CITY) comeOut(dt);
+      if (live && S.humans + S.inside < TUNE.minHumans && S.total < TUNE.cap) {
+        spawnAcc += dt * TUNE.spawnRate;
+        while (spawnAcc > 1) { spawnAcc--; const u = free(); if (u < 0) break; const y = you.map(a => a / R); let d; if (CITY) { d = crowdSpot(); for (let k = 0; k < 6 && gapTo(d, y) < 16; k++) { clumpN = 0; d = crowdSpot(); } } else { const h = huts[(rnd() * huts.length) | 0]; d = rnd() < .5 && !h.gone ? near(h.d, 2.4) : randDir(); if (gapTo(d, y) < 16) d = randDir(); } place(u, d, 0); if (qPick) queued(u); else { dodge(u, .28); fix(u); } }
+      }
+    };
+    tally();
+    return S;
+  }
+  root.PlanetSim = { create, buildMesh, R, CHIEF, PLANETS, railPt, railH, rwPt, rwTan };
+})(typeof window !== 'undefined' ? window : globalThis);
