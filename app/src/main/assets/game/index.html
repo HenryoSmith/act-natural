@@ -370,6 +370,8 @@ button.soft{background:#2b2664;color:#fff;border-color:var(--line);font-size:20p
 .big.go{position:relative;flex:none;font-size:34px;padding:16px 26px 8px!important;border-radius:22px;-webkit-text-stroke:7px #0d3b22}
 #levels.warp{background:transparent;pointer-events:none;transition:background .4s .25s}#levels.warp>*:not(#stage){opacity:0;transition:opacity .25s}#levels.warp #stage>*:not(#pick){opacity:0;transition:opacity .25s}#levels.warp .node:not([aria-pressed=true]){opacity:0;transition:opacity .2s}#levels.warp .node[aria-pressed=true] .orb{transform:scale(16);opacity:0;transition:transform .75s cubic-bezier(.6,0,.85,.25),opacity .35s .4s}#levels.warp .node[aria-pressed=true] b{opacity:0}
 #mplay{width:auto!important;max-width:none!important;height:auto!important;min-height:0!important}
+#mplay{border:4px solid #1d1640!important;box-shadow:0 0 0 4px #fff,0 8px 0 4px #1d1640,0 14px 22px 4px #0008!important;text-shadow:0 3px 0 #1d164055}
+#mplay:active{transform:translateY(6px);box-shadow:0 0 0 4px #fff,0 2px 0 4px #1d1640!important}
 @media (orientation:landscape){.orb{width:70px;height:70px}.node[data-p="1"] .orb{width:78px;height:78px}.soon .orb{width:50px;height:50px}.node{gap:10px;font-size:16px}.big.go{align-self:center;width:auto}#stage{right:360px;bottom:12px}#lvbar{left:auto;right:16px;width:320px;top:calc(env(safe-area-inset-top) + 86px);bottom:auto;flex-direction:column;align-items:stretch;text-align:center}#peek{display:none}#lvtop h2{font-size:28px}}
 
 /* ===== v23: minimal, soft, satisfying ===== */
@@ -568,7 +570,7 @@ function lbShow(pl = lbTab) {
   }, () => { if (lbTab !== pl) return; rows.innerHTML = '<p>Leaderboard offline.<br>Check your connection.<button class="soft" id="lbretry">Try again</button></p>'; $('lbretry').onclick = () => lbShow(pl); });
 }
 function askName(after) { const nb = $('namebox'); nb.classList.remove('hide'); const inp = $('nameinput'); inp.value = store.get('an-name') || ''; $('namesave').onclick = () => { const v = inp.value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); return; } store.set('an-name', v); nb.classList.add('hide'); for (const n of Object.keys(PlanetSim.PLANETS)) { const b = bestOf(+n); if (b > 0) lbSubmit(+n, b).catch(() => {}); } after && after(); }; }
-const BUILD = 'v57', errLog = [], fps = [];
+const BUILD = 'v58', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 addEventListener('error', e => logErr('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => logErr('promise', e.reason && e.reason.message || e.reason, e.reason && e.reason.stack));
 function report() {
