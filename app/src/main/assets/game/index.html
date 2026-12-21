@@ -357,7 +357,7 @@ function size() {
   W = innerWidth || 1; H = innerHeight || 1; gl.setPixelRatio(ratio); gl.setSize(W, H, false); cam.aspect = W / H;
   cam.fov = W < H ? Math.min(72, 2 * Math.atan(.36 * H / W) * 57.3) : 46; cam.updateProjectionMatrix(); hfov = Math.atan(Math.tan(cam.fov / 114.6) * Math.min(1, cam.aspect));
 }
-const BUILD = 'v49', errLog = [], fps = [];
+const BUILD = 'v50', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 addEventListener('error', e => logErr('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => logErr('promise', e.reason && e.reason.message || e.reason, e.reason && e.reason.stack));
 function report() {
@@ -979,12 +979,12 @@ function peek(dt) {
   const me = sim.swarms[1], P = sim.P; if ((peekT -= dt) < 0 && me.alive) {
     peekT = .09; mine = []; for (let i = 0; i < sim.MAX; i++) if (sim.owner[i] === 1) mine.push([P[i * 3], P[i * 3 + 1], P[i * 3 + 2], i === me.lead ? 9 : 1]);
     const c = me.c, span = sim.city ? 24 : me.rad + 6, close = (x, y, z) => (x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2 < span * span, lead = mine.find(u => u[3] === 9);
-    for (const h of hiders) h.to = !h.p.gone && close(h.p.x, h.p.y, h.p.z) && covers(h.p.x, h.p.y, h.p.z, h.p.box ? extent(h.p.box, Rt) : h.p.kind === 'hut' ? 1.15 * h.p.size : h.p.kind === 'donut' || h.p.kind === 'cup' ? 1.2 : h.p.kind === 'bus' ? 1 : h.p.kind === 'island' ? 1.2 : .8 * h.p.size, h.tall, mine, h.p.box ? extent(h.p.box, F) : undefined) ? 1 : 0;
+    for (const h of hiders) h.to = 0; if (false) for (const h of hiders) h.to = !h.p.gone && close(h.p.x, h.p.y, h.p.z) && covers(h.p.x, h.p.y, h.p.z, h.p.box ? extent(h.p.box, Rt) : h.p.kind === 'hut' ? 1.15 * h.p.size : h.p.kind === 'donut' || h.p.kind === 'cup' ? 1.2 : h.p.kind === 'bus' ? 1 : h.p.kind === 'island' ? 1.2 : .8 * h.p.size, h.tall, mine, h.p.box ? extent(h.p.box, F) : undefined) ? 1 : 0;
     sim.pads.forEach((p, i) => bulky.ships[i] = close(...p.p) && covers(...p.p, 1.7, 1.9, lead ? [lead] : []) ? 1 : 0); let n = 0; for (const s of sim.stations) if (s.alive) bulky.stations[n++] = close(...s.p) && covers(...s.p, 1.9, 2.5, mine) ? 1 : 0;
   }
   const k = 1 - Math.exp(-dt * 9), ease = (a, i, to) => { const v = a.getX(i), d = to - v; if (Math.abs(d) > .004) { a.setX(i, v + d * k); a.needsUpdate = true; } };
   for (const h of hiders) if (h.to || h.m.ghost.getX(h.i) > .004) ease(h.m.ghost, h.i, h.to || 0);
-  for (let i = 0; i < 4; i++) ease(ships.ghost, i, 0); for (let i = 0; i < 3; i++) { ease(stations.ghost, i, bulky.stations[i] || 0); beacons.ghost.setX(i, stations.ghost.getX(i) * .8); } beacons.ghost.needsUpdate = true;
+  for (let i = 0; i < 4; i++) ease(ships.ghost, i, 0); for (let i = 0; i < 3; i++) { ease(stations.ghost, i, 0); beacons.ghost.setX(i, stations.ghost.getX(i) * .8); } beacons.ghost.needsUpdate = true;
 }
 
 /* ---------- drawing each frame ---------- */
@@ -1094,10 +1094,10 @@ function hud(dt) {
   for (let s = 2; s < SW; s++) { const w = sim.swarms[s], el = peeks[s]; if (!sim.arrived) { el.classList.add('hide'); continue; } const v = [w.c[0] - you[0], w.c[1] - you[1], w.c[2] - you[2]], g = Math.hypot(...v) - w.rad, a = w.lead * 3, p = onScreen(P[a], P[a + 1], P[a + 2], 1.6), ch = sim.chase && !sim.chase.done; if (!live || !w.alive || (ch ? s !== CHIEF : g > 46) || g < 4 || fits(p)) { el.classList.add('hide'); continue; }
     let dx = v[0] * Rt.x + v[1] * Rt.y + v[2] * Rt.z, dy = -(v[0] * F.x + v[1] * F.y + v[2] * F.z); const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const cx = W / 2, cy = (H + 230) / 2, k = Math.min(dx ? (dx > 0 ? W - 34 - cx : cx - 34) / Math.abs(dx) : 1e9, dy ? (dy > 0 ? H - 44 - cy : cy - 232) / Math.abs(dy) : 1e9);
     el.classList.remove('hide'); el.style.transform = `translate(${cx + dx * k}px,${cy + dy * k}px) translate(-50%,-50%)`; el.style.background = s === CHIEF ? (ch ? '#ff2d4a' : '#20264f') : sim.racers[s - 2].color; el.classList.toggle('prey', !!(ch && s === CHIEF)); el.classList.toggle('bad', w.eff > me.count); say(el.lastChild, String(w.eff)); el.firstChild.style.transform = `rotate(${Math.atan2(dy, dx) * 180 / Math.PI + 90}deg)`; el.style.opacity = g > 36 ? .75 : 1; }
-  sim.stations.forEach((st, i) => { const p = onScreen(...st.p, 3.1); pin(tags[SW + i], live && st.alive && fits(p), p, me.count >= st.need ? CAPTURE : String(st.need)); });
+  sim.stations.forEach((st, i) => { const p = onScreen(...st.p, 3.1); pin(tags[SW + i], live && st.alive && fits(p), p, me.count >= st.need ? CAPTURE : String(st.need)); tags[SW + i].style.opacity = me.count >= st.need ? '' : '.5'; });
   const home = sim.pads.slice().sort((a, b) => far(a.p) - far(b.p))[0], hp = onScreen(...home.p, 0), hideHome = !live || me.carry < 5 || (hp.seen && hp.x > W * .05 && hp.x < W * .95 && hp.y > 190 && hp.y < H - 20);
   if (hideHome) ways[0].classList.add('hide'); else point(ways[0], home.p); ways[0].classList.toggle('full', me.carry >= me.limit);
-  const chiefUp = sim.swarms[CHIEF].alive ? sim.swarms[CHIEF] : null, gp = goal && onScreen(...goal.p, 0); if (live && goal && !(gp.seen && gp.x > 0 && gp.x < W && gp.y > 170 && gp.y < H)) point(ways[1], goal.p); else ways[1].classList.add('hide'); ways[1].classList.toggle('full', !!goal && me.count >= goal.need);
+  const chiefUp = sim.swarms[CHIEF].alive ? sim.swarms[CHIEF] : null, gp = goal && onScreen(...goal.p, 0); if (live && goal && !(gp.seen && gp.x > 0 && gp.x < W && gp.y > 170 && gp.y < H)) point(ways[1], goal.p); else ways[1].classList.add('hide'); ways[1].classList.toggle('full', !!goal && me.count >= goal.need); ways[1].style.opacity = goal && me.count < goal.need ? '.5' : '';
   threats.sort((a, b) => a[0] - b[0]); for (let i = 0; i < 3; i++) if (threats[i]) point(ways[2 + i], threats[i][1].c, String(threats[i][1].eff)); else ways[2 + i].classList.add('hide');
   $('edge').style.opacity = (danger * .8).toFixed(2); $('edge').style.color = Math.sin(clockT * 11) > 0 ? '#ff2a3c' : '#ff9a1f';
   if (danger > .15 && (siren -= dt) < 0) { siren = .42; note(620, 0, .2, 'sine', .05, 840); note(840, .2, .2, 'sine', .05, 620); }
