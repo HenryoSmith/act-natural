@@ -175,7 +175,8 @@ button.soft{background:#2b2664;color:#fff;border-color:var(--line);font-size:20p
 .big:after{content:'';position:absolute;left:10%;right:10%;top:5px;height:36%;border-radius:20px;background:#ffffff59;pointer-events:none}
 .big:active{animation:none;transform:translateY(8px);box-shadow:0 0 0 5px #fff,0 3px 0 5px #0d3b22,0 8px 16px 4px #0008}
 @keyframes pulse{50%{transform:scale(1.05)}}
-#mplay{left:50%;translate:-50% 0;bottom:calc(max(5vh,30px) + 40px)}#mpick{position:absolute;left:50%;translate:-50% 0;bottom:max(1.2vh,6px);background:none!important;border:0!important;box-shadow:none!important;color:#cfc8ff;font-size:16px;text-decoration:underline;padding:8px 16px}#maplist{position:absolute;left:50%;bottom:calc(max(5vh,30px) + 20px);translate:-50% 0;z-index:5;display:flex;flex-direction:column;gap:8px;width:min(78vw,300px);padding:14px;border-radius:22px;background:rgba(20,13,63,.94);box-shadow:0 10px 30px #0008}#maplist.hide{display:none}#maplist button{width:100%;min-height:46px;font-size:18px}
+#mplay{left:50%;translate:-50% 0;bottom:calc(max(5vh,30px) + 40px)}#mlinks{position:absolute;left:50%;translate:-50% 0;bottom:max(1.2vh,6px);display:flex;gap:6px;white-space:nowrap}#mlinks button,#lbclose,#lbname{position:static;background:none!important;border:0!important;box-shadow:none!important;color:#cfc8ff;font-size:16px;text-decoration:underline;padding:8px 12px;min-height:0;animation:none}#lbcard{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:6;width:min(88vw,360px);max-height:78vh;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:22px;background:rgba(20,13,63,.96);box-shadow:0 10px 30px #0008;color:#fff}#lbcard.hide{display:none}#lbhead{display:flex;align-items:center;justify-content:space-between}#lbhead b{font:400 26px/1 "Luckiest Guy",Impact,sans-serif;color:#ffd21f;letter-spacing:.5px}#lbclose{text-decoration:none!important;font-size:22px!important}#lbtabs{display:flex;flex-wrap:wrap;gap:6px}#lbtabs button{flex:1 1 30%;min-height:34px;font-size:13px;padding:4px 6px;position:static}#lbtabs button.on{background:#3ddc6a!important;color:#0d3b22}#lbrows{list-style:none;margin:0;padding:0;overflow:auto;display:flex;flex-direction:column;gap:4px;min-height:120px}#lbrows li{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:12px;background:#2b2664;font:400 17px/1 "Luckiest Guy",Impact,sans-serif}#lbrows li i{font-style:normal;width:26px;color:#cfc8ff}#lbrows li span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lbrows li.me{background:#3ddc6a;color:#0d3b22}#lbrows li.me i{color:#0d3b22}#lbrows li.gap{background:none;justify-content:center;color:#8f86c8;padding:0}#lbrows p{margin:20px 0;text-align:center;color:#cfc8ff;font-size:15px}#lbline{display:block;margin-top:4px;font:400 16px/1.2 "Luckiest Guy",Impact,sans-serif;color:#ffd21f}#lbline:empty{display:none}#lbnamebox{display:flex;gap:8px;justify-content:center}#lbnamebox.hide{display:none}#lbnameinput{flex:1;min-width:0;height:44px;border-radius:14px;border:0;padding:0 12px;font:700 18px/1 "Roboto Condensed",sans-serif;color:#110d2e;background:#fff;user-select:text;-webkit-user-select:text}#lbnamesave{min-height:44px!important;padding:0 18px!important;font-size:18px;position:static}
+#namebox{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 4px;color:#fff;font:400 16px/1.2 "Luckiest Guy",Impact,sans-serif;pointer-events:auto}#namebox.hide{display:none}#namebox>div{display:flex;gap:8px}#nameinput{width:min(52vw,210px);height:44px;border-radius:14px;border:0;padding:0 12px;font:700 18px/1 "Roboto Condensed",sans-serif;color:#110d2e;background:#fff;user-select:text;-webkit-user-select:text}#namesave{min-height:44px!important;padding:0 18px!important;font-size:18px}#maplist{position:absolute;left:50%;bottom:calc(max(5vh,30px) + 20px);translate:-50% 0;z-index:5;display:flex;flex-direction:column;gap:8px;width:min(78vw,300px);padding:14px;border-radius:22px;background:rgba(20,13,63,.94);box-shadow:0 10px 30px #0008}#maplist.hide{display:none}#maplist button{width:100%;min-height:46px;font-size:18px}
 #levels{background:radial-gradient(circle at 20% 30%,#ffffff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 40%,#3a1f8a,#140d3f 70%)}
 #levels:not(.hide){animation:slidein .35s ease-out}#menu:not(.hide):not(.first){animation:fadein .3s ease-out}@keyframes slidein{from{transform:translateX(40px);opacity:0}}@keyframes fadein{from{opacity:0}}
 #lvtop{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 18px);display:flex;align-items:center;gap:12px;padding:0 16px}
@@ -294,8 +295,9 @@ body button.soft{background:rgba(255,255,255,.1);color:#fff;border:2px solid rgb
   <div id="mshadow"></div>
   <img id="hero" src="hero.webp" alt="Three aliens in a trench coat, acting natural" draggable="false">
   <button id="mplay" class="big">Play</button>
-  <button id="mpick" class="quiet">Choose map</button>
+  <div id="mlinks"><button id="mpick" class="quiet">Choose map</button><button id="mboard" class="quiet">Leaderboard</button></div>
   <div id="maplist" class="hide"></div>
+  <div id="lbcard" class="hide"><div id="lbhead"><b>Leaderboard</b><button id="lbclose" class="quiet" aria-label="Close">✕</button></div><div id="lbtabs"></div><ol id="lbrows"></ol><div id="lbnamebox" class="hide"><input id="lbnameinput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name"><button id="lbnamesave" class="soft">Save</button></div><button id="lbname" class="quiet">Change name</button></div>
 </section>
 <section class="card hide" id="levels"></section>
 <section class="card hide" id="rest"><h2 data-t="Paused">Paused</h2><div class="foot"><button id="resume">Carry on</button><button id="report" class="quiet">Copy error report</button></div><textarea id="reportbox" class="hide" readonly></textarea></section>
@@ -304,7 +306,8 @@ body button.soft{background:rgba(255,255,255,.1);color:#fff;border:2px solid rgb
   <div class="foot endfoot">
     <ol id="podium" aria-label="Final standings"></ol>
     <div id="tally"></div>
-    <div id="scorebox"><small>Score</small><b id="score">0</b><em id="newbest">New best!</em><span id="bestline"></span></div>
+    <div id="scorebox"><small>Score</small><b id="score">0</b><em id="newbest">New best!</em><span id="bestline"></span><span id="lbline"></span></div>
+    <div id="namebox" class="hide"><span>Pick a name for the leaderboard</span><div><input id="nameinput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name"><button id="namesave" class="soft">Save</button></div></div>
     <div id="gap" aria-hidden="true"><i></i><span></span></div>
     <button id="next">Fly to a new planet</button><button id="again" class="soft">Play again</button>
     <p id="career"></p>
@@ -359,7 +362,24 @@ function size() {
   W = innerWidth || 1; H = innerHeight || 1; gl.setPixelRatio(ratio); gl.setSize(W, H, false); cam.aspect = W / H;
   cam.fov = W < H ? Math.min(72, 2 * Math.atan(.36 * H / W) * 57.3) : 46; cam.updateProjectionMatrix(); hfov = Math.atan(Math.tan(cam.fov / 114.6) * Math.min(1, cam.aspect));
 }
-const BUILD = 'v52', errLog = [], fps = [];
+const LB = { url: 'https://kuuewdaulrpseyfjxiwl.supabase.co/rest/v1/rpc/', key: 'sb_publishable_ukjJn9rixSXn3Nz1YsWjRw_3uPYXpRj' };
+const lbId = () => { let v = store.get('an-player'); if (!v) { v = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => ((Math.random() * 16) | 0).toString(16)); store.set('an-player', v); } return v; };
+const lbCall = (fn, body) => fetch(LB.url + fn, { method: 'POST', headers: { apikey: LB.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.ok ? r.json() : Promise.reject(r.status));
+const lbSubmit = (pl, sc) => lbCall('submit_score', { p_player: lbId(), p_name: store.get('an-name') || 'Alien', p_planet: pl, p_score: Math.max(0, Math.min(5000, Math.round(sc))) });
+const bestOf = pl => +store.get(pl === 1 ? 'planet-best-22' : 'planet-best-22p' + pl) || 0;
+let lbTab = 2;
+function lbShow(pl = lbTab) {
+  lbTab = pl; const tabs = $('lbtabs'), rows = $('lbrows');
+  if (!tabs.childElementCount) for (const [n, p] of Object.entries(PlanetSim.PLANETS)) { const b = document.createElement('button'); b.className = 'soft'; b.textContent = p.name; b.dataset.p = n; b.onclick = () => lbShow(+n); tabs.append(b); }
+  for (const b of tabs.children) b.classList.toggle('on', +b.dataset.p === pl);
+  rows.innerHTML = '<p>Loading…</p>'; $('lbname').textContent = store.get('an-name') ? `Change name (${store.get('an-name')})` : 'Set your name';
+  lbCall('leaderboard', { p_planet: pl, p_player: lbId() }).then(list => {
+    if (lbTab !== pl) return; if (!list.length) { rows.innerHTML = '<p>No scores yet. Be the first!</p>'; return; }
+    rows.replaceChildren(...list.flatMap((x, k) => { const li = document.createElement('li'); li.className = x.me ? 'me' : ''; li.innerHTML = '<i></i><span></span><b></b>'; li.children[0].textContent = x.rank; li.children[1].textContent = x.me ? x.name + ' (you)' : x.name; li.children[2].textContent = x.score; const out = []; if (k && x.rank > list[k - 1].rank + 1) { const g = document.createElement('li'); g.className = 'gap'; g.textContent = '…'; out.push(g); } out.push(li); return out; }));
+  }, () => { if (lbTab === pl) rows.innerHTML = '<p>Leaderboard offline. Check your connection.</p>'; });
+}
+function askName(after) { const nb = $('namebox'); nb.classList.remove('hide'); const inp = $('nameinput'); inp.value = store.get('an-name') || ''; $('namesave').onclick = () => { const v = inp.value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); return; } store.set('an-name', v); nb.classList.add('hide'); for (const n of Object.keys(PlanetSim.PLANETS)) { const b = bestOf(+n); if (b > 0) lbSubmit(+n, b).catch(() => {}); } after && after(); }; }
+const BUILD = 'v53', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 addEventListener('error', e => logErr('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => logErr('promise', e.reason && e.reason.message || e.reason, e.reason && e.reason.stack));
 function report() {
@@ -917,7 +937,11 @@ const hyper = (() => {
 let warping = 0;
 const go = p => { if (warping) return; warping = 1; $('maplist').classList.add('hide'); wakeSound(); note(523, 0, .12, 'triangle', .1); note(784, .08, .18, 'triangle', .1); buzz([20, 30, 40]); note(220, .1, .6, 'sine', .12, 880); hiss(.1, .7, 400, .9, .1, 4500); hyper.go(() => { $('menu').classList.remove('first'); start(p); far = 1; tick(1 / 60); }, () => { warping = 0; }); };
 $('mplay').onclick = () => go();
-$('mpick').onclick = () => { const L = $('maplist'); if (!L.childElementCount) { for (const [n, pl] of Object.entries(PlanetSim.PLANETS)) { const b = document.createElement('button'); b.className = 'soft'; b.textContent = pl.name; b.onclick = () => go(+n); L.append(b); } } L.classList.toggle('hide'); };
+$('mboard').onclick = () => { $('maplist').classList.add('hide'); $('lbcard').classList.remove('hide'); lbShow(lbTab); };
+$('lbclose').onclick = () => $('lbcard').classList.add('hide');
+$('lbname').onclick = () => { const box = $('lbnamebox'), inp = $('lbnameinput'); box.classList.toggle('hide'); inp.value = store.get('an-name') || ''; if (!box.classList.contains('hide')) inp.focus(); };
+$('lbnamesave').onclick = () => { const c = $('lbnameinput').value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (c.length < 2) { $('lbnameinput').focus(); return; } store.set('an-name', c); $('lbnamebox').classList.add('hide'); Promise.all(Object.keys(PlanetSim.PLANETS).map(n => bestOf(+n) > 0 ? lbSubmit(+n, bestOf(+n)).catch(() => {}) : 0)).then(() => lbShow(lbTab)); };
+$('mpick').onclick = () => { $('lbcard').classList.add('hide'); const L = $('maplist'); if (!L.childElementCount) { for (const [n, pl] of Object.entries(PlanetSim.PLANETS)) { const b = document.createElement('button'); b.className = 'soft'; b.textContent = pl.name; b.onclick = () => go(+n); L.append(b); } } L.classList.toggle('hide'); };
 $('next').onclick = garrison; $('pause').onclick = pause; $('resume').onclick = resume;
 $('report').onclick = () => { const txt = report(), box = $('reportbox'), b = $('report'); box.value = txt; const done = () => { b.textContent = 'Copied! Paste it into the chat'; }; const fall = () => { box.classList.remove('hide'); box.focus(); box.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} b.textContent = ok ? 'Copied! Paste it into the chat' : 'Press and hold the text to copy it'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fall); else fall(); };
 document.addEventListener('visibilitychange', () => document.hidden && pause());
@@ -953,7 +977,7 @@ function finish(win, by, why = '') {
     if (place > 3) { const li = document.createElement('li'); li.className = 'me'; li.style.setProperty('--c', '#3ddc6a'); li.innerHTML = `<i>${place}</i><span>You</span><b>${me.count}</b>`; pod.append(li); }
     const st = $('stars').children; [...st].forEach(x => x.className = ''); $('stars').classList.toggle('hide', !win);
     const tally = $('tally'); tally.replaceChildren(...parts.map(([a, n, m]) => { const d = document.createElement('div'); d.innerHTML = `<span></span><b>0</b>`; d.firstChild.textContent = a === 'Town halls' ? `${n}/${sim.stations.length} town halls taken` : m > 1 && n !== 1 ? `${a} ×${m}` : a; d.dataset.v = n * m; return d; }));
-    $('score').textContent = '0'; $('newbest').className = ''; $('bestline').textContent = ''; $('career').textContent = `Played ${games} · Won ${wins}` + (streak > 1 ? ` · ${streak} wins in a row` : '') + (bosses ? ` · Bosses caught ${bosses}` : '');
+    $('score').textContent = '0'; $('lbline').textContent = ''; $('namebox').classList.add('hide'); $('newbest').className = ''; $('bestline').textContent = ''; $('career').textContent = `Played ${games} · Won ${wins}` + (streak > 1 ? ` · ${streak} wins in a row` : '') + (bosses ? ` · Bosses caught ${bosses}` : '');
     const gap = $('gap'); gap.classList.toggle('hide', win || !first); if (!win && first) { const top = cnt[order[0]], k = Math.max(.04, Math.min(1, cnt[1] / Math.max(1, top))); gap.firstElementChild.style.width = '0%'; gap.lastElementChild.textContent = order[0] === 1 ? '' : `${top - cnt[1]} short of 1st place`; setTimeout(() => gap.firstElementChild.style.width = (k * 100).toFixed(0) + '%', 600); }
     $('next').classList.toggle('hide', !win); $('again').classList.toggle('soft', win); $('again').textContent = win ? 'Play again' : 'Try again';
     show('end'); requestAnimationFrame(() => end.classList.add('on'));
@@ -963,6 +987,8 @@ function finish(win, by, why = '') {
     if (record) { $('newbest').className = 'on'; $('bestline').textContent = prev ? `Old best ${prev}` : 'First score on ' + sim.place.name; [784, 988, 1175, 1568].forEach((f, i) => note(f, i * .09, .35, 'triangle', .16)); buzz([30, 30, 30, 30, 80]); confetti(win ? 140 : 70, .25); }
     else { $('bestline').textContent = prev ? `Best ${prev} · ${prev - score} short` : 'Catch some humans to set a score'; if (!win) note(220, 0, .4, 'sine', .08, 180); }
     if (!win) $('again').classList.add('nudge');
+    { const pl = planet, sc = score, lbl = $('lbline'), send = () => { lbl.textContent = 'Saving to the leaderboard…'; lbSubmit(pl, sc).then(r => lbl.textContent = `You're #${r} on ${sim.place.name}`, () => lbl.textContent = 'Leaderboard offline'); };
+      if (sc > 0) { if (store.get('an-name')) send(); else askName(send); } }
   }, win ? 2300 : 1500);
 }
 
@@ -1206,7 +1232,7 @@ function loop(now) {
   if (mode === 'play' && raw < .2) { acc += raw; if (++frames === 90) { if (acc / 90 > .0215 && ratio > 1) { ratio = Math.max(1, ratio - .5); size(); } acc = frames = 0; } }   // drop sharpness before dropping frames
 }
 choose(1); show('menu'); requestAnimationFrame(loop);
-window.game = { hypC, punch, coatMesh: coat, shapes, crowd, toon, gl, choose, garrison, takeOff, journeyed: () => fly, snap() { far = 0; frameUp(true); }, get sim() { return sim; }, tick, halt() { stop = true; }, start: () => start(planet), get mode() { return mode; }, steer(a) { aim = a; }, info: gl.info };
+window.game = { rs: () => RS, hypC, punch, coatMesh: coat, shapes, crowd, toon, gl, choose, garrison, takeOff, journeyed: () => fly, snap() { far = 0; frameUp(true); }, get sim() { return sim; }, tick, halt() { stop = true; }, start: () => start(planet), get mode() { return mode; }, steer(a) { aim = a; }, info: gl.info };
 }
 </script>
 </body>
