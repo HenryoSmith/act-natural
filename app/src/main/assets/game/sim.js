@@ -40,6 +40,14 @@
     { name: 'Scanner', color: '#3f7bff', pick: .29, nerve: 1.3 }, { name: 'Pat Down', color: '#ff4f8b', pick: .28, nerve: 1.35 }, { name: 'Beepy', color: '#ff8a1f', swat: 1, pick: .26, nerve: 1 },
     { name: 'Liquids', color: '#ffc81f', pick: .3, nerve: 1.45 }, { name: 'X-Ray', color: '#9b5cff', swat: 1, pick: .32, nerve: 1.2 }, { name: 'Lanyard', color: '#18c8e8', swat: 1, pick: .33, nerve: .95 }
   ];
+  const RAIDERS = [
+    { name: 'Rust', color: '#ff8a1f', pick: .29, nerve: 1.3 }, { name: 'Scrap', color: '#3f7bff', swat: 1, pick: .28, nerve: 1.35 }, { name: 'Fury', color: '#e5383b', pick: .26, nerve: 1.1 },
+    { name: 'Dusty', color: '#ffc81f', pick: .3, nerve: 1.45 }, { name: 'Viper', color: '#9b5cff', swat: 1, pick: .32, nerve: 1.2 }, { name: 'Ash', color: '#18c8e8', swat: 1, pick: .33, nerve: .95 }
+  ];
+  const CREW = [
+    { name: 'Boom', color: '#3f7bff', pick: .29, nerve: 1.3 }, { name: 'Gaffer', color: '#ff4f8b', pick: .28, nerve: 1.35 }, { name: 'Grip', color: '#ff8a1f', swat: 1, pick: .26, nerve: 1 },
+    { name: 'Dolly', color: '#ffc81f', pick: .3, nerve: 1.45 }, { name: 'Cue', color: '#9b5cff', swat: 1, pick: .32, nerve: 1.2 }, { name: 'Focus', color: '#18c8e8', swat: 1, pick: .33, nerve: .95 }
+  ];
   const PLANETS = {
     1: { name: 'Earth-ish', boss: 'Chief', city: 1, suburb: 1, racers: SERGEANTS, tune: { eat: { hydrant: [50, 0], lamp: [50, 0], cart: [70, 0], car: [80, 2], fountain: [140, 0], island: [140, 0], bus: [160, 5], tree: [200, 0], pine: [200, 0], wall: [200, 0], house: [0, 8], flat: [0, 10] } } },
     2: { name: 'Metropolis', boss: 'Commander', city: 1, racers: SWAT, tune: {
@@ -52,9 +60,15 @@
   PLANETS[4] = { name: 'Neon Nights', boss: 'Mech', city: 1, neon: 1, racers: ROBOTS, tune: { ...PLANETS[2].tune, chief: { ...PLANETS[2].tune.chief }, eat: { ...PLANETS[2].tune.eat } } };
   PLANETS[5] = { name: 'Old Town', boss: 'King', city: 1, medieval: 1, racers: KNIGHTS, tune: { ...PLANETS[2].tune, chief: { ...PLANETS[2].tune.chief, swat: 0 }, eat: { torch: [50, 0], barrel: [40, 0], wagon: [90, 2], tree: [200, 0], stall: [0, 3], tudor: [0, 10], keep: [0, 25], fort: [0, 60] } } };
   PLANETS[6] = { name: 'Airport', boss: 'Head of Security', city: 1, airport: 1, racers: SECURITY, tune: { ...PLANETS[2].tune, plane: { first: 9, gap: 22, load: 26, belt: 1.45 }, chief: { ...PLANETS[2].tune.chief, swat: 0 }, eat: { ...PLANETS[2].tune.eat, claim: [160, 0], terminal: [0, 12], carpark: [0, 12], hangar: [0, 15], ctower: [0, 35] } } };
+  PLANETS[7] = { name: 'Apocalypse City', boss: 'Warlord', city: 1, apoc: 1, racers: RAIDERS, tune: { ...PLANETS[2].tune, chief: { ...PLANETS[2].tune.chief, swat: 0 },
+    zed: { hordes: 7, size: 8, speed: 3.1, smell: 15, tough: 150, bite: .8, down: 7 }, drop: { first: 14, gap: 17, crowd: 20, rush: 1.35, rushT: 7, life: 30, fall: 7 },
+    eat: { oildrum: [40, 0], deadlamp: [50, 0], tyres: [60, 0], firebarrel: [60, 0], wreck: [90, 2], rubble: [120, 0], crater: [160, 0], deadtree: [160, 0], wreckbus: [180, 5], ruinC: [0, 6], ruinA: [0, 12], ruinB: [0, 30], mast: [0, 40] } } };
+  PLANETS[8] = { name: 'Studio Lot', boss: 'Director', city: 1, studio: 1, racers: CREW, tune: { ...PLANETS[2].tune, chief: { ...PLANETS[2].tune.chief, swat: 0 },
+    spot: { n: 3, r: 4.3, pull: 12, speed: 2.4 }, cart: { buggies: 7, trams: 2, speed: 6, load: 9 },
+    eat: { chair: [40, 0], lamp: [50, 0], camera: [60, 0], buggy: [90, 2], palm: [160, 0], wtower: [200, 0], tram: [180, 5], trailer: [0, 6], office: [0, 12], stage: [0, 20], saloon: [0, 14], galleon: [0, 30], arena: [0, 35], rocket: [0, 35], hill: [0, 60] } } };
   /* one small upgrade comes with each planet you leave a garrison on */
   const PERKS = { pockets: t => { t.carry = t.carry.map(c => c + 15); }, legs: t => { t.speed += .5; }, arms: t => { t.arms += .5; } };
-  const COVER = { hut: 1, wall: 1, tree: 1, pine: 1, donut: 1, cup: 1, bus: 1, fountain: 1, island: 1 };
+  const COVER = { hut: 1, wall: 1, tree: 1, pine: 1, donut: 1, cup: 1, bus: 1, fountain: 1, island: 1, wreckbus: 1, tram: 1, palm: 1, deadtree: 1, wtower: 1, crater: 1 };
   const CELL = 1, G = Math.ceil((2 * R + 4) / CELL), G2 = G * G, OFF = R + 2;
   const cellOf = (x, y, z) => ((x + OFF) | 0) + ((y + OFF) | 0) * G + ((z + OFF) | 0) * G2;
   function rngFrom(seed) {
@@ -95,7 +109,7 @@
   const rwGap = (w, d) => { const sn = d[0] * w.n[0] + d[1] * w.n[1] + d[2] * w.n[2], al = Math.atan2(d[0] * w.t[0] + d[1] * w.t[1] + d[2] * w.t[2], d[0] * w.a[0] + d[1] * w.a[1] + d[2] * w.a[2]) * R; if (al < -4 || al > w.L + 4) return 99; return Math.abs(Math.asin(Math.max(-1, Math.min(1, sn)))) * R; };
   const railPt = (L, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => L.a[k] * c + L.t[k] * q); };
   function create(seed = 1, opts = {}) { const { planet = 1, perks = [] } = opts;
-    const PL = PLANETS[planet], CITY = !!PL.city, SUB = !!PL.suburb, TP = !!PL.theme, NEON = !!PL.neon, MED = !!PL.medieval, AIR = !!PL.airport, LAMP = MED ? 'torch' : 'lamp', TUNE = { ...BASE, ...PL.tune }; for (const p of perks) PERKS[p]?.(TUNE);
+    const PL = PLANETS[planet], CITY = !!PL.city, SUB = !!PL.suburb, TP = !!PL.theme, NEON = !!PL.neon, MED = !!PL.medieval, AIR = !!PL.airport, APOC = !!PL.apoc, STU = !!PL.studio, LAMP = MED ? 'torch' : APOC ? 'deadlamp' : 'lamp', CART = MED ? 'barrel' : AIR ? 'trolley' : APOC ? 'tyres' : STU ? 'camera' : 'cart', HYD = MED ? 'barrel' : AIR ? 'cone' : APOC ? 'oildrum' : STU ? 'chair' : 'hydrant', CAR = MED ? 'wagon' : APOC ? 'wreck' : STU ? 'buggy' : 'car', BUS = APOC ? 'wreckbus' : STU ? 'tram' : 'bus', TUNE = { ...BASE, ...PL.tune }; for (const p of perks) PERKS[p]?.(TUNE);
     { const k = opts.sparse ?? TUNE.sparse; TUNE.humans = Math.round(TUNE.humans * k); TUNE.minHumans = Math.round(TUNE.minHumans * k); TUNE.spawnRate *= k; const f = Math.sqrt(k); TUNE.stations = TUNE.stations.map(n => Math.max(30, Math.round(n * f / 10) * 10)); TUNE.catchup = Math.round(TUNE.catchup * f); TUNE.chief = { ...TUNE.chief, strength: Math.round(TUNE.chief.strength * f / 50) * 50, escort: Math.round(TUNE.chief.escort * f) }; }   // fewer people about, so every catch counts
     const rnd = rngFrom(seed), M = buildMesh();
     const P = new Float32Array(MAX * 3), D = new Float32Array(MAX * 3);
@@ -103,7 +117,7 @@
     const phase = new Float32Array(MAX), pop = new Float32Array(MAX).fill(9), cool = new Float32Array(MAX), timer = new Float32Array(MAX), lag = new Float32Array(MAX), pace = new Float32Array(MAX), panic = new Float32Array(MAX);
     const armour = new Uint8Array(MAX), park = new Uint8Array(M.count), head = new Int32Array(G2 * G).fill(-1), next = new Int32Array(MAX);
     const land = new Uint8Array(M.count), ground = new Uint8Array(M.count);      // land: 1 is slimed. ground: 1 water, 2 paving
-    const stay = new Uint8Array(MAX), wA = new Int16Array(MAX).fill(-1), wB = new Int16Array(MAX).fill(-1), wOff = new Float32Array(MAX), wGo = new Int32Array(MAX).fill(-1), wX = new Uint8Array(MAX), S = { inside: 0, doors: [], theme: TP, neon: NEON, medieval: MED, airport: AIR, runways: [], planes: [], belts: [], planeT: 9, trains: [], rails: [], pylons: [], cannons: [], coasters: [], queues: [], fly: null, stay, suburb: SUB, R, MAX, TUNE, M, P, D, owner, value, phase, pop, pace, panic, armour, land, ground, park, CHIEF, t: 0, planet, place: PL, racers: PL.racers, city: CITY, over: 0, events: [], painted: [], landCount: [0, 0, 0], landTotal: 0, waves: [], fell: 0, chief: 0, blown: 0 };
+    const stay = new Uint8Array(MAX), wA = new Int16Array(MAX).fill(-1), wB = new Int16Array(MAX).fill(-1), wOff = new Float32Array(MAX), wGo = new Int32Array(MAX).fill(-1), wX = new Uint8Array(MAX), S = { inside: 0, doors: [], theme: TP, neon: NEON, medieval: MED, airport: AIR, apoc: APOC, studio: STU, hordes: [], zombies: [], drops: [], spots: [], carts: [], runways: [], planes: [], belts: [], planeT: 9, trains: [], rails: [], pylons: [], cannons: [], coasters: [], queues: [], fly: null, stay, suburb: SUB, R, MAX, TUNE, M, P, D, owner, value, phase, pop, pace, panic, armour, land, ground, park, CHIEF, t: 0, planet, place: PL, racers: PL.racers, city: CITY, over: 0, events: [], painted: [], landCount: [0, 0, 0], landTotal: 0, waves: [], fell: 0, chief: 0, blown: 0 };
     const side = s => s === 1 ? 1 : 0;
 
     const unit = v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -179,10 +193,10 @@
       for (const e of roads0) {                               // every street bends a little in the middle
         const A = nodes[e.a].d, B = nodes[e.b].d, m = along(A, B, .42 + rnd() * .16), t = unit([0, 1, 2].map(k => B[k] - A[k])), side = cross(m, t), bend = e.cells.some(c => c.use === 'plaza') ? .6 : e.main ? (TP ? 2.4 : 1.5) : TP ? 4.2 : 3; e.mid = put(shift(m, side, (rnd() * 2 - 1) * bend)); const hw = e.main ? (SUB || TP ? 2 : 2.3) : SUB || TP ? 1.45 : 1.65, kind = e.main ? 'main' : 'street'; join(e.a, e.mid, hw, kind); join(e.mid, e.b, hw, kind);
       }
-      const spare = cells.filter(c => !c.use).sort(() => rnd() - .5); if (TP) { spare.slice(0, 18).forEach(c => c.use = 'ride'); spare.slice(18, 22).forEach(c => c.use = 'coaster'); spare.slice(22, 25).forEach(c => c.use = 'park'); spare.slice(25, 31).forEach(c => c.use = 'square'); } else if (SUB) { spare.slice(0, 13).forEach(c => c.use = 'park'); spare.slice(13, 15).forEach(c => c.use = 'square'); } else { spare.slice(0, 8).forEach(c => c.use = 'park'); spare.slice(8, NEON ? 14 : 12).forEach(c => c.use = 'square'); spare[NEON ? 14 : 12].use = 'cup'; }
+      const spare = cells.filter(c => !c.use).sort(() => rnd() - .5); if (TP) { spare.slice(0, 18).forEach(c => c.use = 'ride'); spare.slice(18, 22).forEach(c => c.use = 'coaster'); spare.slice(22, 25).forEach(c => c.use = 'park'); spare.slice(25, 31).forEach(c => c.use = 'square'); } else if (SUB) { spare.slice(0, 13).forEach(c => c.use = 'park'); spare.slice(13, 15).forEach(c => c.use = 'square'); } else if (STU) { const n = Math.max(2, Math.min(7, spare.length - 12)); spare.slice(0, 6).forEach(c => c.use = 'park'); spare.slice(6, 6 + n).forEach(c => c.use = 'set'); spare.slice(6 + n, 10 + n).forEach(c => c.use = 'square'); spare[10 + n].use = 'cup'; } else { spare.slice(0, 8).forEach(c => c.use = 'park'); spare.slice(8, NEON ? 14 : 12).forEach(c => c.use = 'square'); spare[NEON ? 14 : 12].use = 'cup'; }
       /* back lanes: straight through, round a corner, zig-zag, or a dead end */
       for (const c of [...cells, ...cells.filter(c => !c.use && rnd() < (SUB ? .25 : .4))]) {
-        if (c.use === 'plaza' || c.use === 'cup' || c.use === 'ride' || c.use === 'coaster' || rnd() > (c.use ? (SUB ? .3 : .6) : SUB ? .85 : .97)) continue; const doors = c.sides.map((e, i) => e.gone ? null : { i, n: e.mid }).filter(Boolean); if (!doors.length) continue;
+        if (c.use === 'plaza' || c.use === 'cup' || c.use === 'ride' || c.use === 'coaster' || c.use === 'set' || rnd() > (c.use ? (SUB ? .3 : .6) : SUB ? .85 : .97)) continue; const doors = c.sides.map((e, i) => e.gone ? null : { i, n: e.mid }).filter(Boolean); if (!doors.length) continue;
         const a = doors[(rnd() * doors.length) | 0], rest = doors.filter(q => q !== a), b = rest.length ? rest[(rnd() * rest.length) | 0] : null, z = rnd(), mid = () => shift(c.d, any(c.d), rnd() * 3);
         if (c.use) { if (b) { const m = put(shift(c.d, any(c.d), 2.6)); join(a.n, m, 1.12, 'lane'); join(m, b.n, 1.12, 'lane'); } continue; }
         if (!b || z < (SUB || TP ? .65 : .2)) join(a.n, put(mid()), SUB ? 1.15 : 1.12, 'lane');
@@ -202,8 +216,8 @@
       /* how far a spot is from the nearest kerb: below zero means on the road */
       const road = d => { const x = d[0] * R, y = d[1] * R, z = d[2] * R; let best = 9; for (let a = -H; a <= H; a += H) for (let b = -H; b <= H; b += H) for (let c = -H; c <= H; c += H) { const l = kerbs.get(hk(x + a, y + b, z + c)); if (l) for (const p of l) { const q = Math.sqrt((p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2) - p[3]; if (q < best) { best = q; if (q < -.5) return q; } } } for (const p of voids) { const q = Math.hypot(p[0] - x, p[1] - y, p[2] - z) - p[3]; if (q < best) best = q; } return best; };
       for (const e of segs) for (let k = 0, m = Math.ceil(e.g / .7); k <= m; k++) kerb(along(nodes[e.a].d, nodes[e.b].d, k / m), e.hw);
-      for (const i of round) { const d = nodes[i].d; voids.push([d[0] * R, d[1] * R, d[2] * R, 3.7]); const o = { kind: 'island', d, r: 1.35, size: 1, spin: rnd() * 6, tall: 3 }; obs.push(o); props.push(o); }
-      const open = cells.filter(c => c.use === 'square' || c.use === 'cup'); for (const c of open) { voids.push([c.d[0] * R, c.d[1] * R, c.d[2] * R, 4.3]); if (TP || (MED && c.use === 'square')) { const q = { kind: MED ? 'catapult' : 'cannon', d: c.d, r: 0, size: 1, spin: rnd() * 6.28 }; props.push(q); S.cannons.push({ d: c.d, p: c.d.map(a => a * R), armed: true, prop: q }); continue; } if (MED) continue; if (NEON && c.use === 'square') { const q = { kind: 'platform', d: c.d, r: 0, size: 1, spin: 0 }; props.push(q); S.trains.push({ d: c.d, p: c.d.map(a => a * R), armed: true, prop: q }); continue; } if (AIR && c.use === 'cup') continue; const o = { kind: c.use === 'cup' ? 'cup' : AIR ? 'claim' : 'fountain', d: c.d, r: c.use === 'cup' ? 1.25 : 1.4, size: 1, spin: 0, tall: 3.2 }; obs.push(o); props.push(o); }
+      for (const i of round) { const d = nodes[i].d; voids.push([d[0] * R, d[1] * R, d[2] * R, 3.7]); const o = { kind: APOC ? 'crater' : 'island', d, r: 1.35, size: 1, spin: rnd() * 6, tall: 3 }; obs.push(o); props.push(o); }
+      const open = cells.filter(c => c.use === 'square' || c.use === 'cup'); for (const c of open) { voids.push([c.d[0] * R, c.d[1] * R, c.d[2] * R, 4.3]); if (TP || (MED && c.use === 'square')) { const q = { kind: MED ? 'catapult' : 'cannon', d: c.d, r: 0, size: 1, spin: rnd() * 6.28 }; props.push(q); S.cannons.push({ d: c.d, p: c.d.map(a => a * R), armed: true, prop: q }); continue; } if (MED) continue; if (NEON && c.use === 'square') { const q = { kind: 'platform', d: c.d, r: 0, size: 1, spin: 0 }; props.push(q); S.trains.push({ d: c.d, p: c.d.map(a => a * R), armed: true, prop: q }); continue; } if ((AIR || APOC || STU) && c.use === 'cup') continue; const o = { kind: c.use === 'cup' ? 'cup' : AIR ? 'claim' : APOC ? 'crater' : STU ? 'wtower' : 'fountain', d: c.d, r: c.use === 'cup' ? 1.25 : 1.4, size: 1, spin: 0, tall: 3.2 }; obs.push(o); props.push(o); }
       const parks = cells.filter(c => c.use === 'park');
       if (AIR) for (let tries = 0; tries < 400 && S.runways.length < 2; tries++) { const a = randDir(), t0 = flat0(a, randDir()), w = { a, t: t0, n: cross(a, t0), L: 44 }; let ok = true; for (let q = -16; q <= w.L + 16 && ok; q += 2) { const p = rwPt(w, q); if (keep.some(k => gapTo(k, p) < 8) || S.runways.some(v => rwGap(v, p) < 10)) ok = false; } if (ok) S.runways.push(w); }
       if (NEON) { const T = S.trains, N = T.length, best = { n: -1, cost: 1e9, m: null }, go = (left, m) => { if (left.length < 2) { const ok = m.filter(([a, b]) => { const g = gapTo(T[a].d, T[b].d); return g > 26 && g < R * 1.8; }), cost = ok.reduce((c, [a, b]) => c + Math.abs(gapTo(T[a].d, T[b].d) - 55), 0); if (ok.length > best.n || (ok.length === best.n && cost < best.cost)) Object.assign(best, { n: ok.length, cost, m: ok }); return; } const [a, ...rest] = left; for (let k = 0; k < rest.length; k++) go(rest.filter((_, n) => n !== k), [...m, [a, rest[k]]]); if (left.length % 2) go(rest, m); };
@@ -217,6 +231,8 @@
       const FUN = { stall: 3, teacups: 6, carousel: 8, hall: 8, helter: 9, drop: 10, wheel: 15, castle: 15 }, line = (B, n) => { const p0 = [0, 1, 2].map(k => B.d[k] + B.u[k] * (B.h + .55) / R), slots = []; for (let q = 0; q < n; q++) { const t = -B.g + .3 + q * .5, d = unit([0, 1, 2].map(k => p0[k] + B.w[k] * t / R)); if (keep.some(x => gapTo(x, d) < 6)) break; slots.push({ d, face: B.w.map(v => -v), who: -1 }); } if (slots.length > 2) S.queues.push(slots); };
       const raise = (B, kind, tall) => { if (NEON && S.rails.length) tall = Math.min(tall, railAt(B.d, Math.hypot(B.h, B.g))); const vol = B.h * B.g * 4 * tall, o = { kind, d: B.d, r: 0, wide: Math.hypot(B.h, B.g), box: { u: B.u, w: B.w, h: B.h, g: B.g }, size: 1, tall, spin: 0, face: B.u, worth: TP ? FUN[kind] || 5 : SUB ? Math.max(5, Math.min(10, Math.round(vol))) : Math.max(2, Math.min(15, Math.round(vol * .13))) }; if (TP) { const RR = { teacups: .98, carousel: 1, helter: .66, drop: .56 }[kind], CB = { wheel: [.55, .93], castle: [.9, .9], stall: [.92, .97] }[kind]; if (RR) o.rr = RR * Math.min(B.h, B.g); else if (CB) o.cb = { u: B.u, w: B.w, h: B.h * CB[0], g: B.g * CB[1] }; } obs.push(o); props.push(o); if (NEON) neonSigns(o, B, tall); for (const k of spanned(B)) { if (!plots.has(k)) plots.set(k, []); plots.get(k).push(B); } };
       if (AIR) for (const c of open) if (c.use === 'cup') { const u = flat0(c.d, randDir()); raise({ d: c.d, u, w: cross(c.d, u), h: 1.3, g: 1.3 }, 'ctower', 6.2); }
+      if (APOC) for (const c of open) if (c.use === 'cup') { const u = flat0(c.d, randDir()); raise({ d: c.d, u, w: cross(c.d, u), h: 1.25, g: 1.25 }, 'mast', 7.5); }
+      if (STU) for (const c of open) if (c.use === 'cup') { const u = flat0(c.d, randDir()); raise({ d: c.d, u, w: cross(c.d, u), h: 3.3, g: 3.3 }, 'hill', 1.7); obs[obs.length - 1].rr = 3.25; { const h = obs[obs.length - 1], q = { kind: 'bigsign', d: c.d, r: 0, size: 1, spin: 0, face: u, lift: 1.3, host: h }; props.push(q); h.signs = [q]; } }
       if (MED) for (const c of open) if (c.use === 'cup') { const u = flat0(c.d, randDir()); raise({ d: c.d, u, w: cross(c.d, u), h: 2.3, g: 2.3 }, 'fort', 3.2); }
       function neonSigns(o, B, tall) { o.signs = []; const at = (a, b) => unit([0, 1, 2].map(k => B.d[k] + (B.u[k] * a + B.w[k] * b) / R)), sgn = q => { q.r = 0; q.size = 1; q.spin = 0; q.host = o; q.hue = (rnd() * 6) | 0; props.push(q); o.signs.push(q); };
         if (rnd() < .85) { const side = rnd() < .5 ? 1 : -1, len = Math.min(.9, .45 + B.h * .3), hgt = Math.min(tall * .5, .9 + rnd() * 1.1); sgn({ kind: 'sign', d: at(B.h + len / 2, side * B.g * .62), face: B.u, lift: Math.max(.9, tall * (.35 + rnd() * .3)) - .22, sx0: .09, sy0: hgt, sz0: len }); }
@@ -234,6 +250,11 @@
           loop.forEach((p, q) => { const n = loop[(q + 1) % 64], d = [p[0] / R, p[1] / R, p[2] / R], f = flat0(d, [n[0] - p[0], n[1] - p[1], n[2] - p[2]]), len = Math.hypot(n[0] - p[0], n[1] - p[1], n[2] - p[2]); props.push({ kind: 'rail', d, r: 0, size: 1, sy0: 1, sx0: 1, sz0: len / .8 + .05, lift: p[3], face: f, spin: 0, pitch: Math.atan2(n[3] - p[3], len) }); if (q % 3 === 0) { props.push({ kind: 'post', d, r: 0, size: 1, sy0: p[3], sx0: 1, sz0: 1, spin: 0, face: f }); } });
         }
       }
+      if (STU) {
+        const SETS = ['arena', 'galleon', 'rocket', 'saloon'], SZ = { arena: [2.8, 2.8, 1.45], galleon: [1.45, 3.3, 2.7], rocket: [1.7, 1.7, 5.6], saloon: [1.5, 3.4, 1.9] };
+        const dress = (B, kind) => { const out = Math.max(B.h, B.g) + 1.35; for (let k = 0; k < 5; k++) { const a = rnd() * 6.283, v = [0, 1, 2].map(m => B.u[m] * Math.cos(a) + B.w[m] * Math.sin(a)), d = unit([0, 1, 2].map(m => B.d[m] + v[m] * out / R)), kd = k < 2 ? 'camera' : k < 4 ? 'lights' : 'chair'; if (road(d) > .3 && add(kd, d, .3, 1, .2)) props[props.length - 1].face = v.map(x => -x); } };
+        cells.filter(c => c.use === 'set').forEach((c, n) => { const kind = SETS[n % SETS.length]; for (const k of [1, .86, .72]) { const [h, g, tall] = SZ[kind], u = flat0(c.d, randDir()), B = { d: c.d, u, w: cross(c.d, u), h: h * k, g: g * k }; if (fits({ ...B, h: B.h + 1.3, g: B.g + 1.3 })) { raise(B, kind, tall * k); obs[obs.length - 1].lift = -.03; if (kind === 'arena' || kind === 'rocket') obs[obs.length - 1].rr = h * k; dress(B, kind); break; } } });
+      }
       const rank = { main: 0, street: 1, lane: 2 };
       for (const e of segs.slice().sort((a, b) => rank[a.kind] - rank[b.kind])) for (const s of [1, -1]) {
         const A = nodes[e.a].d, C = nodes[e.b].d; let t = .2; const lane = e.kind === 'lane', main = e.kind === 'main';
@@ -241,45 +262,54 @@
           const W = main ? 3 + rnd() * 3 : lane ? 1.8 + rnd() * 1.6 : 2.2 + rnd() * 2.6; let done = 0;
           for (const [wide, deep] of TP ? (rnd() < .78 ? [[2.6 + rnd() * .6, 2.6 + rnd() * .3], [2.2, 2.2], [1.5, 1.2]] : [[1.5 + rnd() * .3, 1.2]]) : SUB ? [[2 + rnd() * .7, 1.8 + rnd() * .5], [1.7, 1.6]] : [[W, main ? 4.2 : 3.4], [W, 2.5], [W * .68, 1.9], [1.35, 1.25]]) {
             const m = along(A, C, Math.min(.99, (t + wide / 2) / e.g)), dir = flat0(m, [0, 1, 2].map(k => C[k] - A[k])), out = cross(m, dir).map(v => v * s), l = e.hw + (TP ? (deep < 1.5 ? .3 : .85) : SUB ? (main ? .95 : 1.25) : .88) + deep / 2, d = unit([0, 1, 2].map(k => m[k] + out[k] * l / R)), u = flat0(d, out.map(v => -v)), B = { d, u, w: cross(d, u), h: deep / 2, g: wide / 2 };
-            if (!fits(B)) continue; if (TP) { if (deep < 1.5) raise(B, 'stall', .95 + rnd() * .25); else { const z2 = rnd(), sq = Math.abs(wide - deep) < .5, kind = !sq || z2 < .3 ? 'hall' : z2 < .55 ? 'teacups' : z2 < .8 ? 'carousel' : z2 < .9 ? 'helter' : 'drop', tall = { hall: 1.5 + rnd() * .4, teacups: .9, carousel: 1.9, helter: 3.6, drop: 5.5 }[kind]; raise(B, kind, tall); line(B, 5 + ((rnd() * 5) | 0)); } done = wide; break; } if (AIR) { if (deep < 1.8) { done = wide; break; } const ak = (e.air ||= {})[s] ||= main ? 'terminal' : ['hangar', 'carpark', 'terminal'][(rnd() * 3) | 0]; raise(B, ak, ak === 'terminal' ? 1.35 : ak === 'hangar' ? 1.9 : 1.55); done = wide; break; } if (MED) { const sq = Math.abs(wide - deep) < .8, tw = sq && rnd() < (main ? .16 : .07); if (deep < 1.5) raise(B, rnd() < .35 ? 'stall' : 'tudor', 1.25 + rnd() * .4); else raise(B, tw ? 'keep' : 'tudor', tw ? 3.2 + rnd() * 1.2 : (main ? 1.7 : 1.45) + rnd() * .8); done = wide; break; } if (SUB) { const shop = main && rnd() < .3; raise(B, shop ? 'flat' : 'house', shop ? 1.2 + rnd() * .5 : 1.25 + rnd() * .45); done = wide; break; } const sq = Math.abs(wide - deep) < .7, tower = rnd() < (main ? .8 : lane ? .06 : .36), tall = tower ? (main ? 4 + rnd() * 4.2 : 3.2 + rnd() * 2.4) : lane ? 1.6 + rnd() * 1.1 : 2 + rnd() * 1.5;
+            if (!fits(B)) continue; if (TP) { if (deep < 1.5) raise(B, 'stall', .95 + rnd() * .25); else { const z2 = rnd(), sq = Math.abs(wide - deep) < .5, kind = !sq || z2 < .3 ? 'hall' : z2 < .55 ? 'teacups' : z2 < .8 ? 'carousel' : z2 < .9 ? 'helter' : 'drop', tall = { hall: 1.5 + rnd() * .4, teacups: .9, carousel: 1.9, helter: 3.6, drop: 5.5 }[kind]; raise(B, kind, tall); line(B, 5 + ((rnd() * 5) | 0)); } done = wide; break; } if (APOC) { const tw = rnd() < (main ? .36 : .18); if (deep < 1.5) raise(B, 'ruinC', 1 + rnd() * .5); else raise(B, tw ? 'ruinB' : 'ruinA', tw ? 3.4 + rnd() * 2.6 : 1.5 + rnd() * 1.1); done = wide; break; }
+            if (STU) { if (deep < 1.8) { raise(B, 'trailer', .9); done = wide; break; } const sk = (e.air ||= {})[s] ||= main || rnd() < .6 ? 'stage' : 'office'; raise(B, sk, sk === 'stage' ? 2.35 : 1.3); done = wide; break; }
+            if (AIR) { if (deep < 1.8) { done = wide; break; } const ak = (e.air ||= {})[s] ||= main ? 'terminal' : ['hangar', 'carpark', 'terminal'][(rnd() * 3) | 0]; raise(B, ak, ak === 'terminal' ? 1.35 : ak === 'hangar' ? 1.9 : 1.55); done = wide; break; } if (MED) { const sq = Math.abs(wide - deep) < .8, tw = sq && rnd() < (main ? .16 : .07); if (deep < 1.5) raise(B, rnd() < .35 ? 'stall' : 'tudor', 1.25 + rnd() * .4); else raise(B, tw ? 'keep' : 'tudor', tw ? 3.2 + rnd() * 1.2 : (main ? 1.7 : 1.45) + rnd() * .8); done = wide; break; } if (SUB) { const shop = main && rnd() < .3; raise(B, shop ? 'flat' : 'house', shop ? 1.2 + rnd() * .5 : 1.25 + rnd() * .45); done = wide; break; } const sq = Math.abs(wide - deep) < .7, tower = rnd() < (main ? .8 : lane ? .06 : .36), tall = tower ? (main ? 4 + rnd() * 4.2 : 3.2 + rnd() * 2.4) : lane ? 1.6 + rnd() * 1.1 : 2 + rnd() * 1.5;
             raise(B, tower ? 'tower' + (sq && rnd() < .5 ? 'C' : rnd() < .5 ? 'A' : 'B') : 'flat', tall); done = wide; break;
           }
-          t += done ? done + (TP ? (rnd() < .55 ? .02 : 2 + rnd() * .8) : SUB ? .8 + rnd() * 1.3 : rnd() < .13 ? 1.5 : .07) : .7;
+          t += done ? done + (TP ? (rnd() < .55 ? .02 : 2 + rnd() * .8) : STU ? .4 + rnd() * .5 : APOC ? (rnd() < .22 ? 1.6 + rnd() : .07) : SUB ? .8 + rnd() * 1.3 : rnd() < .13 ? 1.5 : .07) : .7;
         }
       }
       /* fill in behind the street fronts, leaving the odd courtyard */
       for (let i = 0; i < (SUB || TP ? 0 : 2600); i++) {
-        const d = randDir(); if (road(d) < .8) continue; const l = plots.get(hk(d[0] * R, d[1] * R, d[2] * R)), by = l && l[(rnd() * l.length) | 0], u = flat0(d, by ? by.u : randDir()), w = cross(d, u); if (!by && rnd() < .5) continue;
-        for (const z of [3.6, 2.8, 2.1, 1.5, 1.15]) { const B = { d, u, w, h: z / 2, g: z * (.8 + rnd() * .45) / 2 }; if (!fits(B)) continue; const tower = z > 2 && rnd() < (MED ? .12 : .4); if (AIR) { const hg = rnd() < .65; raise(B, hg ? 'hangar' : 'carpark', hg ? 1.9 : 1.55); } else if (MED) raise(B, tower ? 'keep' : 'tudor', tower ? 3 + rnd() * 1.2 : 1.45 + rnd() * .8); else raise(B, tower ? 'tower' + 'ABC'[(rnd() * 3) | 0] : 'flat', tower ? 3.4 + rnd() * 3.4 : 1.7 + rnd() * 1.4); break; }
+        const d = randDir(); if (road(d) < .8 || (STU && rnd() < .5)) continue; const l = plots.get(hk(d[0] * R, d[1] * R, d[2] * R)), by = l && l[(rnd() * l.length) | 0], u = flat0(d, by ? by.u : randDir()), w = cross(d, u); if (!by && rnd() < .5) continue;
+        for (const z of [3.6, 2.8, 2.1, 1.5, 1.15]) { const B = { d, u, w, h: z / 2, g: z * (.8 + rnd() * .45) / 2 }; if (!fits(B)) continue; const tower = z > 2 && rnd() < (MED ? .12 : .4); if (AIR) { const hg = rnd() < .65; raise(B, hg ? 'hangar' : 'carpark', hg ? 1.9 : 1.55); } else if (APOC) raise(B, tower ? 'ruinB' : z < 1.6 ? 'ruinC' : 'ruinA', tower ? 3.2 + rnd() * 2.6 : z < 1.6 ? 1 + rnd() * .5 : 1.5 + rnd() * 1.2); else if (STU) raise(B, z > 2 ? 'stage' : 'trailer', z > 2 ? 2.35 : .9); else if (MED) raise(B, tower ? 'keep' : 'tudor', tower ? 3 + rnd() * 1.2 : 1.45 + rnd() * .8); else raise(B, tower ? 'tower' + 'ABC'[(rnd() * 3) | 0] : 'flat', tower ? 3.4 + rnd() * 3.4 : 1.7 + rnd() * 1.4); break; }
       }
       if (TP) for (let i = 0; i < 9000; i++) {
         const d = randDir(); if (road(d) < 1.1) continue; const l = plots.get(hk(d[0] * R, d[1] * R, d[2] * R)), by = l && l[(rnd() * l.length) | 0], u = flat0(d, by ? by.u : randDir()), w = cross(d, u);
         if (rnd() < .08) { const B = { d, u, w, h: 1.1, g: 2.6 }; if (fits({ ...B, h: B.h + 1.7, g: B.g + 1.7 })) { raise(B, 'wheel', 5.2); line(B, 8); continue; } }
         for (const z of [3.4, 2.7, 2.2, 1.5]) { const B = { d, u, w, h: z / 2, g: z / 2 }; if (!fits({ ...B, h: B.h + 1.7, g: B.g + 1.7 })) continue; if (z < 2) { raise(B, 'stall', .95 + rnd() * .25); break; } const k = rnd(), kind = k < .25 ? 'hall' : k < .45 ? 'teacups' : k < .7 ? 'carousel' : k < .85 ? 'helter' : z > 3 ? 'castle' : 'drop'; raise(B, kind, { hall: 1.5 + rnd() * .4, teacups: .9, carousel: 1.9 + (z > 3 ? .4 : 0), helter: 3.8, drop: 5.8, castle: 3.4 }[kind]); line(B, 4 + ((rnd() * 5) | 0)); break; }
       }
-      for (const c of parks) { if (road(c.d) > 1.6) { const o = { kind: 'pond', d: c.d, r: 1.25 }; obs.push(o); ponds.push(o); } for (let i = 0; i < 40; i++) { const d = near(c.d, 5.4); if (road(d) > .45) add(rnd() < .7 ? 'tree' : 'pine', d, .4, .7 + rnd() * .45, .7); } }
+      for (const c of parks) { if (road(c.d) > 1.6) { const o = { kind: 'pond', d: c.d, r: 1.25 }; obs.push(o); ponds.push(o); } for (let i = 0; i < 40; i++) { const d = near(c.d, 5.4); if (road(d) > .45) add(APOC ? 'deadtree' : STU ? 'palm' : rnd() < .7 ? 'tree' : 'pine', d, .4, .7 + rnd() * .45, .7); } }
       const inBox = d => { for (const B of plots.get(hk(d[0] * R, d[1] * R, d[2] * R)) || []) { const v = [0, 1, 2].map(k => (d[k] - B.d[k]) * R); if (Math.abs(v[0] * B.u[0] + v[1] * B.u[1] + v[2] * B.u[2]) < B.h && Math.abs(v[0] * B.w[0] + v[1] * B.w[1] + v[2] * B.w[2]) < B.g) return true; } return false; };
       if (NEON) for (const L of S.rails) for (let q = 2.2; q < L.L - 1; q += 4.6) { const d = railPt(L, q), h = railH(q, L.L); if (h > 1.3 && !inBox(d)) S.pylons.push({ d, h }); }
-      for (let i = 0; i < (SUB ? 1500 : TP ? 2400 : 260); i++) { const d = randDir(); if (road(d) > (SUB ? .9 : TP ? 1.1 : 1.5) && !inBox(d)) add((SUB || TP) && rnd() < .3 ? 'pine' : 'tree', d, .4, SUB || TP ? .5 + rnd() * .45 : .55 + rnd() * .3, .35); }
+      for (let i = 0; i < (SUB ? 1500 : TP ? 2400 : 260); i++) { const d = randDir(); if (road(d) > (SUB ? .9 : TP ? 1.1 : 1.5) && !inBox(d)) add(APOC ? 'deadtree' : STU ? 'palm' : (SUB || TP) && rnd() < .3 ? 'pine' : 'tree', d, .4, SUB || TP ? .5 + rnd() * .45 : .55 + rnd() * .3, .35); }
       if (TP) for (let i = 0; i < 1600; i++) { const d = randDir(); if (road(d) > .6 && !inBox(d)) { const q = rnd(); props.push({ kind: q < .45 ? 'planter' : q < .7 ? 'balloons' : q < .9 ? 'bench' : 'cart', d, r: 0, size: q > .9 ? .9 : 1, spin: rnd() * 6.28 }); } }
-      if (SUB || TP) for (let i = 0; i < (TP ? 3200 : 1400); i++) { const d = randDir(); if (road(d) > .35 && !inBox(d) && obs.every(o => reachOf(o, d) > o.r + .2)) props.push({ kind: rnd() < .55 ? 'tuft' : 'flower', d, r: 0, size: .7 + rnd() * .6, spin: rnd() * 6.28 }); }
+      if (SUB || TP || APOC || STU) for (let i = 0; i < (TP ? 3200 : APOC ? 1800 : STU ? 900 : 1400); i++) { const d = randDir(); if (road(d) > .35 && !inBox(d) && obs.every(o => reachOf(o, d) > o.r + .2)) props.push({ kind: APOC || rnd() < .55 ? 'tuft' : 'flower', d, r: 0, size: .7 + rnd() * .6, spin: rnd() * 6.28 }); }
       const forks = i => nodes[i].next.length > 2;
       for (const e of segs) {
         const A = nodes[e.a].d, B = nodes[e.b].d, mid = along(A, B, .5), dir = flat0(mid, [0, 1, 2].map(k => B[k] - A[k])), side = cross(mid, dir), off = (k, l) => { const c = along(A, B, k); return unit([0, 1, 2].map(i => c[i] + side[i] * l / R)); }, z = rnd(), s = rnd() < .5 ? 1 : -1, sunk = p => { const o = props[props.length - 1]; if (o && o.d === p) o.face = dir.map(v => v * s); };
-        if (e.kind === 'lane') { if (z < .14) add(MED ? 'barrel' : AIR ? 'trolley' : 'cart', off(.5, s * .75), .4, .9, .2); else if (z < .34) add(LAMP, off(.5, s * 1.1), .12, .85, .2); continue; }
+        if (e.kind === 'lane') { if (z < .14) add(CART, off(.5, s * .75), .4, .9, .2); else if (z < .34) add(LAMP, off(.5, s * 1.1), .12, .85, .2); continue; }
         if (TP) { for (let x = 1.2; x < e.g - 1.2; x += 1.7) if (rnd() < .55) { const q = rnd(), sg = rnd() < .5 ? 1 : -1, kind = q < .4 ? 'planter' : q < .75 ? 'bench' : 'bin'; const d = off(x / e.g, sg * (e.hw - (kind === 'planter' ? .42 : .3))), o = { kind, d, r: 0, size: 1, spin: rnd() * 6.28 }; if (kind === 'bench') o.face = side.map(v => -v * sg); props.push(o); } const k = .2 + rnd() * .6; if (z < .3) props.push({ kind: 'balloons', d: off(k, s * (e.hw - .4)), r: 0, size: 1, spin: rnd() * 6.28 }); else if (z < .55) props.push({ kind: 'cart', d: off(k, s * (e.hw - .55)), r: 0, size: .9, spin: rnd() * 6.28 }); if (rnd() < .6) add('lamp', off(.25 + rnd() * .5, -s * (e.hw + .02)), .12, 1, .3); continue; }
-        if (!MED && e.kind === 'main' && z < (SUB ? .12 : .3) && e.g > 4.5) { const c = off(.5, s * 1.55), ends = [-1, 1].map(q => unit([0, 1, 2].map(k => c[k] + dir[k] * q * 1.15 / R))); if (clear(c, .6, .3)) { const o = { kind: 'bus', d: c, r: .56, len: 1.15, ends, size: 1, spin: 0, face: dir.map(v => v * s) }; obs.push(o); props.push(o); } }
-        else if (z < .62) { const p = off(.3 + rnd() * .4, s * (e.hw - .78)); if (add(MED ? 'wagon' : 'car', p, .62, .82, .3, 0)) sunk(p); }
-        else if (z < .72) add(MED ? 'barrel' : AIR ? 'cone' : 'hydrant', off(.4, s * (e.hw + .66)), .16, .95, .1);
+        if (!MED && e.kind === 'main' && z < (SUB ? .12 : .3) && e.g > 4.5) { const c = off(.5, s * 1.55), ends = [-1, 1].map(q => unit([0, 1, 2].map(k => c[k] + dir[k] * q * 1.15 / R))); if (clear(c, .6, .3)) { const o = { kind: BUS, d: c, r: .56, len: 1.15, ends, size: 1, spin: 0, face: dir.map(v => v * s) }; obs.push(o); props.push(o); } }
+        else if (z < .62) { const p = off(.3 + rnd() * .4, s * (e.hw - .78)); if (add(CAR, p, .62, .82, .3, 0)) sunk(p); }
+        else if (z < .72) add(HYD, off(.4, s * (e.hw + .66)), .16, .95, .1);
         if (rnd() < .5) add(LAMP, off(.25 + rnd() * .5, -s * (e.hw + .68)), .1, 1, .1);
         for (const sg of [1, -1]) {                                   // tidy pavement: continuous runs, cut cleanly where another road crosses
           const runs = []; let st = -1; for (let x = 0; x <= e.g + .001; x += .25) { const ok = x < e.g && road(off(x / e.g, sg * (e.hw + .38))) > .1 && road(off(x / e.g, sg * (e.hw + .05))) > -.3; if (ok && st < 0) st = x; if (!ok && st >= 0) { runs.push([st, x]); st = -1; } }
-          for (const [x0, x1] of runs) { const L = x1 - x0; if (L < .9) continue; const n = Math.ceil(L / 1.6), pl = L / n; for (let k = 0; k < n; k++) props.push({ kind: 'pave', d: off((x0 + pl * (k + .5)) / e.g, sg * (e.hw + .38)), r: 0, size: 1, spin: 0, face: sg > 0 ? dir : dir.map(v => -v), sx0: .4, sy0: 1, sz0: pl / 2, lift: -.03 }); }
+          for (const [x0, x1] of runs) { const L = x1 - x0; if (L < .9) continue; const n = Math.ceil(L / 1.6), pl = L / n; for (let k = 0; k < n; k++) props.push({ kind: APOC ? 'cpave' : 'pave', d: off((x0 + pl * (k + .5)) / e.g, sg * (e.hw + .38)), r: 0, size: 1, spin: 0, face: sg > 0 ? dir : dir.map(v => -v), sx0: .4, sy0: 1, sz0: pl / 2, lift: -.03 }); }
         }
-        const a0 = forks(e.a) ? e.hw + 1.6 : .4, b0 = forks(e.b) ? e.hw + 1.6 : .4; if (!MED) for (let x = a0 + .5; x < e.g - b0; x += 1.5) props.push({ kind: 'dash', d: along(A, B, x / e.g), r: 0, size: 1, spin: 0, face: dir });
-        for (const [f, x] of [[e.a, (e.hw + .75) / e.g], [e.b, 1 - (e.hw + .75) / e.g]]) if (forks(f) && !round.includes(f) && e.g > 4.6) { if (!MED && !AIR) props.push({ kind: 'zebra', d: along(A, B, x), r: 0, size: e.hw / 1.75, spin: 0, face: dir }); (e.zebra ||= {})[f] = 1; }
+        if (STU && e.kind === 'main') for (const sg of [1, -1]) for (let x = 1.4; x < e.g - 1.4; x += 2.2) props.push({ kind: 'star', d: off(x / e.g, sg * (e.hw + .38)), r: 0, size: 1, spin: 0, face: dir, lift: -.02 });
+        if (STU && e.kind !== 'lane') for (const sg of [1, -1]) for (let x = 2.2; x < e.g - 2.2; x += e.kind === 'main' ? 4.4 : 6.6) { const d = off(x / e.g, sg * (e.hw + .62)); if (road(d) > .2) add('palm', d, .22, .62 + rnd() * .12, .05); }
+        const a0 = forks(e.a) ? e.hw + 1.6 : .4, b0 = forks(e.b) ? e.hw + 1.6 : .4; if (!MED) for (let x = a0 + .5; x < e.g - b0; x += APOC ? 2.4 : 1.5) props.push({ kind: APOC ? 'fdash' : 'dash', d: along(A, B, x / e.g), r: 0, size: 1, spin: 0, face: dir });
+        for (const [f, x] of [[e.a, (e.hw + .75) / e.g], [e.b, 1 - (e.hw + .75) / e.g]]) if (forks(f) && !round.includes(f) && e.g > 4.6) { if (!MED && !AIR && !APOC) props.push({ kind: 'zebra', d: along(A, B, x), r: 0, size: e.hw / 1.75, spin: 0, face: dir }); (e.zebra ||= {})[f] = 1; }
       }
-      for (const c of open) for (let i = 0; i < 5; i++) add(rnd() < .5 ? (MED ? 'barrel' : AIR ? 'trolley' : 'cart') : LAMP, near(c.d, 3.6), .4, 1, .8);
+      for (const c of open) for (let i = 0; i < 5; i++) add(rnd() < .5 ? (CART) : LAMP, near(c.d, 3.6), .4, 1, .8);
+      if (APOC) {
+        for (const e of segs) { if (e.kind === 'lane' || e.g < 5 || rnd() > .34) continue; const A = nodes[e.a].d, B = nodes[e.b].d, c = along(A, B, .35 + rnd() * .3), sd = cross(c, unit([0, 1, 2].map(k => B[k] - A[k]))), sg = rnd() < .5 ? 1 : -1; add('rubble', unit([0, 1, 2].map(k => c[k] + sd[k] * sg * (e.hw - .7) / R)), .82, .9 + rnd() * .25, .05); }
+        for (const o of props.slice()) if (o.box && (o.kind === 'ruinA' || o.kind === 'ruinB') && rnd() < .2) { o.signs = o.signs || []; for (const q of [{ kind: 'flames', d: o.d, r: 0, size: Math.min(1.3, .7 + Math.min(o.box.g, o.box.h) * .35), spin: rnd() * 6.28, lift: o.tall - .27, host: o }, { kind: 'smoke', d: o.d, r: 0, size: 1 + rnd() * .5, spin: rnd() * 6.28, lift: o.tall + .45, host: o }]) { props.push(q); o.signs.push(q); } }
+        for (let i = 0, n = 0; i < 4000 && n < 70; i++) { const d = randDir(), q = road(d); if (q > .3 && q < 1.1 && !inBox(d) && add('firebarrel', d, .22, 1, .3)) n++; }
+      }
       if (AIR) { for (let i = props.length - 1; i >= 0; i--) { const o = props[i]; if (!o.box && S.runways.some(w => rwGap(w, o.d) < 4.6)) { props.splice(i, 1); const j = obs.indexOf(o); if (j >= 0) obs.splice(j, 1); } }
         const off = (w, q, l) => { const c = rwPt(w, q); return unit([0, 1, 2].map(k => c[k] + w.n[k] * l / R)); }, flat = (kind, d, face, sx0, sz0, lift, extra = {}) => props.push({ kind, d, r: 0, size: 1, spin: 0, face, sx0, sy0: 1, sz0, lift, ...extra });
         for (const w of S.runways) {
@@ -335,7 +365,7 @@
     const runFrom = (i, t, h) => { const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], a = toward(i, ...t); if (CITY) { let best = null, bd = -1e9; for (const i of net.live) { const n = net.nodes[i]; const g = far(n.p, p); if (g > 18 || g < 2.2 || !sees(p, n.p)) continue; const d = toward(i, ...n.p), c = far(n.p, t) - (d[0] * a[0] + d[1] * a[1] + d[2] * a[2]) * 7 + (d[0] * h[0] + d[1] * h[1] + d[2] * h[2]) * 2 + Math.min(3, n.next.length) * 1.6 - (n.next.length < 2 ? 6 : 0); if (c > bd) { bd = c; best = d; } } if (best) return best; } return flat([-a[0] + h[0] * .5, -a[1] + h[1] * .5, -a[2] + h[2] * .5], p[0], p[1], p[2]); };
     let clumpD = null, clumpN = 0; const crowdSpot = () => { if (clumpN-- > 0) return near(clumpD, 2.2); clumpD = humanSpot(); clumpN = qPick ? 0 : rnd() < (CITY ? .04 : .4) ? 5 + ((rnd() * 9) | 0) : 0; return clumpD; };
     const greens = CITY ? net.cells.filter(c => c.use === 'park' || c.use === 'square') : [], greenSpot = () => { for (let k = 0; k < 6; k++) { const d = near(greens[(rnd() * greens.length) | 0].d, 4.2); if (clear(d, .5, .3)) return d; } return net.spot(); };
-    if (CITY) for (const o of props) if (o.box && !['wheel', 'teacups', 'carousel', 'drop', 'helter', 'towerA', 'towerB', 'towerC'].includes(o.kind)) { const b = o.box, k = (b.h + .3) / R; S.doors.push({ o, d: unit([0, 1, 2].map(m => o.d[m] + b.u[m] * k)), u: b.u }); }
+    if (CITY) for (const o of props) if (o.box && !['wheel', 'teacups', 'carousel', 'drop', 'helter', 'towerA', 'towerB', 'towerC', 'hill', 'mast', 'rocket', 'galleon', 'arena', 'ruinB'].includes(o.kind)) { const b = o.box, k = (b.h + .3) / R; S.doors.push({ o, d: unit([0, 1, 2].map(m => o.d[m] + b.u[m] * k)), u: b.u }); }
     let qPick = null; const queueSpot = () => { for (let k = 0; k < 6; k++) { const line = S.queues[(rnd() * S.queues.length) | 0], q = line.find(q => q.who < 0 || owner[q.who] !== 0 || !stay[q.who]); if (q) { qPick = q; return q.d; } } return net.spot(); };
     const HW = new Map(), SEG = new Map(); if (CITY) for (const e of net.segs) { HW.set(e.a * 4096 + e.b, e.hw); HW.set(e.b * 4096 + e.a, e.hw); SEG.set(e.a * 4096 + e.b, e); SEG.set(e.b * 4096 + e.a, e); }
     const sideOf = hw => TP ? (rnd() * 2 - 1) * Math.max(.2, hw - .55) : (rnd() < .5 ? 1 : -1) * (hw + .38);      // pavements; the park paths are all pavement
@@ -470,12 +500,15 @@
       }
       w.mood = 'patrol';
       if (w.visit > 0) { const e = far(at, you); if (e > 9) { const n = Math.min(7, e * .3); w.food = -1; w.want = go(w.lead, you[0] + me.h[0] * n, you[1] + me.h[1] * n, you[2] + me.h[2] * n); return; } w.visit = 0; }
+      if (APOC && w.id !== CHIEF) for (const q of S.drops) if (q.landed && far(q.p, at) < 20) { w.food = -1; w.want = go(w.lead, ...q.p); return; }
+      if (STU && w.id !== CHIEF && S.spots.length && room(w) && (w.id & 1 || S.t > 60)) { let sp = null, bd = 15; for (const q of S.spots) { const g = far(q.p, at); if (g < bd && (!q.who || q.who === w.id)) { bd = g; sp = q; } } if (sp && bd > TUNE.spot.r * .45) { w.food = -1; w.want = go(w.lead, ...sp.p); return; } }
       if (w.food < 0 || owner[w.food] !== 0 || w.foodT < 0) {
         let best = 1e9; w.food = -1;
         for (let k = 0; k < 34; k++) { const i = (rnd() * MAX) | 0; if (owner[i] !== 0) continue; const a = i * 3, q = far([P[a], P[a + 1], P[a + 2]], at) - ((P[a] - x) * w.h[0] + (P[a + 1] - y) * w.h[1] + (P[a + 2] - z) * w.h[2]) * .25 + (post ? far([P[a], P[a + 1], P[a + 2]], post.p) * (.08 + w.carry / w.limit * .3) : 0); if (q < best) { best = q; w.food = i; } }
         w.foodT = 3.5;
       }
       if (w.food >= 0) w.want = go(w.lead, P[w.food * 3], P[w.food * 3 + 1], P[w.food * 3 + 2]);
+      if (APOC && w.count < TUNE.zed.tough) { let H = null, bd = 7 + w.rad; for (const q of S.hordes) { const g = far(q.p, at); if (g < bd) { bd = g; H = q; } } if (H) { const away = flat([x - H.p[0], y - H.p[1], z - H.p[2]], x, y, z), k = 1.6 * (1 - bd / (7 + w.rad)) + .4; w.want = flat([0, 1, 2].map(j => w.want[j] + away[j] * k), x, y, z); w.food = -1; } }
     }
 
     function dodge(i, body, hungry, follow) {
@@ -508,7 +541,7 @@
         }
       }
     }
-    const BUILT = { terminal: 1, hangar: 1, carpark: 1, ctower: 1, tudor: 1, keep: 1, fort: 1, stall: 1, teacups: 1, carousel: 1, hall: 1, helter: 1, drop: 1, wheel: 1, castle: 1, house: 1, hut: 1, flat: 1, towerA: 1, towerB: 1, towerC: 1 }, canEat = (o, e) => e && (me.mega > 0 || (!BUILT[o.kind] && me.count >= e[0]));
+    const BUILT = { ruinA: 1, ruinB: 1, ruinC: 1, mast: 1, stage: 1, office: 1, trailer: 1, saloon: 1, arena: 1, galleon: 1, rocket: 1, hill: 1, terminal: 1, hangar: 1, carpark: 1, ctower: 1, tudor: 1, keep: 1, fort: 1, stall: 1, teacups: 1, carousel: 1, hall: 1, helter: 1, drop: 1, wheel: 1, castle: 1, house: 1, hut: 1, flat: 1, towerA: 1, towerB: 1, towerC: 1 }, canEat = (o, e) => e && (me.mega > 0 || (!BUILT[o.kind] && me.count >= e[0]));
     function eat(o, worth, me = swarms[1]) {
       const left = me.limit - (me.drawn - 1 + me.belly); if (left < 1 && worth > 1) { S.events.push({ type: 'stuffed' }); return false; }      // no room: buildings and cars stay put, small street stuff just gets flattened
       worth = Math.max(0, Math.min(worth, Math.max(0, left))); o.gone = true; me.belly += worth; me.count += worth; S.events.push({ type: 'eat', prop: o, worth, who: me.id });
@@ -519,6 +552,87 @@
     let spawnAcc = 0, turn = 0, odd = 0; const huts = props.filter(p => p.kind === 'hut'); let reached = 0; const menu = [...new Set(Object.entries(TUNE.eat).filter(([k]) => !BUILT[k]).map(([, e]) => e[0]))].sort((a, b) => a - b);
     S.hold = 1; S.steer = v => { S.hold = 0; const l = me.lead * 3; me.want = flat(v.slice(), P[l], P[l + 1], P[l + 2]); };
     S.auto = null;
+
+    /* apocalypse: zombie hordes shamble along the streets. Small crowds get nibbled, big ones knock them flat */
+    function zedInit() {
+      const Z = TUNE.zed; for (let h = 0; h < Z.hordes; h++) { let d = null; for (let k = 0; k < 60; k++) { const q = net.spot(); if (gapTo(q, home) > 24 && bases.every(b => gapTo(q, b) > 9) && S.hordes.every(H => gapTo(H.d0, q) > 20)) { d = q; break; } } if (!d) continue;
+        const p = d.map(a => a * R), H = { d0: d, p, h: flat(randDir(), ...p), trail: [p.slice()], goal: null, goalT: 0, lookT: 0, prey: 0 }; S.hordes.push(H);
+        const n = Z.size + ((rnd() * 4) | 0); for (let m = 0; m < n; m++) { const q = near(d, 1.8).map(a => a * R); S.zombies.push({ H, k: m, p: q, h: H.h.slice(), ph: rnd() * 6.28, down: 0, bite: 0, side: (rnd() * 2 - 1) * .75, go: 0 }); } }
+    }
+    const NODES = CITY ? net.live.map(i => net.nodes[i]) : [];
+    function zedStep(dt) {
+      const Z = TUNE.zed, live = !S.over && !S.chase;
+      for (const H of S.hordes) {
+        if ((H.lookT -= dt) <= 0) { H.lookT = .6; H.prey = 0; let bd = Z.smell; for (let s = 1; s < CHIEF; s++) { const w = swarms[s]; if (!w.alive || w.count >= Z.tough || (s === 1 && S.fly)) continue; const g = far(w.c, H.p); if (g < bd) { bd = g; H.prey = s; } } }
+        let tgt; if (H.prey && live) tgt = swarms[H.prey].c; else { H.goalT -= dt; if (!H.goal || far(H.p, H.goal) < 2.5 || H.goalT <= 0) { const near0 = NODES.filter(n => { const g = far(n.p, H.p); return g > 8 && g < 34; }); H.goal = (near0.length ? near0[(rnd() * near0.length) | 0] : NODES[(rnd() * NODES.length) | 0]).p; H.goalT = 16; } tgt = H.goal; }
+        if ((H.wpT = (H.wpT || 0) - dt) <= 0 || !H.wp) { H.wpT = .35; H.wp = nav(H.p, tgt); } const q = H.wp, want = flat([q[0] - H.p[0], q[1] - H.p[1], q[2] - H.p[2]], ...H.p), k = 1 - Math.exp(-dt * 3); for (let a = 0; a < 3; a++) H.h[a] += (want[a] - H.h[a]) * k; flat(H.h, ...H.p);
+        const sp = Z.speed * (H.prey ? 1.12 : .8), nx = H.p.map((v, a) => v + H.h[a] * sp * dt), l = R / Math.hypot(...nx); for (let a = 0; a < 3; a++) nx[a] *= l;
+        if (!blocked(...nx, .25)) H.p = nx; else { H.goal = null; H.h = flat(randDir(), ...H.p); }
+        const t = H.trail, z = t[t.length - 1]; if (far(z, H.p) > .4) { t.push(H.p.slice()); if (t.length > 40) t.shift(); }
+      }
+      for (const z of S.zombies) {
+        if (z.down > 0) { z.down -= dt; z.go = 0; continue; }
+        const t = z.H.trail, j = Math.max(0, t.length - 1 - Math.round(1 + z.k * 1.15)), base = t[j], side = flat([...z.H.h], ...base), n = [base[1] * side[2] - base[2] * side[1], base[2] * side[0] - base[0] * side[2], base[0] * side[1] - base[1] * side[0]].map(v => v / R), tg = base.map((v, a) => v + n[a] * z.side);
+        const dx = tg[0] - z.p[0], dy = tg[1] - z.p[1], dz = tg[2] - z.p[2], g = Math.hypot(dx, dy, dz); z.ph += dt * 5.2;
+        if (g > .15) { const sp = Math.min(g * 2.2, Z.speed * 1.5), m = sp * dt / g; z.p[0] += dx * m; z.p[1] += dy * m; z.p[2] += dz * m; const l = R / Math.hypot(...z.p); for (let a = 0; a < 3; a++) z.p[a] *= l; const hh = flat([dx, dy, dz], ...z.p), e = 1 - Math.exp(-dt * 6); for (let a = 0; a < 3; a++) z.h[a] += (hh[a] - z.h[a]) * e; flat(z.h, ...z.p); z.go = sp; } else z.go = 0;
+        z.bite -= dt;
+      }
+      if (!live || (S.zedT = (S.zedT || 0) - dt) > 0) return; S.zedT = .2;
+      const near1 = []; for (let s = 1; s < CHIEF; s++) { const w = swarms[s]; near1[s] = null; if (!w.alive || (s === 1 && S.fly)) continue; const L = S.zombies.filter(z => z.down <= 0 && far(z.p, w.c) < w.rad + 2.2); if (L.length) near1[s] = L; }
+      const scary = S.zombies.filter(z => z.down <= 0);
+      for (let i = 0; i < MAX; i++) {
+        const o = owner[i]; if (o < 0 || o === CHIEF) continue; const a = i * 3, x = P[a], y = P[a + 1], zz = P[a + 2];
+        if (o === 0) { if (stay[i] && !(panic[i] > 0)) continue; for (const z of scary) { const dx = x - z.p[0], dy = y - z.p[1], dz = zz - z.p[2], g = dx * dx + dy * dy + dz * dz; if (g < 6.25) { panic[i] = 1; stay[i] = 0; timer[i] = .3; pace[i] = 3.4; const f = flat([dx, dy, dz], x, y, zz); D[a] = f[0]; D[a + 1] = f[1]; D[a + 2] = f[2]; break; } } continue; }
+        const L = near1[o]; if (!L) continue; const w = swarms[o];
+        for (const z of L) { const dx = x - z.p[0], dy = y - z.p[1], dz = zz - z.p[2]; if (dx * dx + dy * dy + dz * dz > .72) continue;
+          if (w.count >= Z.tough || w.mega > 0) { z.down = Z.down; S.events.push({ type: 'zedDown', x: z.p[0], y: z.p[1], z: z.p[2], who: o }); continue; }
+          w.zedT = .8; if (i === w.lead || z.bite > 0) continue; z.bite = Z.bite; loose(i); S.events.push({ type: 'zedBite', who: o, x, y, z: zz }); break; }
+      }
+    }
+    /* apocalypse: supply crates parachute in. Grab one for a gang of survivors or a burst of speed */
+    function dropStep(dt) {
+      const Q = TUNE.drop;
+      if ((S.dropT -= dt) <= 0 && S.drops.length < 2) { S.dropT = Q.gap * (.8 + rnd() * .45); const you = unit([P[me.lead * 3], P[me.lead * 3 + 1], P[me.lead * 3 + 2]]); for (let k = 0; k < 40; k++) { const d = net.spot(); if (gapTo(d, home) < 10 || gapTo(d, you) < 12 || gapTo(d, you) > 60 || S.drops.some(q => gapTo(q.d, d) < 18)) continue; const q = { d, p: d.map(a => a * R), h: 18, life: Q.life, kind: rnd() < .58 ? 'crowd' : 'rush', landed: 0, gone: 0 }; S.drops.push(q); S.events.push({ type: 'dropIn', x: q.p[0], y: q.p[1], z: q.p[2], kind: q.kind }); break; } }
+      for (const q of S.drops) {
+        if (!q.landed) { q.h = Math.max(0, q.h - dt * 18 / Q.fall); if (q.h <= 0) { q.landed = 1; S.events.push({ type: 'dropLand', x: q.p[0], y: q.p[1], z: q.p[2] }); } continue; }
+        if ((q.life -= dt) <= 0) { q.gone = 1; continue; }
+        for (let s = 1; s < CHIEF && !q.gone; s++) { const w = swarms[s]; if (!w.alive || (s === 1 && S.fly)) continue; const l = w.lead * 3; if (far([P[l], P[l + 1], P[l + 2]], q.p) > 1.35 + w.reach) continue; q.gone = 1;
+          if (q.kind === 'rush') w.rush = Q.rushT; else for (let k = 0; k < Q.crowd; k++) { const u = S.total < MAX - 40 ? free() : -1; if (u < 0) break; S.total++; place(u, near(q.d, 1.8), 0); fix(u); if (room(w)) convert(u, s); else { cool[u] = .6; timer[u] = 1; pace[u] = 2.5; } }
+          S.events.push({ type: 'dropGot', who: s, kind: q.kind, x: q.p[0], y: q.p[1], z: q.p[2] }); }
+      }
+      S.drops = S.drops.filter(q => !q.gone);
+    }
+    /* studio: spotlights sweep the lot. Stand in one and the fans come running */
+    function spotInit() { for (let k = 0; k < TUNE.spot.n; k++) { let d = randDir(); for (let j = 0; j < 30 && (gapTo(d, home) < 20 || S.spots.some(q => gapTo(q.d, d) < 30)); j++) d = randDir(); const p = d.map(a => a * R); S.spots.push({ d, p, v: flat(randDir(), ...p), turn: 0, turnT: 0, tick: 0, who: 0, was: 0 }); } }
+    function spotStep(dt) {
+      const Z = TUNE.spot, live = !S.over && !S.chase;
+      for (const sp of S.spots) {
+        if ((sp.turnT -= dt) <= 0) { sp.turnT = 2.5 + rnd() * 3; sp.turn = (rnd() * 2 - 1) * .45; }
+        const n = sp.p.map(v => v / R), c = Math.cos(sp.turn * dt), q = Math.sin(sp.turn * dt), v = sp.v, nv = [v[0] * c + (n[1] * v[2] - n[2] * v[1]) * q, v[1] * c + (n[2] * v[0] - n[0] * v[2]) * q, v[2] * c + (n[0] * v[1] - n[1] * v[0]) * q];
+        const slow = sp.who ? .55 : 1; for (let a = 0; a < 3; a++) sp.p[a] += nv[a] * Z.speed * slow * dt; const l = R / Math.hypot(...sp.p); for (let a = 0; a < 3; a++) sp.p[a] *= l; sp.v = flat(nv, ...sp.p); sp.d = sp.p.map(a => a / R);
+        if ((sp.tick -= dt) > 0) continue; sp.tick = .2; sp.was = sp.who; sp.who = 0; if (!live) continue;
+        let bd = Z.r; for (let s = 1; s < CHIEF; s++) { const w = swarms[s]; if (!w.alive || (s === 1 && S.fly)) continue; const L = w.lead * 3, g = far([P[L], P[L + 1], P[L + 2]], sp.p); if (g < bd) { bd = g; sp.who = s; } }
+        if (sp.who !== sp.was && sp.who) S.events.push({ type: 'spotOn', who: sp.who, x: sp.p[0], y: sp.p[1], z: sp.p[2] });
+        if (!sp.who) continue; const w = swarms[sp.who], L = w.lead * 3, lx = P[L], ly = P[L + 1], lz = P[L + 2], r2 = Z.pull * Z.pull; w.star = .45;
+        if (!room(w)) continue;
+        for (let i = 0; i < MAX; i++) { if (owner[i] !== 0) continue; const a = i * 3, dx = lx - P[a], dy = ly - P[a + 1], dz = lz - P[a + 2], g = dx * dx + dy * dy + dz * dz; if (g > r2 || g < .5) continue; const f = flat([dx, dy, dz], P[a], P[a + 1], P[a + 2]); D[a] = f[0]; D[a + 1] = f[1]; D[a + 2] = f[2]; stay[i] = 0; panic[i] = .4; timer[i] = .45; pace[i] = 3.1; }
+      }
+    }
+    /* studio: golf buggies and tour trams potter round the lot. Trams drop off fresh visitors */
+    function cartInit() { const C = TUNE.cart; for (let k = 0; k < C.buggies + C.trams; k++) { let at = 0; for (let j = 0; j < 40; j++) { at = net.live[(rnd() * net.live.length) | 0]; if (gapTo(net.nodes[at].d, home) > 12) break; } const nx = net.nodes[at].next; if (!nx.length) continue; const to = nx[(rnd() * nx.length) | 0][0]; S.carts.push({ tram: k >= C.buggies, at, to, f: 0, pos: net.nodes[at].p.slice(), tg: [1, 0, 0], trail: [], hops: 0, stop: 0, hue: k }); } }
+    function cartStep(dt) {
+      const C = TUNE.cart;
+      for (const c of S.carts) {
+        if (c.stop > 0) { c.stop -= dt; if (c.unload > 0 && (c.uT = (c.uT || 0) - dt) <= 0) { c.uT = .12; c.unload--; const u = S.total < MAX - 40 ? free() : -1; if (u >= 0) { S.total++; const side = cross0(c.tg, c.pos.map(v => v / R)); place(u, unit([0, 1, 2].map(j => c.pos[j] / R + (side[j] * (1 + rnd() * 1.2) + c.tg[j] * (rnd() * 3 - 2.5)) / R)), 0); cool[u] = .4; timer[u] = 1.2; pace[u] = 2.2; } } continue; }
+        const A = net.nodes[c.at], B = net.nodes[c.to], g = gapTo(A.d, B.d) || .01; c.f += (c.tram ? C.speed * .75 : C.speed) * dt / g;
+        if (c.f >= 1) { c.f = 0; c.hops++; const nx = B.next.map(q => q[0]).filter(q => q !== c.at); c.at = c.to; c.to = nx.length ? nx[(rnd() * nx.length) | 0] : B.next[0][0]; if (c.tram && c.hops % 5 === 0 && !S.chase) { c.stop = 3.2; c.unload = C.load; S.events.push({ type: 'tramStop', x: c.pos[0], y: c.pos[1], z: c.pos[2] }); } continue; }
+        const d = along(A.d, B.d, c.f); c.tg = flat([B.p[0] - A.p[0], B.p[1] - A.p[1], B.p[2] - A.p[2]], d[0] * R, d[1] * R, d[2] * R); c.pos = d.map(a => a * R);
+        const t = c.trail, z = t[t.length - 1]; if (!z || far(z, c.pos) > .3) { t.push([...c.pos, ...c.tg]); if (t.length > 40) t.shift(); }
+        const half = c.tram ? 3.6 : .75, wide = .62, side = cross0(c.tg, d), ox = c.pos[0] - c.tg[0] * (c.tram ? 2.6 : 0), oy = c.pos[1] - c.tg[1] * (c.tram ? 2.6 : 0), oz = c.pos[2] - c.tg[2] * (c.tram ? 2.6 : 0);
+        for (let i = 0; i < MAX; i++) { if (owner[i] < 0) continue; const a = i * 3, dx = P[a] - ox, dy = P[a + 1] - oy, dz = P[a + 2] - oz; if (dx * dx + dy * dy + dz * dz > (half + 1) ** 2) continue; const al = dx * c.tg[0] + dy * c.tg[1] + dz * c.tg[2], la = dx * side[0] + dy * side[1] + dz * side[2]; if (Math.abs(al) > half || Math.abs(la) > wide + .25) continue; const push = (wide + .26 - Math.abs(la)) * Math.sign(la || 1) * Math.min(1, dt * 14); for (let k = 0; k < 3; k++) P[a + k] += side[k] * push; fix(i); if (owner[i] === 0 && !(panic[i] > 0)) { panic[i] = .6; stay[i] = 0; } }
+      }
+    }
+    if (APOC && CITY) zedInit(); if (STU && CITY) { spotInit(); cartInit(); } S.dropT = TUNE.drop ? TUNE.drop.first : 0;
 
     /* the round is won: the boss makes a run for his hideout with his crew, and you get a short chase */
     /* planes: glide in, roll to a stop, let the passengers off, then roar away down the runway */
@@ -656,6 +770,7 @@
         } else w.sip = 0;
         if (!live) w.speed *= S.over > 0 || s !== S.winner ? .25 : .6;
         if (AIR && S.belts.length) { const l = w.lead * 3, d = [P[l] / R, P[l + 1] / R, P[l + 2] / R]; for (const b of S.belts) { const sn = d[0] * b.n[0] + d[1] * b.n[1] + d[2] * b.n[2]; if (Math.abs(sn) * R > b.hw + .2) continue; if (gapTo(d, b.a) + gapTo(d, b.b) > b.g + .6) continue; w.speed *= TUNE.plane.belt; w.onBelt = 1; break; } }
+        if (w.rush > 0) { w.rush -= dt; w.speed *= TUNE.drop ? TUNE.drop.rush : 1; } if (w.zedT > 0) { w.zedT -= dt; w.speed *= .74; } if (w.star > 0) w.star -= dt;
         if (S.chase && s === 1 && S.chase.wait <= 0 && me.speed > 0) S.chase.v = me.speed;
         if (S.chase && s === CHIEF) w.speed = S.chase.v * TUNE.chase.pace;
         if (S.chase && s > 1 && s < CHIEF) w.speed = S.chase.v * 1.3 + 1;
@@ -702,12 +817,14 @@
           if (!S.chaser && top && gap > TUNE.catchup) S.chaser = top.id; if (S.chaser !== was) S.events.push({ type: 'chaser', who: S.chaser, was }); }
         if (S.t >= TUNE.time && !S.chase) { let b = 1, n = me.count; for (let s = 2; s < CHIEF; s++) if (swarms[s].alive && swarms[s].count > n) { n = swarms[s].count; b = s; } if (b === 1 && me.alive) startChase(); else end(-1, b, 'time'); }
         if (AIR && S.runways.length && !S.chase) planes(dt);
+        if (APOC && S.drops && !S.chase) dropStep(dt);
         if (S.chase && !S.chase.done) { const c = S.chase, b = swarms[CHIEF]; if (c.wait <= 0) c.t -= dt; if (b.alive && far(b.c, c.hp) < 3) finishChase('escaped'); else if (c.t <= 0) finishChase('time'); else if (!b.alive) finishChase('caught'); }
         if ((boostT -= dt) <= 0 && S.boosts.filter(b => b.alive).length < TUNE.mega.n && (me.count >= TUNE.mega.from || S.boostOn)) { if (!S.boostOn) { S.boostOn = 1; S.events.push({ type: 'orbs' }); } boostT = TUNE.mega.every * (.7 + rnd() * .6);
           for (let k = 0; k < 30; k++) { const d = CITY ? net.spot() : randDir(); if (gapTo(d, home) < 14 || gapTo(d, unit(you.slice())) < 12 || (!CITY && !clear(d, 1.2, 1)) || S.boosts.some(b => b.alive && gapTo(b.d, d) < 25)) continue; S.boosts.push({ d, p: d.map(a => a * R), alive: true, t: 0 }); break; } }
         for (const b of S.boosts) if (b.alive) { b.t += dt; for (let s = 1; s < CHIEF && b.alive; s++) { const w = swarms[s], q = w.lead * 3; if (!w.alive || w.coat || w.mega > 0 || (s === 1 && S.fly)) continue; if (far([P[q], P[q + 1], P[q + 2]], b.p) < 1.5 + w.reach) { b.alive = false; w.mega = TUNE.mega.time; S.events.push({ type: 'mega', who: s, x: b.p[0], y: b.p[1], z: b.p[2] }); } } }
         S.boosts = S.boosts.filter(b => b.alive || b.t < 0);
       }
+      if (S.hordes.length) zedStep(dt); if (S.spots.length) spotStep(dt); if (S.carts.length) cartStep(dt);
       if (live && S.chiefIn > 0 && (S.chiefIn -= dt) <= 0) sendChief();
       if (live && reached < menu.length && me.count >= menu[reached]) { S.events.push({ type: 'menu', at: menu[reached], kinds: Object.keys(TUNE.eat).filter(k => !BUILT[k] && TUNE.eat[k][0] === menu[reached]) }); reached++; }
 
