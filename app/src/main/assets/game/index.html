@@ -357,7 +357,7 @@ function size() {
   W = innerWidth || 1; H = innerHeight || 1; gl.setPixelRatio(ratio); gl.setSize(W, H, false); cam.aspect = W / H;
   cam.fov = W < H ? Math.min(72, 2 * Math.atan(.36 * H / W) * 57.3) : 46; cam.updateProjectionMatrix(); hfov = Math.atan(Math.tan(cam.fov / 114.6) * Math.min(1, cam.aspect));
 }
-const BUILD = 'v48', errLog = [], fps = [];
+const BUILD = 'v49', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 addEventListener('error', e => logErr('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => logErr('promise', e.reason && e.reason.message || e.reason, e.reason && e.reason.stack));
 function report() {
@@ -952,7 +952,7 @@ function finish(win, by, why = '') {
 /* ---------- camera ---------- */
 const v = (a, b, c) => new T.Vector3(a, b, c), C = v(0, 1, 0), F = v(0, 0, 1), Rt = v(1, 0, 0), pos = v(), tgt = v(), tmp = v(); const outside = () => mode === 'menu' || mode === 'end' || mode === 'crew' || mode === 'fly'; let zoom = 15, shake = 0; const off = [0, 0];
 function frameUp(snap, dt = .016) {
-  const me = sim.swarms[1], big = me.drawn, want = (sim.fly ? (sim.fly.train ? 4 : 15) * Math.sin(Math.PI * Math.min(1, sim.fly.t / sim.fly.T)) : 0) + 13.2 + .88 * Math.sqrt(big) + (me.size - 1) * 3.3 + (W > H ? 4 : 0) + theme.back;
+  const me = sim.swarms[1], big = me.drawn, want = (sim.fly ? (sim.fly.train ? 4 : 15) * Math.sin(Math.PI * Math.min(1, sim.fly.t / sim.fly.T)) : 0) + 13.2 - 3.6 * Math.max(0, 1 - big / 60) + .88 * Math.sqrt(big) + (me.size - 1) * 3.3 + (W > H ? 4 : 0) + theme.back;
   const L = Math.max(0, me.lead) * 3; tmp.set(me.c[0] + sim.P[L] * 1.2, me.c[1] + sim.P[L + 1] * 1.2, me.c[2] + sim.P[L + 2] * 1.2).normalize(); if (intro && !intro.hop) tmp.set(...sim.pads[0].p).normalize(); const k = snap ? 1 : 1 - Math.exp(-dt * 7);
   if (outside()) tmp.copy(C).addScaledVector(Rt, dt * .16).normalize();
   C.lerp(tmp, outside() ? 1 : k).normalize();
