@@ -14,7 +14,8 @@ The game itself lives in `app/src/main/assets/game/`.
 | `js/models.js` | every person, vehicle, building and prop |
 | `js/world.js` | the planet surface and starting a round |
 | `js/audio.js` | sound, settings and steering |
-| `js/menus.js` | menus, locker, galaxy tour, tutorial and results |
+| `js/locker.js` | outfits, masks, ship skins, trails and the Locker screen |
+| `js/menus.js` | menus, galaxy tour, tutorial and results |
 | `js/play.js` | camera, drawing and the main loop |
 
 ## Tests

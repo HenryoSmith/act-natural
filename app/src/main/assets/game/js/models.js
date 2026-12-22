@@ -1,6 +1,7 @@
 // every shape in the game: people, vehicles, buildings and scenery
 const M4 = (x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0) => new T.Matrix4().makeRotationX(rx).multiply(new T.Matrix4().makeRotationZ(rz)).scale(new T.Vector3(sx, sy, sz)).setPosition(x, y, z);
-const ball = (a = 12, b = 9) => new T.SphereGeometry(1, a, b);
+let lowPoly = false;
+const ball = (a = 12, b = 9) => new T.SphereGeometry(1, lowPoly ? Math.ceil(a * .6) : a, lowPoly ? Math.ceil(b * .6) : b);
 const lathe = (pts, n) => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), n);
 
 /* y is up and +z is forward for every model */
@@ -13,17 +14,19 @@ const SKIN = '#ffc3a6', HAIR = '#5a351e', mini = (lite) => [
   ...[-1, 1].flatMap(s => [[ball(lite ? 5 : 8, lite ? 4 : 6), '#ffffff', 0, M4(s * .075 + .01, .665, .325, .05, .055, .025)], [ball(4, 3), LINE, 0, M4(s * .075 + .01, .66, .345, .022, .025, .012)], ...(lite ? [] : [[new T.BoxGeometry(.07, .016, .015), HAIR, 0, M4(s * .078 + .012, .725, .325, 1, 1, 1, 0, s * -.15)], [ball(6, 4), '#ffb399', 0, M4(s * .2, .6, .2, .035, .05, .03)]])]),
   [new T.ConeGeometry(.028, .08, 5), '#f59f85', 0, M4(.01, .6, .345)], [ball(lite ? 5 : 8, 4), '#5a1a35', 0, M4(.005, .52, .33, .07, .03, .02)], ...(lite ? [] : [[new T.BoxGeometry(.1, .02, .02), '#ffffff', 0, M4(.005, .53, .345)]])
 ];
-const alienShape = glue([
+const alienParts = [
   [lathe([[.001, .25], [.2, .26], [.29, .34], [.31, .52], [.29, .7], [.21, .85], [.1, .92], [.001, .93]], 14), '#ffffff', 1],
   ...[-1, 1].flatMap(s => [limb_(s * .13, .34, .32, .075, .065, '#f0f0f0', s, 1), foot(s * .13, .045, '#e4e4e4', s, .34, .095, 1), limb_(s * .33, .6, .34, .05, .045, '#f0f0f0', -s, 1, .02, s * .22), [ball(6, 5), '#ffffff', 1, M4(s * .375, .25, .02, .068), -s, .6]]),
   ...mini(0),
   ...[-1, 1].flatMap(s => [[new T.CylinderGeometry(.02, .028, .22, 5), '#ffffff', 1, M4(s * .12, .98, 0, 1, 1, 1, 0, s * -.35)], [ball(7, 5), '#ffffff', 1, M4(s * .165, 1.11, 0, .07)]])
-]);
-const alienLight = glue([
+];
+const alienShape = glue(alienParts);
+const alienLightParts = [
   [lathe([[.001, .25], [.22, .27], [.31, .5], [.24, .82], [.001, .93]], 9), '#ffffff', 1],
   ...[-1, 1].flatMap(s => [[new T.CylinderGeometry(.075, .09, .32, 5), '#f0f0f0', 1, M4(s * .13, .17, 0), s, .34], [new T.CylinderGeometry(.05, .06, .38, 4), '#f0f0f0', 1, M4(s * .34, .42, .02, 1, 1, 1, 0, s * .22), -s, .6], [new T.CylinderGeometry(.02, .028, .22, 3), '#ffffff', 1, M4(s * .12, .98, 0, 1, 1, 1, 0, s * -.35)], [ball(4, 3), '#ffffff', 1, M4(s * .165, 1.11, 0, .075)]]),
   ...mini(1)
-]);
+];
+const alienLight = glue(alienLightParts);
 /* people: the shirt takes a colour, everything else is fixed */
 const person = (i, shirt, legs, more = [], hair = 1, pose = '') => glue([
   [lathe([[.001, .16], [.17, .17], [.19, .3], [.15, .46], [.001, .5]], 12), shirt || '#ffffff', shirt ? 0 : 1],

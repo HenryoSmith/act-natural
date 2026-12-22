@@ -81,56 +81,6 @@ function galaxyShow() {
 }
 const LOCK_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#cfc8ff" stroke-width="2.6" stroke-linecap="round"/><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#cfc8ff"/></svg>';
 
-/* the Locker: hats and coats for your three aliens */
-const TIER = ['Default', 'Common', 'Rare', 'Legendary'], TIERC = ['#8f86c8', '#3fc8ff', '#b26bff', '#ffc81f'];
-const HATS = { none: { name: 'No hat', price: 0, tier: 0 }, party: { name: 'Party hat', price: 300, tier: 1 }, cone: { name: 'Traffic cone', price: 300, tier: 1 }, cowboy: { name: 'Cowboy hat', price: 300, tier: 1 }, chef: { name: "Chef's hat", price: 800, tier: 2 }, pilot: { name: 'Pilot cap', price: 800, tier: 2 }, tophat: { name: 'Top hat', price: 800, tier: 2 }, viking: { name: 'Viking helmet', price: 800, tier: 2 }, crown: { name: 'Crown', price: 2000, tier: 3 } };
-const COATS = { classic: { name: 'Classic', c: ['#d9b484', '#c49b68', '#a67c48'], price: 0, tier: 0 }, noir: { name: 'Noir', c: ['#45454f', '#33333d', '#22222a'], price: 300, tier: 1 }, grey: { name: 'Detective', c: ['#a3a9b1', '#878d96', '#6a6f78'], price: 300, tier: 1 }, army: { name: 'Army', c: ['#84934f', '#6c7a40', '#565f33'], price: 300, tier: 1 }, royal: { name: 'Royal', c: ['#8b4fd6', '#7239b8', '#56289a'], price: 800, tier: 2 }, bubble: { name: 'Bubblegum', c: ['#ff8fc0', '#f06aa6', '#d4508a'], price: 800, tier: 2 }, hivis: { name: 'Hi-vis', c: ['#ffd21f', '#f2b705', '#d49a00'], price: 800, tier: 2 }, gold: { name: 'Solid gold', c: ['#f6cf55', '#ddb032', '#b98d1c'], price: 2000, tier: 3 } };
-const HATPARTS = {
-  none: () => [],
-  party: () => [on(new T.ConeGeometry(.21, .58, 18), '#ff3d9a', M4(.02, .8, 0)), on(new T.TorusGeometry(.19, .035, 6, 18), '#ffd23f', M4(.02, .55, 0, 1, 1, 1, 1.5708)), on(ball(8, 6), '#ffd23f', M4(.02, 1.1, 0, .075)), ...[0, 1, 2, 3].map(k => on(ball(5, 4), ['#3fc8ff', '#ffffff', '#3ddc6a', '#ffd23f'][k], M4(.02 + Math.sin(k * 1.7) * (.15 - k * .025), .64 + k * .1, .02 + Math.cos(k * 1.7) * (.15 - k * .025), .032)))],
-  cone: () => [on(box(.5, .05, .5), '#1d1d22', M4(.02, .53, 0)), on(new T.ConeGeometry(.19, .66, 18), '#ff7a1a', M4(.02, .87, 0)), on(cyl(.125, .14, .1, 18), '#ffffff', M4(.02, .82, 0)), on(cyl(.07, .085, .07, 18), '#ffffff', M4(.02, 1.0, 0))],
-  cowboy: () => [on(cyl(.5, .5, .035, 28), '#8b5a2b', M4(.02, .56, 0, 1, 1, .92)), on(cyl(.23, .27, .28, 18), '#8b5a2b', M4(.02, .71, 0)), on(cyl(.272, .272, .055, 18), '#3a2418', M4(.02, .61, 0)), on(ball(10, 6), '#7a4a22', M4(.02, .85, 0, .22, .05, .2))],
-  chef: () => [on(cyl(.29, .28, .18, 20), '#ffffff', M4(.02, .6, 0)), on(ball(12, 8), '#ffffff', M4(.02, .8, 0, .36, .22, .36)), ...[0, 1, 2, 3].map(k => on(ball(8, 6), '#f4f6fb', M4(.02 + Math.cos(k * 1.57) * .2, .84, Math.sin(k * 1.57) * .2, .16)))],
-  pilot: () => [on(cyl(.31, .29, .17, 20), '#1d2a4a', M4(.02, .6, 0)), on(cyl(.35, .32, .06, 20), '#ffffff', M4(.02, .71, 0)), on(cyl(.295, .295, .04, 20), '#ffc81f', M4(.02, .56, 0)), on(box(.34, .03, .22), '#111318', M4(.02, .53, .27, 1, 1, 1, .3)), on(ball(8, 6), '#ffc81f', M4(.02, .64, .3, .05, .05, .02)), on(box(.16, .025, .02), '#ffc81f', M4(.02, .64, .31))],
-  tophat: () => [on(cyl(.42, .42, .035, 26), '#1a1a1e', M4(.02, .55, 0)), on(cyl(.25, .25, .58, 20), '#1a1a1e', M4(.02, .85, 0)), on(cyl(.255, .255, .09, 20), '#d62839', M4(.02, .63, 0)), on(cyl(.26, .26, .02, 20), '#2a2a30', M4(.02, 1.14, 0))],
-  viking: () => [on(new T.SphereGeometry(1, 16, 8, 0, 6.2832, 0, 1.6), '#9aa2b2', M4(.02, .48, 0, .34, .3, .32)), on(cyl(.345, .345, .07, 20), '#7a5a3a', M4(.02, .5, 0)), on(box(.06, .3, .06), '#7a5a3a', M4(.02, .64, .29, 1, 1, 1, .35)), ...[-1, 1].map(s => on(new T.ConeGeometry(.075, .36, 12), '#f1e4c4', M4(.02 + s * .38, .7, 0, 1, 1, 1, 0, -s * .75))), ...[-1, 1].map(s => on(cyl(.08, .08, .06, 12), '#c9a36a', M4(.02 + s * .3, .58, 0, 1, 1, 1, 0, -s * 1.3)))],
-  crown: () => [on(cyl(.28, .26, .16, 22), '#ffc81f', M4(.02, .6, 0)), on(ball(10, 8), '#c0182c', M4(.02, .66, 0, .25, .13, .25)), ...Array.from({ length: 6 }, (_, k) => { const a = k / 6 * 6.2832; return on(new T.ConeGeometry(.055, .16, 6), '#ffc81f', M4(.02 + Math.sin(a) * .25, .74, Math.cos(a) * .25)); }), ...Array.from({ length: 6 }, (_, k) => { const a = k / 6 * 6.2832; return on(ball(6, 5), '#ffe58a', M4(.02 + Math.sin(a) * .25, .83, Math.cos(a) * .25, .03)); }), on(ball(8, 6), '#3fc8ff', M4(.02, .6, .27, .05, .05, .02)), ...[-1, 1].map(s => on(ball(6, 5), '#e5383b', M4(.02 + s * .19, .6, .19, .035, .035, .02)))]
-};
-const own = () => jget('an-own', ['none', 'classic']), wear = () => { const w = jget('an-wear', {}); return { hat: HATS[w.hat] ? w.hat : 'none', coat: COATS[w.coat] ? w.coat : 'classic' }; };
-const makeCoat = look => glue([...coatParts(COATS[look.coat].c), ...HATPARTS[look.hat]()]);
-function applyLook() { const g = makeCoat(wear()), o = coat.geometry; for (const n of ['gait', 'smash']) if (o.attributes[n]) g.setAttribute(n, o.attributes[n]); coat.geometry = g; o.dispose(); }
-let pv = null, lkSel = null, lkTab = 'hat', thumbs = {};
-function preview() {
-  if (pv) return pv; const cv = $('lkcv'), r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setClearColor(0x000000, 0);
-  const sc = new T.Scene(), cm = new T.PerspectiveCamera(28, 1, .05, 60), mesh = new T.Mesh(makeCoat(wear()), toon(.28, { run: 1 })); sc.add(mesh); pv = { r, sc, cm, mesh, t: 0, raf: 0 }; return pv;
-}
-const aim3 = (cm, g, dist = 3.1, lift = .15) => { g.computeBoundingSphere(); const b = g.boundingSphere, c = b.center; cm.position.set(c.x + b.radius * dist * .3, c.y + b.radius * (dist * .22 + lift), c.z + b.radius * dist); cm.lookAt(c.x, c.y, c.z); };
-function pvRender() { const { r, sc, cm } = pv, e0 = eye.value.clone(), s0 = sun.value.clone(), n0 = nightU.value; eye.value.copy(cm.position); sun.value.set(.45, .8, .6).normalize(); nightU.value = 0; r.render(sc, cm); eye.value.copy(e0); sun.value.copy(s0); nightU.value = n0; }
-function makeThumbs() {
-  const p = preview(), { r, cm, mesh } = p, cv = r.domElement, keep = mesh.geometry; r.setPixelRatio(1); r.setSize(160, 160, false); cm.aspect = 1; cm.updateProjectionMatrix(); mesh.rotation.set(0, -.35, 0);
-  for (const id in HATS) { if (id === 'none') continue; const g = glue(HATPARTS[id]()); mesh.geometry = g; aim3(cm, g, 3.2); pvRender(); thumbs['hat:' + id] = cv.toDataURL(); g.dispose(); }
-  for (const id in COATS) { const g = glue(coatParts(COATS[id].c)); mesh.geometry = g; aim3(cm, g, 3.7, -.05); pvRender(); thumbs['coat:' + id] = cv.toDataURL(); g.dispose(); }
-  mesh.geometry = keep;
-}
-function lkSize() { const p = preview(), st = $('lkstage'), w = st.clientWidth, h = st.clientHeight; p.r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); p.r.setSize(w, h, false); p.cm.aspect = w / h; p.cm.updateProjectionMatrix(); }
-function lkShowLook() { const p = preview(), old = p.mesh.geometry; p.mesh.geometry = makeCoat(lkSel); old.dispose(); const g = glue(coatParts(COATS.classic.c)); aim3(p.cm, g, 4.6, .05); g.dispose(); p.cm.position.y += .25; p.cm.lookAt(0, 1.3, 0); }
-function lkLoop(now) { if (!pv || $('locker').classList.contains('hide')) { if (pv) pv.raf = 0; return; } pv.raf = requestAnimationFrame(lkLoop); const t = now / 1000; pv.mesh.rotation.y = Math.sin(t * .6) * .55; pv.mesh.position.y = Math.abs(Math.sin(t * 2.2)) * .04; pvRender(); }
-function lkPaint() {
-  const list = lkTab === 'hat' ? HATS : COATS, o = own(), w = wear(), cur = lkSel[lkTab];
-  for (const b of $('lktabs').children) { const on = b.dataset.t === lkTab; b.classList.toggle('on', on); b.classList.toggle('soft', !on); }
-  $('lkgrid').innerHTML = Object.entries(list).map(([id, it]) => { const has = o.includes(id), worn = w[lkTab] === id, img = thumbs[lkTab + ':' + id]; return `<button class="lk${id === cur ? ' sel' : ''}${worn ? ' worn' : ''}" data-id="${id}" style="--tc:${TIERC[it.tier]}">${img ? `<img src="${img}" alt="">` : '<i class="nohat"></i>'}<b>${it.name}</b><span class="pr">${worn ? 'Wearing' : has ? 'Owned' : CASH_SVG + fmt(it.price)}</span></button>`; }).join('');
-  for (const b of $('lkgrid').children) b.onclick = () => { lkSel[lkTab] = b.dataset.id; lkShowLook(); lkPaint(); note(880, 0, .06, 'sine', .06); };
-  const it = list[cur], has = o.includes(cur), worn = w[lkTab] === cur, btn = $('lkbuy');
-  $('lkname').querySelector('b').textContent = it.name; const t = $('lkname').querySelector('small'); t.textContent = TIER[it.tier]; t.style.background = TIERC[it.tier];
-  btn.disabled = worn || (!has && prog.cash < it.price); btn.innerHTML = worn ? 'Wearing' : has ? 'Wear' : prog.cash >= it.price ? `Buy for ${CASH_SVG}${fmt(it.price)}` : `Need ${CASH_SVG}${fmt(it.price - prog.cash)} more`;
-}
-function lkBuy() {
-  const list = lkTab === 'hat' ? HATS : COATS, id = lkSel[lkTab], it = list[id], o = own(); if (!o.includes(id)) { if (prog.cash < it.price) return; prog.cash = prog.cash - it.price; o.push(id); jset('an-own', o); [523, 659, 784, 1047].forEach((f, i) => note(f, i * .07, .2, 'triangle', .14)); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
-  const w = wear(); w[lkTab] = id; jset('an-wear', w); applyLook(); lkPaint();
-}
-function lockerOpen() { const L = $('locker'); L.classList.remove('hide'); paintCash(); if (!Object.keys(thumbs).length) makeThumbs(); lkSel = wear(); lkTab = 'hat'; lkSize(); lkShowLook(); lkPaint(); if (!pv.raf) pv.raf = requestAnimationFrame(lkLoop); }
-function lockerClose() { $('locker').classList.add('hide'); lkSel = null; }
-
 /* ---------- map logos ---------- */
 const LOGOS = {
   1: () => `<div class="lgx lg1"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="#3fa7ff" stroke="#123a6b" stroke-width="3"/><path d="M15 22c6-4 9 2 14-1s4 8 10 6 4 8-3 10-6-6-12-3-10-4-9-12z" fill="#3ddc6a" stroke="#123a6b" stroke-width="2"/><path d="M36 14c4 0 6 3 4 5s-6 0-4-5z" fill="#3ddc6a"/><ellipse cx="30" cy="30" rx="29" ry="9" fill="none" stroke="#ffd23f" stroke-width="3" transform="rotate(-18 30 30)"/></svg><b><span>EARTH<em>-ISH</em></span></b></div>`,
@@ -248,7 +198,7 @@ const hyper = (() => {
 })();
 let warping = 0;
 const go = p => { if (warping) return; warping = 1; $('maplist').classList.add('hide'); wakeSound(); note(523, 0, .12, 'triangle', .1); note(784, .08, .18, 'triangle', .1); buzz([20, 30, 40]); note(220, .1, .6, 'sine', .12, 880); hiss(.1, .7, 400, .9, .1, 4500); hyper.go(() => { $('menu').classList.remove('first'); start(p); far = 1; tick(1 / 60); }, () => { warping = 0; }); };
-paintCash(); paintNext(); applyLook(); $('mplay').onclick = () => go(tourPlan()); $('mnext').onclick = () => { galaxyShow(); $('galaxy').classList.remove('hide'); $('galaxy').scrollTop = 0; }; $('gaclose').onclick = () => $('galaxy').classList.add('hide'); $('mcash').onclick = () => lockerOpen(); $('mlocker').onclick = () => lockerOpen(); $('lkclose').onclick = lockerClose; $('lkbuy').onclick = lkBuy; for (const b of $('lktabs').children) b.onclick = () => { lkTab = b.dataset.t; lkPaint(); }; addEventListener('resize', () => { if (pv && !$('locker').classList.contains('hide')) lkSize(); });
+paintCash(); paintNext(); applyLook(); $('mplay').onclick = () => go(tourPlan()); $('mnext').onclick = () => { galaxyShow(); $('galaxy').classList.remove('hide'); $('galaxy').scrollTop = 0; }; $('gaclose').onclick = () => $('galaxy').classList.add('hide'); $('mcash').onclick = () => lockerOpen(); $('mlocker').onclick = () => lockerOpen(); $('lkclose').onclick = lockerClose; $('lkbuy').onclick = lkBuy; for (const b of $('lktabs').children) b.onclick = () => lkShow(b.dataset.t); addEventListener('resize', () => { if (pv && !$('locker').classList.contains('hide')) lkSize(); });
 $('mboard').onclick = () => { $('maplist').classList.add('hide'); $('lbscreen').classList.remove('hide'); $('lbscreen').scrollTop = 0; lbShow(lbTab); };
 $('lbclose').onclick = () => { $('menu').scrollLeft = 0; $('lbscreen').classList.add('hide'); $('lbnamebox').classList.add('hide'); };
 $('lbname').onclick = () => { const box = $('lbnamebox'), inp = $('lbnameinput'); box.classList.toggle('hide'); inp.value = store.get('an-name') || ''; if (!box.classList.contains('hide')) inp.focus(); };
