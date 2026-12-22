@@ -1,0 +1,159 @@
+// colours, themes, the renderer and the shader
+const $ = id => document.getElementById(id), T = THREE, { R, CHIEF, PLANETS } = PlanetSim, SW = CHIEF + 1;
+T.ColorManagement.enabled = false;                       // plain screen colours, so what you type is what you see
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+/* ---------- look: change colours here ---------- */
+const TEAM = ['#ffffff', '#22d450', '#2b4fa8'];            // humans, you, police
+const GROUND = ['#ffffff', '#8b27ff', '#2196ff'];         // what the land turns into (police clean it up again)
+const FUNC = ['#ff5fa8', '#ffd35a', '#56c7ff', '#8ee06a', '#b77cff', '#ff8a3d'], CREAM = '#fff4e0', GOLD = '#ffcf3a';
+const LINE = '#110d2e';                                   // the ink outline
+const PLANET = { grass: ['#a9dd70', '#9fd665', '#b4e47d'], paving: '#d8d3e0', water: '#49c8f7', cars: ['#ff5a4a', '#ffd100', '#4bc3f0', '#ffffff', '#ff8a1f', '#b06bff'], leaf: ['#2f9a4c', '#46ab4d', '#28875a', '#6cb344'], roof: ['#e8503c', '#f0953a', '#4b7fd0', '#c94a6c'], glow: '#a8ecff' };
+const THEMES = {
+  7: { park: '#8d8a52', base: ['#b8a176', '#ad966c', '#c2ab80'], road: '#4f4a45', water: '#6e8a48', glow: '#ff9a4a', sky: '#2a1a16', dusk: 0, tilt: .95, back: 1.2, foes: 'Raiders', arrive: 'Engines roaring! Raider gangs are rolling in', brief: 'The city fell before you got here. Zombie hordes nibble small crowds, but big crowds knock them flat. Grab parachuted supply crates for survivors or a burst of speed.', hello: 'Act natural. Look like a survivor.', rest: 'The Warlord stops to sharpen his spikes!', boss: 'the Warlord', shirts: ['#8a7a5a', '#6b7a4a', '#c9a227', '#7a4a3a', '#5a6470', '#9a8a6a', '#b5652d'] },
+  8: { park: '#7fc858', base: ['#f0d3b0', '#e9caa6', '#f5dabb'], road: '#6a5f7a', water: '#45b4e8', glow: '#ffb070', sky: '#d9646e', dusk: .2, tilt: .95, back: 1.2, foes: 'Film crews', arrive: 'Places, people! Film crews are on set', brief: 'Everyone here is in costume, so you fit right in. Step into a spotlight and fans come running. Buggies and tour trams potter about, and the trams drop off fresh visitors.', hello: "Act natural. You're just an extra.", rest: 'The Director stops for a latte!', boss: 'the Director', shirts: ['#ff8f70', '#7cc7e8', '#ffcf5a', '#c9a0dc', '#9be675', '#ff6fb5', '#ffffff'] },
+  1: { base: PLANET.grass, road: '#9aa0b3', water: PLANET.water, glow: PLANET.glow, tilt: .84, back: 0, arrive: "The council's been tipped off! Hi-vis crews are on their way", brief: 'Drag to steer. Infect humans and run them back to your ship to grow. Six council crews are racing you to the biggest crowd and taking humans back to their town halls.', hello: 'Act natural. Infect humans.', rest: 'The Chief stops for a cup of tea!', boss: 'the Chief' },
+  3: { base: ['#8fdc6a', '#86d462', '#9be675'], road: '#f2d2bf', water: '#5fd3f5', glow: '#ffc6ec', tilt: .96, back: 1, foes: 'Security', arrive: 'Code red on the radio! Park security is here', brief: 'Winding paths, packed queues and roller coasters. Jump in a cannon to fly across the park.', hello: 'Act natural. Join the queue.', rest: 'The Ringmaster stops for candyfloss!', boss: 'the Ringmaster' },
+  4: { base: ['#8b86b8', '#837eb0', '#9590c2'], road: '#3a3658', water: '#5b46e0', glow: '#ff4fd8', night: 1, tilt: 1.0, back: 1.5, foes: 'Robo-cops', arrive: 'Alarm tripped! Robo-cops are powering up', brief: 'The city that never sleeps. Ride the sky train to cross town fast, and watch out for robo-cops.', hello: 'Act natural. Enjoy the lights.', rest: 'The Mech stops to recharge!', boss: 'the Mech' },
+  6: { base: ['#a4d672', '#9bce69', '#aedd7d'], road: '#6f7586', water: '#3fb0f0', glow: '#cfeaff', sky: '#4a8fe0', tilt: .9, back: .8, foes: 'Security', arrive: '', brief: 'An airport the size of a planet. Planes land with fresh passengers, so be there when the doors open. Moving walkways speed you up, but keep off the runway when a plane is rolling!', hello: "Act natural. Look like you're waiting for a flight.", rest: 'The Head of Security stops for a coffee!', boss: 'the Head of Security' },
+  5: { base: ['#a9d27c', '#9fca72', '#b3da88'], road: '#b9ab90', water: '#4f9fe0', glow: '#ffd27a', tilt: .9, back: .6, foes: 'Knights', arrive: '', brief: 'A medieval town. Hop onto a catapult to get flung across town, and watch out for the knights.', hello: 'Act natural. Blend in with the peasants.', rest: 'The King stops for a royal banquet!', boss: 'the King' },
+  2: { base: ['#ccd6e3', '#c3cedd', '#d5deea'], road: '#68738f', water: '#58c7ee', glow: '#9fc4ff', tilt: 1.0, back: 1.5, foes: 'SWAT', arrive: 'Someone called it in! SWAT teams are rolling up', brief: 'Duck down side streets, but watch for dead ends. SWAT join the race, and their shields take two hits.', hello: 'Blend in with the crowds', rest: 'The Commander stops for a coffee!', boss: 'the Commander' }
+};
+const AIRCOL = { glass: ['#3f86d8', '#4a8fdf', '#3b80d2'], metal: ['#9fb3c8', '#a7b9cc', '#9aafc6'], concrete: ['#d7dadf', '#dcdfe3'], lights: ['#ffffff', '#3ddc84', '#ff4f4f', '#3fa0ff'], tails: ['#2f6bff', '#e5383b', '#ff8a1f', '#7a3cff', '#14b8a6', '#ffc81f'] };
+const MEDCOL = { walls: ['#f4e9cf', '#efdfba', '#e9d4a8', '#f7eedb', '#eadbc2', '#f2ddbf', '#e6d0b0'], stone: ['#c4bcae', '#b6ae9f', '#cfc8bb', '#bdb3a2'] };
+const NEONCOL = { walls: ['#6a5fa8', '#4f5f9e', '#7a4f8f', '#3f6f8f', '#5a4a7a', '#8a6aa8', '#47507e'], glassy: ['#3f63c8', '#2f86a8', '#6a48c8', '#a8487a', '#3a4f9a', '#5a3fa0'], signs: ['#ff2fd0', '#00e5ff', '#ffe14d', '#7dff8a', '#ff6a3d', '#b26bff'] };
+const CITYCOL = { walls: ['#f4b9a0', '#f7dba1', '#a9d8c8', '#a8c4ee', '#cdb6ea', '#f1a3b0', '#e9eef6'], glassy: ['#7fb0e8', '#8ccfd8', '#b59ae6', '#f09a8a', '#f2c46d', '#8fa3c8'], park: '#a3da72', buses: ['#e5383b', '#ffc93c', '#2fa7e0'] };
+const PEOPLE = { shirts: ['#ffffff', '#ff8f70', '#7cc7e8', '#ffcf5a', '#c9a0dc', '#f0f0f0', '#e2685f'], skin: ['#ffc3a6', '#c68a5c', '#8a5a3c'], hair: ['#5a351e', '#2b2030', '#1f1a22'] };
+const rgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+let FORCE = []; const teamOf = s => s === 1 ? team[1] : FORCE[s - 2] || rgb('#20264f'), nameOf = s => s === 1 ? 'You' : s === CHIEF ? sim.place.boss : sim.racers[s - 2].name;
+const team = TEAM.map(rgb), soil = GROUND.map(rgb), LAND = soil.map((c, i) => mix(c, [1, 1, 1], i === 1 ? .3 : .24)), SPARK = [...team, rgb('#d9b484'), rgb('#ff007a'), rgb('#ffd100'), rgb('#2196ff'), rgb('#ff6fb5'), rgb('#46ab4d')];   // 3 coat, 4 magenta, 5 gold, 6 blue, 7 icing, 8 leaf
+
+/* ---------- stage ---------- */
+const gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+gl.setClearColor(new T.Color('#17123f'));
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .5, 900);
+const nightU = { value: 0 }, sun = { value: new T.Vector3(0, 1, 0) }, eye = { value: new T.Vector3() }, hypC = { value: new T.Vector3(.42, 1, .36) };
+let ratio = Math.min(devicePixelRatio || 1, 2), W = 1, H = 1, hfov = .6;
+function size() {
+  W = innerWidth || 1; H = innerHeight || 1; gl.setPixelRatio(ratio); gl.setSize(W, H, false); cam.aspect = W / H;
+  cam.fov = W < H ? Math.min(72, 2 * Math.atan(.36 * H / W) * 57.3) : 46; cam.updateProjectionMatrix(); hfov = Math.atan(Math.tan(cam.fov / 114.6) * Math.min(1, cam.aspect));
+}
+const LB = { url: 'https://kuuewdaulrpseyfjxiwl.supabase.co/rest/v1/rpc/', key: 'sb_publishable_ukjJn9rixSXn3Nz1YsWjRw_3uPYXpRj' };
+const lbId = () => { let v = store.get('an-player'); if (!v) { v = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => ((Math.random() * 16) | 0).toString(16)); store.set('an-player', v); } return v; };
+const lbCall = (fn, body) => { const ac = window.AbortController ? new AbortController() : null; const t = setTimeout(() => ac && ac.abort(), 9000); return fetch(LB.url + fn, { method: 'POST', headers: { apikey: LB.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined }).finally(() => clearTimeout(t)).then(r => r.ok ? r.json() : Promise.reject(r.status)); };
+const lbSubmit = (pl, sc) => lbCall('submit_score', { p_player: lbId(), p_name: store.get('an-name') || 'Alien', p_planet: pl, p_score: Math.max(0, Math.min(5000, Math.round(sc))) });
+const bestOf = pl => +store.get(pl === 1 ? 'planet-best-22' : 'planet-best-22p' + pl) || 0;
+let lbTab = 2;
+const MAPC = { 1: '#3ddc6a', 2: '#2196ff', 3: '#ff3d9a', 4: '#00f5d4', 5: '#ff8a1f', 6: '#9fb6ff', 7: '#c9a227', 8: '#ff4766' };
+const FACE = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 9l3 5M27 9l-3 5" stroke="#1d1640" stroke-width="3" stroke-linecap="round"/><circle cx="13" cy="8" r="2.6" fill="#5ed43f" stroke="#1d1640" stroke-width="2"/><circle cx="27" cy="8" r="2.6" fill="#5ed43f" stroke="#1d1640" stroke-width="2"/><circle cx="20" cy="23" r="14.5" fill="#5ed43f" stroke="#1d1640" stroke-width="3"/><ellipse cx="14.5" cy="22" rx="4.3" ry="5.6" fill="#fff"/><ellipse cx="25.5" cy="22" rx="4.3" ry="5.6" fill="#fff"/><circle cx="15.3" cy="23" r="2.3" fill="#1d1640"/><circle cx="24.7" cy="23" r="2.3" fill="#1d1640"/><path d="M15.5 30q4.5 2.6 9 0" stroke="#1d1640" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>', CROWN = '<svg viewBox="0 0 48 34" aria-hidden="true"><path d="M5 12l9 8 10-16 10 16 9-8-4 19H9z" fill="#ffd23f" stroke="#1d1640" stroke-width="3.5" stroke-linejoin="round"/><circle cx="24" cy="21" r="3" fill="#ff4766"/><circle cx="5" cy="12" r="3" fill="#ffd23f" stroke="#1d1640" stroke-width="2.5"/><circle cx="43" cy="12" r="3" fill="#ffd23f" stroke="#1d1640" stroke-width="2.5"/><circle cx="24" cy="4" r="3" fill="#ffd23f" stroke="#1d1640" stroke-width="2.5"/></svg>';
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+function lbTabs() {
+  const tabs = $('lbtabs');
+  if (!tabs.childElementCount) for (const [n, p] of Object.entries(PlanetSim.PLANETS)) { const b = document.createElement('button'); b.className = 'soft'; b.innerHTML = `<i style="--c:${MAPC[n] || '#fff'}"></i>`; b.append(p.name); b.dataset.p = n; b.onclick = () => lbShow(+n); tabs.append(b); }
+  for (const b of tabs.children) { const on = +b.dataset.p === lbTab; b.classList.toggle('on', on); b.classList.toggle('soft', !on); if (on) { const x = b.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2; try { tabs.scrollTo({ left: x, behavior: 'smooth' }); } catch (e) { tabs.scrollLeft = x; } } }
+  $('menu').scrollLeft = 0; $('menu').scrollTop = 0;
+}
+function lbPodium(top) {
+  $('lbpod').innerHTML = [2, 1, 3].map((n, k) => { const x = top[n - 1]; return `<div class="pd p${n}${x ? '' : ' empty'}${x && x.me ? ' me' : ''}" style="--i:${[1, 2, 0][k]}"><div class="pdav">${n === 1 && x ? `<span class="pdcrown">${CROWN}</span>` : ''}${FACE}</div><b class="pdname">${x ? esc(x.name) : '—'}</b><span class="pdscore">${x ? x.score : '&nbsp;'}</span>${x && x.me ? '<span class="pdyou">You</span>' : ''}<div class="pdblock"><i>${n}</i></div></div>`; }).join('');
+}
+function lbShow(pl = lbTab) {
+  lbTab = pl; lbTabs(); const rows = $('lbrows'), you = $('lbyou'), map = PlanetSim.PLANETS[pl].name;
+  lbPodium([]); rows.innerHTML = Array.from({ length: 7 }, () => '<li class="sk"></li>').join(''); you.innerHTML = '';
+  $('lbname').textContent = store.get('an-name') ? `Change name (${store.get('an-name')})` : 'Set your name';
+  lbCall('leaderboard', { p_planet: pl, p_player: lbId() }).then(list => {
+    if (lbTab !== pl) return;
+    const top = list.filter((x, k) => k < 10 && x.rank <= 10), mine = list.find(x => x.me);
+    lbPodium(top);
+    const rest = top.slice(3);
+    rows.innerHTML = rest.length ? rest.map((x, k) => `<li class="${x.me ? 'me' : ''}" style="--i:${k}"><i>${x.rank}</i><span>${esc(x.me ? x.name + ' (you)' : x.name)}</span><b>${x.score}</b></li>`).join('') : `<p>${top.length ? 'Places 4 to 10 are up for grabs!' : `No scores on ${esc(map)} yet. Be the first!`}</p>`;
+    let head, sub;
+    if (!mine) { head = 'Not on the board yet'; sub = `Play ${map} to get a score`; }
+    else if (mine.rank === 1) { head = `You're #1!`; sub = 'Top alien. Everyone is chasing you.'; }
+    else if (mine.rank <= 10) { const up = top[top.indexOf(mine) - 1] || top[mine.rank - 2]; head = `You're #${mine.rank}`; sub = up ? `${up.score - mine.score + 1} more to beat ${up.name}` : 'Keep climbing!'; }
+    else { const tenth = top[top.length - 1]; head = `You're #${mine.rank}`; sub = tenth ? `${tenth.score - mine.score + 1} more to reach the top 10` : 'Keep climbing!'; }
+    you.innerHTML = `<span class="av">${FACE}</span><div><b></b><small></small></div>${mine ? `<em>${mine.score}</em>` : ''}`; you.querySelector('b').textContent = head; you.querySelector('small').textContent = sub;
+  }, () => { if (lbTab !== pl) return; rows.innerHTML = '<p>Leaderboard offline.<br>Check your connection.<button class="soft" id="lbretry">Try again</button></p>'; $('lbretry').onclick = () => lbShow(pl); });
+}
+function askName(after) { const nb = $('namebox'); nb.classList.remove('hide'); const inp = $('nameinput'); inp.value = store.get('an-name') || ''; $('namesave').onclick = () => { const v = inp.value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); return; } store.set('an-name', v); nb.classList.add('hide'); for (const n of Object.keys(PlanetSim.PLANETS)) { const b = bestOf(+n); if (b > 0) lbSubmit(+n, b).catch(() => {}); } after && after(); }; }
+const BUILD = 'v66', errLog = [], fps = [];
+function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
+addEventListener('error', e => logErr('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => logErr('promise', e.reason && e.reason.message || e.reason, e.reason && e.reason.stack));
+function report() {
+  const g = gl.getContext(), dbg = g.getExtension('WEBGL_debug_renderer_info'), w = sim && sim.swarms[1], f = fps.length ? (fps.reduce((a, b) => a + b, 0) / fps.length).toFixed(0) : '?';
+  const lines = [`Act Natural! ${BUILD} report ${new Date().toISOString()}`, `planet ${sim ? sim.place.name : '-'} | mode ${mode} | time ${sim ? sim.t.toFixed(1) : '-'}s | crowd ${w ? w.count : '-'} drawn ${w ? w.drawn : '-'} | mega ${w ? (w.mega > 0 ? 'on' : 'off') : '-'} | fly ${sim && sim.fly ? (sim.fly.train ? 'train' : 'cannon') : 'no'} | chase ${sim && sim.chase ? (sim.chase.done ? 'done' : 'on') : 'no'}`,
+    `gpu ${dbg ? g.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)} | context lost ${g.isContextLost()} | canvas ${gl.domElement.width}x${gl.domElement.height} @${gl.getPixelRatio().toFixed(2)} | fps ~${f}`,
+    `draw calls ${gl.info.render.calls} | triangles ${gl.info.render.triangles} | geometries ${gl.info.memory.geometries} | textures ${gl.info.memory.textures}`, `device ${navigator.userAgent}`, '',
+    errLog.length ? 'errors:' : 'errors: none recorded', ...errLog.map(e => `[${e.at} t=${e.t}s x${e.n}] ${e.kind}: ${e.msg}${e.stack ? '\n  ' + e.stack.split('\n').slice(0, 6).join('\n  ') : ''}`)];
+  return lines.join('\n');
+}
+addEventListener('resize', size); size(); { const ba = document.createElement('div'); ba.id = 'bossarrow'; ba.className = 'hide'; ba.innerHTML = '<svg viewBox="-30 -30 60 60"><path d="M-16 -13 L22 0 L-16 13 L-8 0 Z" fill="#ff2d4a" stroke="#110d2e" stroke-width="5" stroke-linejoin="round"/></svg><b></b>'; document.body.append(ba); } { const cb = document.createElement('div'); cb.id = 'chasebar'; cb.className = 'hide'; cb.innerHTML = '<b>+0</b><span>Escape</span><i><i></i></i>'; document.getElementById('mine').after(cb); } gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); logErr('gl', 'WebGL context lost'); }); gl.domElement.addEventListener('webglcontextrestored', () => { logErr('gl', 'WebGL context restored'); size(); });
+
+/* One small shader draws everything: flat colour, soft sun, cool shade and a bright rim. */
+const LIT = `
+  uniform vec3 sun; uniform vec3 eye; uniform vec3 hyp; uniform float night; varying vec3 vC; float NK;
+  vec3 lit(vec3 c, vec3 n, vec3 p, float rim){ float d=smoothstep(-.35,.75,dot(n,sun)); vec3 s=mix(c*vec3(.5,.52,.82),c,d); float f=pow(1.-max(dot(n,normalize(eye-p)),0.),3.); return s*mix(vec3(1.),vec3(.36,.36,.62),NK)+f*mix(rim,max(rim,.3),NK)*mix(vec3(.55,.75,.8),vec3(1.,.45,1.)*1.3,NK); }`;
+/* run: arms and legs swing. fade: the thing can turn see-through (a fine dot pattern, so nothing needs sorting). */
+const toon = (rim = .35, { run = 0, fade = 0, glow = 0, smash = 0 } = {}) => new T.ShaderMaterial({
+  uniforms: { sun, eye, hyp: hypC, night: nightU }, defines: { ...(run && { RUN: 1 }), ...(fade && { FADE: 1 }), ...(glow && { GLOW: 1 }), ...(smash && { SMASH: 1 }) }, vertexShader: LIT + `
+  attribute vec3 tone; attribute float tint; attribute vec2 limb;
+  #ifdef RUN
+    attribute vec2 gait;
+  #endif
+  #ifdef SMASH
+    attribute vec2 smash;
+  #endif
+  #ifdef FADE
+    attribute float ghost; varying float vG;
+  #endif
+  void main(){ mat4 m=modelMatrix; vec3 q=position, n0=normal;
+  #ifdef USE_INSTANCING
+    m=m*instanceMatrix;
+  #endif
+  #ifdef RUN
+    if(limb.x!=0.){ float a=sin(gait.x)*gait.y*limb.x;
+    #ifdef SMASH
+      if(abs(limb.x)>1.5) a=sin(gait.x)*gait.y*.3*sign(limb.x)+(limb.x<0.?smash.x:smash.y);
+    #endif
+    float s=sin(a), c=cos(a); q.y-=limb.y; q.yz=vec2(q.y*c-q.z*s,q.y*s+q.z*c); q.y+=limb.y; n0.yz=vec2(n0.y*c-n0.z*s,n0.y*s+n0.z*c); }
+  #endif
+  #ifdef FADE
+    vG=ghost;
+  #endif
+  vec3 c0=tone; float emi=step(1.5,tint)*night;
+  #ifdef USE_INSTANCING_COLOR
+    c0=mix(tone,tone*instanceColor,tint>2.5?0.:min(tint,1.));
+  #endif
+  NK=night;
+  #ifdef RUN
+    NK*=.62;
+  #endif
+  vec4 w=m*vec4(q,1.); vC=mix(lit(c0,normalize(mat3(m)*n0),w.xyz,${rim.toFixed(2)}),c0*1.18,emi);
+  #ifdef GLOW
+    vC=mix(vC,hyp*(.45+.75*dot(vC,vec3(.3333))),.55)+hyp*vec3(.1,.16,.08);
+  #endif
+  gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `varying vec3 vC;
+  #ifdef FADE
+    varying float vG; float dots(vec2 p){ p=mod(floor(p),4.); vec2 a=mod(p,2.), b=floor(p/2.); return (4.*mod(2.*a.x+3.*a.y,4.)+mod(2.*b.x+3.*b.y,4.)+.5)/16.; }
+  #endif
+  void main(){
+  #ifdef FADE
+    if(vG>.01&&dots(gl_FragCoord.xy)<vG*.74) discard;
+  #endif
+    gl_FragColor=vec4(vC,1.); }`
+});
+
+/* glue simple shapes into one, each with a colour; tint 1 means "take the team colour" */
+function glue(parts) {
+  const P = [], N = [], C = [], Q = [], I = [], L = []; let at = 0; const EMIT = ['#ffe9a3', '#fff0a8'];
+  for (let [g, color, tint, m, swing = 0, pivot = 0] of parts) { if (!tint && EMIT.includes(color)) tint = 3;
+    if (m) g = g.clone().applyMatrix4(m); const p = g.attributes.position, n = g.attributes.normal, c = rgb(color);
+    for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(...c); Q.push(tint); L.push(swing, pivot); }
+    if (g.index) for (let i = 0; i < g.index.count; i++) I.push(at + g.index.getX(i)); else for (let i = 0; i < p.count; i++) I.push(at + i);
+    at += p.count;
+  }
+  const g = new T.BufferGeometry(), a = (n, d, s) => g.setAttribute(n, new T.BufferAttribute(new Float32Array(d), s));
+  a('position', P, 3); a('normal', N, 3); a('tone', C, 3); a('tint', Q, 1); a('limb', L, 2); g.setIndex(I); return g;
+}

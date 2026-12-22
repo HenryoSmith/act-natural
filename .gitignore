@@ -6,3 +6,6 @@ local.properties
 *.keystore
 icon_preview.png
 hero_prev.jpg
+node_modules/
+package-lock.json
+test.log

@@ -1,0 +1,492 @@
+:root{color-scheme:dark;--space:#17123f;--you:#22d450;--mine:#8b27ff;--blue:#2196ff;--orange:#ff8a1f;--pink:#ff007a;--gold:#ffd100;--cyan:#00f5d4;--line:#6fa3dc;--panel:#2b2664;--ink:#110d2e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--space);color:#fff;font:800 16px/1.4 "Roboto Condensed","Arial Narrow",sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+h1,h2,b.n,button{font-family:"Luckiest Guy",Impact,sans-serif;font-weight:400}
+canvas,#touch{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hide{display:none!important}
+button{font-size:27px;letter-spacing:.02em;padding-top:7px!important;border:0;border-radius:18px;min-height:60px;padding:0 34px;color:var(--ink);background:linear-gradient(#ffe45c,#ffc400 55%,#ff9d1c);border:4px solid #110d2e;box-shadow:0 6px 0 #110d2e;cursor:pointer}
+h1,h2,button,#toast,.plus{text-transform:uppercase}
+button:active{transform:translateY(4px);box-shadow:0 2px 0 #110d2e}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== v22 look: chunky, glossy, extruded ===== */
+:root{--ink:#110d2e;--p1:#5b4bd6;--p2:#3a2c9a;--p3:#251b6b}
+button{color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--ink);border-radius:22px;background:linear-gradient(#ffe970,#ffc81f 50%,#ff9d1c);box-shadow:inset 0 4px 0 #ffffffa0,inset 0 -6px 0 #0000002e,0 7px 0 var(--ink),0 12px 18px #0007;position:relative}
+button:active{transform:translateY(5px);box-shadow:inset 0 4px 0 #ffffffa0,inset 0 -4px 0 #0000002e,0 2px 0 var(--ink),0 4px 8px #0006}
+body button.soft{background:linear-gradient(var(--p1),var(--p2) 60%,var(--p3));border-color:var(--ink);font-size:22px;box-shadow:inset 0 3px 0 #ffffff50,0 6px 0 var(--ink),0 10px 16px #0006;-webkit-text-stroke:5px var(--ink)}
+#boot{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:radial-gradient(circle at 20% 30%,#fff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 40%,#3a1f8a,#140d3f 70%);color:#fff;font-family:"Roboto Condensed","Arial Narrow",sans-serif;overflow:hidden;animation:bootstars 30s linear infinite}
+@keyframes bootstars{to{background-position:57px 61px,104px 112px,0 0}}
+#boot.out{opacity:0;pointer-events:none;transition:opacity .4s ease-out}
+#bootlogo{width:min(64vw,300px);opacity:0;transform:scale(.8);transition:opacity .5s,transform .6s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 8px 14px #0008)}
+#bootlogo.on{opacity:1;transform:none}
+#bootufo{width:min(46vw,190px);overflow:visible;animation:ufobob 2.2s ease-in-out infinite}
+#boot.out #bootufo{transform:translateY(-60vh) scale(.4);transition:transform .35s cubic-bezier(.5,0,.75,0);animation:none}
+#boot.out #bootlogo,#boot.out #bootbar,#boot.out #boottxt{opacity:0;transform:scale(.9);transition:opacity .3s,transform .3s}
+@keyframes ufobob{50%{transform:translateY(-8px) rotate(-3deg)}}
+#bootufo .lt{animation:blinky .9s steps(1) infinite}#bootufo .lt:nth-child(2n){animation-delay:.45s}
+@keyframes blinky{50%{fill:#fff}}
+#bootufo .beam{animation:beamw 1.8s ease-in-out infinite;transform-origin:50% 0;transform-box:fill-box}
+@keyframes beamw{50%{opacity:.6;transform:scaleX(.9)}}
+#bootufo .guy{transform-box:fill-box;transform-origin:50% 50%;animation:guyup 2.6s ease-in-out infinite}
+@keyframes guyup{0%{transform:translateY(46px) rotate(0);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateY(-18px) rotate(340deg) scale(.6);opacity:0}}
+#bootbar{position:relative;width:min(72vw,300px);height:24px;border-radius:99px;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.28);box-shadow:inset 0 3px 8px #0007;overflow:hidden;margin-top:6px}
+#bootfill{height:100%;width:4%;border-radius:99px;background:repeating-linear-gradient(-45deg,#ffffff38 0 8px,#0000 8px 16px),linear-gradient(#c6f76a,#5ed43f 52%,#2fae3b);background-size:22.6px 22.6px,100% 100%;animation:bootstripes .6s linear infinite;box-shadow:0 0 14px #7dff6a88}
+@keyframes bootstripes{to{background-position:22.6px 0,0 0}}
+#boottxt{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:52px}
+#bootpc{font:400 22px/1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.04em}
+#boottip{font-weight:700;font-size:16px;color:#cfc8ff;transition:opacity .25s}
+#hud{position:fixed;inset:0;pointer-events:none;padding:12px 14px}
+#meter{position:relative;padding:0 20px}
+#meter svg{position:absolute;top:-6px;width:36px;height:36px}#meter svg:first-of-type{left:-4px}#meter svg:last-of-type{right:-4px}
+#meter span{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;line-height:24px;text-shadow:0 1px 0 #110d2e,0 0 4px #110d2e}
+#share{height:24px;border-radius:13px;background:#1c1750;display:flex;overflow:hidden;border:3px solid var(--line)}
+#share i:first-child{background:repeating-linear-gradient(115deg,#8b27ff 0 9px,#a655ff 9px 18px)}
+#share i{display:block;height:100%;width:0}
+#row{display:flex;justify-content:space-between;align-items:flex-start;margin-top:14px}
+#mine{line-height:1;width:0;flex:1;white-space:nowrap}
+#mine>b{font-size:56px;display:block;height:48px;color:var(--gold);-webkit-text-stroke:8px #110d2e;paint-order:stroke fill}
+#mine>span{display:block;font-size:15px;margin:5px 0 4px;text-shadow:0 1px 3px #1c1750}
+#load{display:flex;width:128px;height:14px;border-radius:9px;background:#1c1750;border:3px solid var(--line);overflow:hidden}
+#load i{display:block;flex:none;height:100%;width:0;background:var(--cyan)}#load i+i{background:#ff9a3c}#mine.bump #load{animation:bump .3s}@keyframes bump{30%{transform:translateX(-6px)}70%{transform:translateX(6px)}}
+.full #load i{background:#ffd100}.full>span{color:#ffd100}
+@keyframes nag{50%{scale:1.22}}
+.way.full>*{animation:nag .6s infinite}
+.way.home svg{width:60px;height:60px;inset:-3px}
+#side{display:flex;gap:8px;align-items:flex-start}
+#ranks{list-style:none;margin:0;padding:0;display:grid;gap:3px;width:118px}
+#ranks li{display:flex;justify-content:space-between;align-items:center;border-radius:9px;padding:2px 7px;gap:3px;font-size:15px;color:#fff;height:26px}
+#ranks li{border:2px solid #110d2e}#ranks li b{font-size:15.5px;padding-top:3px}
+#ranks li{background:#2b2664;border-color:var(--line)!important}#ranks svg{width:17px;height:17px;flex:none}
+#ranks li{border-color:#110d2e!important}#ranks li.me{background:var(--you);color:var(--ink);outline:2px solid #fff}
+#ranks i{font:400 13px/1 "Luckiest Guy",Impact,sans-serif;opacity:.75;width:13px;padding-top:3px}#ranks li span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-align:left}
+#ranks li span.long{font-size:11px}#goals{display:flex;gap:5px;margin-top:8px}#goals span:not(.hide){display:flex!important;align-items:center;gap:3px;margin:0!important;padding:3px 7px 2px 4px;border-radius:9px;border:2px solid var(--line);background:#2b2664;font:400 14px/16px "Luckiest Guy",Impact,sans-serif!important;text-shadow:none!important;color:#fff!important}
+#goals span.ready{background:var(--gold);color:var(--ink)!important;border-color:var(--ink)}#goals span.out{background:#22d450;color:var(--ink)!important;border-color:var(--ink)}#goals span.boss{background:#ff2d4a;border-color:var(--ink)}
+.tag small{display:block;font:800 12px/12px "Roboto Condensed","Arial Narrow",sans-serif;margin:1px 0 1px}
+.mark{position:fixed;font:400 48px/1 "Luckiest Guy",Impact,sans-serif;color:#ff2d4a;-webkit-text-stroke:8px #110d2e;paint-order:stroke fill;transform:translate(-50%,-100%);animation:mark .9s ease-out forwards;pointer-events:none}.mark.puffed{font-size:26px;color:#d9e6ff}@keyframes mark{0%{transform:translate(-50%,-70%) scale(.3)}18%{transform:translate(-50%,-105%) scale(1.15)}30%{transform:translate(-50%,-100%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-140%)}}#count{display:inline-block;transform-origin:left center}.tag.pop>*{animation:tagpop .35s ease-out}@keyframes tagpop{0%{transform:scale(.2)}60%{transform:scale(1.25)}100%{transform:scale(1)}}#count.bump{animation:cbump .25s ease-out}@keyframes cbump{40%{transform:scale(1.22)}}.plus.streak{translate:-50% 0;font-size:38px;color:#00f5d4;-webkit-text-stroke:9px #110d2e;animation-duration:1.2s}.tag.hunter>*{animation:hunt .6s ease-in-out infinite alternate}@keyframes hunt{to{box-shadow:0 0 0 4px #ff2d4a,0 0 18px 6px #ff2d4aaa}}.prey:not(.tag){scale:1.35;animation:prey .5s ease-in-out infinite alternate}.tag.prey{scale:1.3;animation:prey .5s ease-in-out infinite alternate}@keyframes prey{to{scale:1.45}}.tag.plane{background:#2f6bff!important}.tag.drop{background:#e07a1f!important}.tag.lair{background:#ff2d4a!important}.tag.boost{background:#ff2ea6;font-size:16px}@keyframes tick{0%{transform:scale(1.25)}30%{transform:scale(1)}}#meter{position:relative}.peek{position:fixed;left:0;top:0;display:flex;align-items:center;justify-content:center;min-width:38px;height:30px;padding:3px 8px 0;border-radius:15px;border:3px solid #110d2e;color:#fff;font:400 17px/20px "Luckiest Guy",Impact,sans-serif;pointer-events:none}.peek.bad{border-color:#ff2d4a;box-shadow:0 0 0 2px #110d2e}.peek i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;pointer-events:none}.peek i:before{content:'';position:absolute;left:50%;top:-3px;margin-left:-7px;border:7px solid transparent;border-bottom:9px solid #110d2e;border-top:0}.tag.boost2{background:#ff2ea6;font-size:16px}#megabar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:5px 12px 3px;border-radius:14px;background:#ff2ea6;border:3px solid #110d2e;color:#fff;font:400 22px/26px "Luckiest Guy",Impact,sans-serif;pointer-events:none}#megabar span{font-size:30px;min-width:34px;text-align:center}#megabar i{display:block;width:90px;height:12px;border-radius:6px;background:#7a1250;border:2px solid #110d2e;overflow:hidden}#megabar u{display:block;height:100%;background:#ffd100}#megabar.low{animation:blink .4s infinite alternate}#mega0{display:inline-block;margin:3px 0 1px;padding:3px 9px 0;border-radius:9px;background:#ff2ea6;border:3px solid #110d2e;color:#fff;font:400 17px/20px "Luckiest Guy",Impact,sans-serif}#mega0.low{animation:blink .4s infinite alternate}@keyframes blink{to{background:#7a1250}}.tag.bad{border-color:#ff2d4a;box-shadow:0 0 0 3px #fff}
+.ico{padding-top:0!important;pointer-events:auto;min-height:44px;width:44px;padding:0;border-radius:13px;background:#5a2fb0;border-width:3px;box-shadow:0 4px 0 #110d2e;display:grid;place-items:center}
+.ico:active{box-shadow:0 1px 0 #110d2e}
+.ico svg{width:24px;height:24px}
+.tag{position:fixed;left:0;top:0;min-width:34px;text-align:center;border-radius:11px;padding:4px 9px 0;font:400 20px/23px "Luckiest Guy",Impact,sans-serif;border:3px solid #110d2e;color:#fff;will-change:transform}
+.mine{color:var(--ink)!important}
+.tag{background:#2196ff}.tag.mine{background:var(--you)}.tag.goal{background:var(--gold);color:var(--ink)}
+.way{position:fixed;left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;will-change:transform}
+.way svg{position:absolute;inset:0;width:54px;height:54px}
+.way b{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;padding-top:4px}.way.home b{padding:0}
+.plus{position:fixed;left:0;top:0;font:400 26px/1 "Luckiest Guy",Impact,sans-serif;color:var(--gold);-webkit-text-stroke:6px #110d2e;paint-order:stroke fill;white-space:nowrap;animation:up .8s ease-out forwards}
+.plus.huge{font-size:clamp(30px,10vw,44px);color:#ff2e93;-webkit-text-stroke:9px #110d2e;animation-duration:1.1s}
+.plus.hit{font-size:24px;color:#fff;-webkit-text-stroke:6px #ff007a;animation-duration:.6s}
+@keyframes up{0%{translate:-50% 0;scale:.4}18%{scale:1.2}30%{scale:1}70%{opacity:1}100%{translate:-50% -64px;opacity:0}}
+#toast{position:fixed;left:50%;top:max(26%,212px);color:var(--gold);-webkit-text-stroke:8px #110d2e;paint-order:stroke fill;transform:translate(-50%,0) scale(.7);opacity:0;transition:.22s;font:400 27px/1.15 "Luckiest Guy",Impact,sans-serif;text-align:center;width:86%}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#stick{position:fixed;left:0;top:0;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:4px solid #ffffff80;opacity:0;transition:opacity .15s}
+#stick i{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;background:#ffffffc9}
+#edge{position:fixed;inset:0;box-shadow:inset 0 0 70px 18px;color:#ff2a2a;opacity:0;transition:opacity .25s}
+#hud{padding:calc(env(safe-area-inset-top) + 10px) 10px 0}
+#top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:8px}
+#mid{display:grid;justify-items:center;gap:7px}
+#btns{display:grid;gap:9px;justify-self:end}
+.pane{background:linear-gradient(var(--p1),var(--p2) 55%,var(--p3));border:3px solid var(--ink);box-shadow:inset 0 3px 0 #ffffff45,inset 0 -3px 0 #0000003a,0 4px 0 var(--ink)}
+#clock{display:flex;align-items:center;gap:6px;padding:5px 16px 3px 10px;border-radius:22px;background:linear-gradient(var(--p1),var(--p2) 55%,var(--p3));border:4px solid var(--ink);box-shadow:inset 0 3px 0 #ffffff45,inset 0 -4px 0 #0000003a,0 5px 0 var(--ink),0 8px 14px #0006}
+#clock svg{width:34px;height:34px;flex:none;margin-top:-3px}
+#timer{font:400 44px/1 "Luckiest Guy",Impact,sans-serif;padding-top:6px;min-width:3.15ch;text-align:center;color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#clock.low{background:linear-gradient(#ff6b7d,#e62e4d 55%,#a3122f)}#clock.tick{animation:tick 1s infinite}@keyframes tick{0%{transform:scale(1.12)}35%{transform:scale(1)}}
+#clock.low svg path:nth-child(3){stroke:#e62e4d}
+#mine{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:18px;background:linear-gradient(var(--p1),var(--p2) 55%,var(--p3));border:3px solid var(--ink);box-shadow:inset 0 3px 0 #ffffff45,0 4px 0 var(--ink);line-height:1;width:auto;flex:none}
+#mine>svg{width:28px;height:28px;flex:none}
+#loadbox{display:grid;gap:3px;justify-items:center}
+#held{font:400 18px/1 "Luckiest Guy",Impact,sans-serif;padding-top:3px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;margin:0;text-shadow:none}
+#load{width:92px;height:12px;border-radius:7px;background:#160f45;border:2.5px solid var(--ink);box-shadow:inset 0 2px 0 #0006}
+#load i{background:linear-gradient(#7dfff0,#00d6b8);box-shadow:inset 0 2px 0 #ffffff80}#load i+i{background:linear-gradient(#ffc27a,#ff8a1f)}
+#mine.full{background:linear-gradient(#ffe970,#ffc81f 55%,#ff9d1c);animation:nag .7s infinite}#mine.full #held{color:#fff}.full #load i{background:linear-gradient(#fff6a8,#ffd100)}
+#goals{display:flex;gap:5px;margin:0}
+#goals span:not(.hide){background:linear-gradient(var(--p1),var(--p3));border:2.5px solid var(--ink)!important;box-shadow:inset 0 2px 0 #ffffff40,0 3px 0 var(--ink);color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;border-radius:11px}
+#goals span.ready,#goals span.out{color:#fff!important}#goals span.ready{background:linear-gradient(#ffe970,#ffb800)}#goals span.out{background:linear-gradient(#7ff06a,#22b04a)}#goals span.boss{background:linear-gradient(#ff6b7d,#d61f3f)}
+#ranks{width:138px;gap:4px;padding:6px;border-radius:18px;background:linear-gradient(#3a2c9ae6,#251b6be6);border:3px solid var(--ink);box-shadow:inset 0 3px 0 #ffffff30,0 4px 0 var(--ink),0 8px 14px #0005}
+#ranks li{height:25px;padding:0 7px 0 3px;gap:5px;border-radius:9px;background:#ffffff14!important;border:0!important;box-shadow:inset 3px 0 0 var(--c)}
+#ranks li i{flex:none;display:grid;place-items:center;width:19px;height:19px;padding-top:2px;border-radius:50%;background:var(--c);border:2px solid var(--ink);color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;font-size:12px;opacity:1}
+#ranks li span{font:400 14px/1 "Luckiest Guy",Impact,sans-serif;padding-top:3px;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-align:left}#ranks li span.long{font-size:10.5px}
+#ranks li b{font-size:15px;color:#ffe14d;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+#ranks li.me{background:linear-gradient(#5ef07a,#1fb146)!important;outline:0;box-shadow:inset 0 2px 0 #ffffff70,0 0 0 2px var(--ink),0 0 12px #5ef07a99}#ranks li.me b{color:#fff}
+.ico{width:46px;min-height:46px;border-radius:50%;background:linear-gradient(#9b6bff,#6a35e0 55%,#4a1fb0);border:3px solid var(--ink);box-shadow:inset 0 3px 0 #ffffff60,0 4px 0 var(--ink),0 7px 10px #0006}
+.ico svg{width:22px;height:22px}
+#toast{font-size:32px;color:#ffe14d;-webkit-text-stroke:9px var(--ink);text-shadow:0 5px 0 var(--ink),0 9px 14px #0007;top:max(25%,200px);transition:opacity .2s}
+#toast.on{animation:boing .45s cubic-bezier(.3,1.7,.5,1)}@keyframes boing{0%{transform:translate(-50%,0) scale(.3) rotate(-6deg)}100%{transform:translate(-50%,0) scale(1) rotate(0)}}
+.plus{text-shadow:0 3px 0 var(--ink)}.plus.huge{text-shadow:0 5px 0 var(--ink)}
+.tag{border-radius:13px;padding:5px 10px 1px;font-size:21px;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;color:#fff!important;box-shadow:inset 0 3px 0 #ffffff55,inset 0 -3px 0 #0000002e,0 3px 0 var(--ink)}
+.tag.goal{color:#fff!important}
+.peek{-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;box-shadow:inset 0 2px 0 #ffffff55,0 3px 0 var(--ink)}
+#megabar{background:linear-gradient(#ff7ccb,#ff2ea6 55%,#c4107a);border-width:4px;border-radius:18px;padding:6px 14px 4px;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;box-shadow:inset 0 3px 0 #ffffff60,0 5px 0 var(--ink),0 0 22px #ff2ea688}
+#megabar i{height:14px;background:#5a0b3b}#megabar u{background:linear-gradient(#fff6a8,#ffd100)}
+@media(orientation:landscape){#ranks{width:170px}}
+@media(max-width:360px){#timer{font-size:36px}#clock svg{display:none}#ranks{width:124px}#ranks li span{font-size:12px}#load{width:76px}}
+
+#howto{position:fixed;inset:0;z-index:45;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;background:radial-gradient(circle at 20% 30%,#fff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 30%,#4a24a8,#140d3f 72%);animation:lbin .3s cubic-bezier(.3,1.3,.5,1)}#howto.hide{display:none}
+#hoin{display:flex;flex-direction:column;gap:12px;width:min(100%,460px);margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px);color:#fff;text-align:left}
+#holist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#holist li{display:flex;gap:14px;align-items:center;padding:12px 14px 12px 12px;border-radius:20px;background:rgba(22,15,60,.72);border:2px solid rgba(255,255,255,.1);animation:rowin .35s calc(var(--i) * .06s + .08s) ease-out both}
+#holist li>i{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:18px;background:var(--c);box-shadow:inset 0 -4px 0 #0003,0 0 14px var(--c)}#holist svg{width:44px;height:44px;filter:drop-shadow(0 1.500px 0 #0005)}
+#holist div{display:flex;flex-direction:column;gap:4px}#holist b{font:400 19px/1.1 "Luckiest Guy",Impact,sans-serif;padding-top:3px}#holist small{font:700 14px/1.25 "Roboto Condensed",sans-serif;color:#cfc8ff}
+#hoagain{align-self:stretch}
+#coach{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);width:min(92%,380px);z-index:31;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 16px 10px;border-radius:22px;background:rgba(20,13,63,.92);border:2.500px solid #ffd23f;box-shadow:0 8px 24px #0007;color:#fff;text-align:center;animation:coin .35s cubic-bezier(.3,1.5,.5,1)}#coach.hide{display:none}
+@keyframes coin{from{opacity:0;translate:0 24px}}
+#cotext{margin:0;font:400 19px/1.2 "Luckiest Guy",Impact,sans-serif;padding-top:2px}#coach.ok{border-color:#3ddc6a}#coach.ok #cotext{color:#7dff9d}
+#codots{display:flex;gap:5px}#codots i{width:8px;height:8px;border-radius:50%;background:#ffffff33}#codots i.on{background:#ffd23f}
+#coskip{pointer-events:auto;all:unset;pointer-events:auto;cursor:pointer;font:700 12px/1 "Roboto Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a79ee0;padding:6px 14px}
+#coachdrag{position:fixed;left:50%;top:66%;width:110px;height:110px;margin:-55px;border-radius:50%;border:4px solid #fff8;pointer-events:none;z-index:29}#coachdrag.hide{display:none}
+#coachdrag i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff;box-shadow:0 4px 14px #0006;animation:codrag 2s ease-in-out infinite}
+@keyframes codrag{0%,100%{translate:0 0}20%{translate:34px -10px}45%{translate:8px -34px}70%{translate:-34px 4px}}
+body.coaching #feed{display:none}body.coachaway #coach,body.coachaway #coachdrag{display:none}
+.card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(6vh,28px) 22px max(5vh,26px);text-align:center;pointer-events:none}
+.card>*{pointer-events:auto}
+.card h1,.card h2{margin:0;font-size:clamp(44px,13.5vw,76px);line-height:.95;max-width:9em;position:relative;isolation:isolate;color:transparent;padding-top:.12em}
+.card h1::after,.card h2::after{content:attr(data-t)/"";position:absolute;inset:0;padding-top:.12em;background:linear-gradient(#fff08a 18%,#ffd100 48%,#ff9320 82%);-webkit-background-clip:text;background-clip:text}
+.card h1::before,.card h2::before{content:attr(data-t)/"";position:absolute;inset:0;padding-top:.12em;z-index:-1;color:#110d2e;-webkit-text-stroke:16px #110d2e;text-shadow:0 5px 0 #110d2e,0 10px 0 #110d2e,0 16px 22px #000a;-webkit-text-fill-color:#110d2e}
+.card p{margin:12px auto 0;max-width:21em;font-size:17px;text-shadow:0 1px 4px #1c1750}
+.foot{display:grid;gap:18px;justify-items:center;width:100%;max-width:360px}
+.foot button{width:100%}
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin:0}
+#stats div{background:linear-gradient(var(--p1),var(--p2) 55%,var(--p3));border:3px solid var(--ink);border-radius:16px;padding:10px 4px 8px;box-shadow:inset 0 3px 0 #ffffff40,0 5px 0 var(--ink)}#stats dt{color:#e2dcff;font-weight:800}#stats dd{color:#ffe14d;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--ink)}
+#stats dt{font-size:14px;color:#c9ccff}
+#stats dd{margin:4px 0 0;color:var(--gold);font:400 27px/1.1 "Luckiest Guy",Impact,sans-serif}
+#menu{justify-content:space-between}
+#menu .foot{background:radial-gradient(#8b27ff33 22%,#0000 24%) 0 0/11px 11px,#2b2664f2;border:3px solid var(--line);border-radius:26px;padding:4px 16px 20px;gap:14px}
+#menu .foot p{font-size:16px;text-shadow:none}
+@media(orientation:landscape){#menu{align-items:flex-start;justify-content:center;gap:22px;padding-left:5vw}#menu>*{width:min(44vw,460px)}#menu h1{font-size:clamp(38px,7vw,84px)}.card:not(#menu) h2{font-size:clamp(34px,6vw,64px)}#end{padding-block:16px}#end .foot{max-width:420px;gap:10px}}
+@media(orientation:landscape){#menu{gap:8px!important;padding-block:8px}#menu h1{font-size:clamp(28px,11vh,84px)!important}#menu .foot{padding:2px 14px 14px;gap:8px}#menu .foot p{min-height:0!important;font-size:15px}#menu h1+p{margin-top:4px}#crew{padding-block:12px}#crew .foot{max-width:860px;grid-template-columns:repeat(3,minmax(0,1fr))}#crew .foot p{grid-column:1/-1}.perk{padding-inline:10px!important}.perk b{font-size:17px}.perk span{font-size:14px}}
+#pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:14px}#pick button{font-size:18px;min-height:46px;padding:5px 6px 0!important;background:#1c1750;color:#fff;border:3px solid var(--line);box-shadow:none;border-radius:14px}#pick button[aria-pressed=true]{background:#8b27ff;border-color:#fff}
+#menu .foot p{min-height:4.2em;margin-top:0}
+button.soft{background:#2b2664;color:#fff;border-color:var(--line);font-size:20px;min-height:50px;box-shadow:none}#later{margin:0}
+#crew{background:#17123fd9;pointer-events:auto}#crew .foot{gap:10px}#crew .foot p{margin:0}
+.perk{-webkit-text-stroke:0;text-shadow:none;background:linear-gradient(var(--p1),var(--p2) 55%,var(--p3))!important;border:3px solid var(--ink)!important;box-shadow:inset 0 3px 0 #ffffff40,0 5px 0 var(--ink)!important;display:grid;grid-template-columns:44px 1fr;column-gap:12px;align-items:center;text-align:left;padding:9px 16px 7px!important;background:#2b2664;border:3px solid var(--line);color:#fff;min-height:72px}.perk svg{grid-row:1/3;width:44px;height:44px}.perk b{font-weight:400;font-size:21px;color:var(--gold);line-height:1;align-self:end}.perk span{font:800 16px/1.2 "Roboto Condensed","Arial Narrow",sans-serif;text-transform:none;align-self:start}
+#warp{position:fixed;inset:0;opacity:0;transition:opacity .35s;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 42%,#17123f 0 2.2deg,#3a2a8f 2.5deg 2.7deg,#17123f 3deg 5deg,#bfe9ff 5.2deg 5.35deg,#17123f 5.6deg 7.5deg),#17123f}#warp.on{opacity:1;animation:rush .5s linear infinite}@keyframes rush{from{scale:1}to{scale:1.35;rotate:2deg}}
+#end{opacity:0;transition:opacity .4s}
+#end.on{opacity:1}
+#rest{background:radial-gradient(#3a2c9acc,#140d3fe6 75%);justify-content:center;gap:30px;pointer-events:auto}#end.on,#crew{background:radial-gradient(ellipse at 50% 30%,#3a2c9ab3,#140d3ff0 80%)}.card p{font-weight:800;font-size:18px;text-shadow:0 2px 0 var(--ink)}
+#menu,#levels{padding:0!important;display:block!important;pointer-events:auto;overflow:hidden;background:#140d3f}
+#menu.hide,#levels.hide{display:none!important}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+#mbg{will-change:transform;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;pointer-events:none}
+#logo{will-change:transform;position:absolute;z-index:2;left:50%;width:min(86vw,460px);translate:-50% 0;filter:drop-shadow(0 8px 14px #0008);animation:pop .7s cubic-bezier(.3,1.6,.5,1) both,bob 3.4s ease-in-out .7s infinite;pointer-events:none}
+#hero{will-change:transform;position:absolute;left:50%;translate:-50% 0;transform-origin:50% 100%;filter:drop-shadow(0 6px 10px #0006);animation:rise .6s .15s cubic-bezier(.3,1.5,.5,1) both,sway 3.2s ease-in-out .8s infinite;pointer-events:none}
+#mshadow{position:absolute;left:50%;translate:-50% 0;border-radius:50%;background:radial-gradient(#0007,#0000 70%);pointer-events:none}
+@keyframes pop{from{transform:scale(.3) rotate(-8deg);opacity:0}}@keyframes bob{50%{transform:translateY(-7px) rotate(-1.2deg)}}@keyframes rise{from{transform:translateY(40px) scale(.8);opacity:0}}@keyframes sway{0%,100%{transform:rotate(-1.3deg)}50%{transform:rotate(1.3deg) scaleY(1.015)}}
+.big{position:absolute;min-height:0;padding:.44em 1.26em .22em!important;border-radius:28px;border:5px solid #0d3b22;background:linear-gradient(#c6f76a,#5ed43f 52%,#2fae3b);color:#fff;font:400 clamp(28px,min(11.5vw,6.2vh),46px)/1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.04em;-webkit-text-stroke:9px #0d3b22;paint-order:stroke fill;box-shadow:0 0 0 5px #fff,0 11px 0 5px #0d3b22,0 18px 26px 4px #0008;animation:pulse 1.6s ease-in-out infinite;-webkit-tap-highlight-color:transparent;overflow:hidden}
+.big:after{content:'';position:absolute;left:10%;right:10%;top:5px;height:36%;border-radius:20px;background:#ffffff59;pointer-events:none}
+.big:active{animation:none;transform:translateY(8px);box-shadow:0 0 0 5px #fff,0 3px 0 5px #0d3b22,0 8px 16px 4px #0008}
+@keyframes pulse{50%{transform:scale(1.05)}}
+#mplay{left:50%;translate:-50% 0;bottom:calc(max(5vh,30px) + 40px)}#mlinks{position:absolute;left:50%;translate:-50% 0;bottom:max(1.2vh,6px);display:flex;gap:6px;white-space:nowrap}#mlinks button{position:static;background:none!important;border:0!important;box-shadow:none!important;color:#cfc8ff;font-size:16px;text-decoration:underline;padding:8px 12px;min-height:0;animation:none}#mtw{position:absolute;left:0;right:0;width:auto!important;top:0;height:42%;pointer-events:none}#mtw i{position:absolute;width:var(--z);height:var(--z);background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:0;animation:twk 2.6s ease-in-out var(--d) infinite;filter:drop-shadow(0 0 4px #fff)}@keyframes twk{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+#mbeam{position:absolute;top:0;translate:-50% 0;opacity:0;pointer-events:none;clip-path:polygon(36% 0,64% 0,100% 100%,0 100%);background:repeating-linear-gradient(0deg,#ffffff22 0 3px,#0000 3px 26px),linear-gradient(#c8ffb000,#c8ffb066 40%,#9dff8acc);background-size:100% 26px,100% 100%;}
+#mshine{position:absolute;z-index:3;translate:-50% 0;pointer-events:none;overflow:hidden;-webkit-mask:url(logo.webp) 0 0/100% 100%;mask:url(logo.webp) 0 0/100% 100%;will-change:transform;animation:pop .7s cubic-bezier(.3,1.6,.5,1) both,bob 3.4s ease-in-out .7s infinite}#mshine:after{content:'';position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(105deg,#fff0,#ffffffa6 50%,#fff0);transform:translateX(-120%);will-change:transform;animation:shine 6s 1s infinite}
+@keyframes shine{0%{transform:translateX(-120%)}20%,100%{transform:translateX(330%)}}
+#mpuff{position:absolute;width:0;height:0;pointer-events:none}#mpuff i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:radial-gradient(#f2eeffe6,#cfc8ff80 60%,#0000 72%);opacity:0;scale:var(--s)}
+@keyframes puff{0%{transform:translate(0,0) scale(.3);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.4);opacity:0}}
+.mround{width:66px!important;position:absolute;right:max(16px,calc(env(safe-area-inset-right) + 10px));bottom:max(14px,calc(env(safe-area-inset-bottom) + 8px));width:66px;height:66px;min-height:0;padding:0!important;border-radius:50%!important;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#c58bff,#8b27ff 55%,#5d12c4)!important;border:4px solid #1d1640!important;box-shadow:0 0 0 4px #fff,0 8px 0 4px #1d1640,0 14px 22px 4px #0008!important;overflow:visible;-webkit-tap-highlight-color:transparent;animation:bpop .5s .2s cubic-bezier(.3,1.6,.5,1) both}
+.mround svg{width:42px;height:42px;margin-top:-6px;animation:cupwig 4.5s 2s infinite}
+.mround span{position:absolute;left:50%;bottom:-13px;translate:-50% 0;white-space:nowrap;padding:5px 8px 3px;border-radius:8px;background:var(--yel);border:3px solid #1d1640;color:#1d1640;font:400 12px/1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.04em;rotate:-4deg}
+.mround:active{transform:translateY(6px);box-shadow:0 0 0 4px #fff,0 2px 0 4px #1d1640!important}
+@keyframes cupwig{0%,84%,100%{transform:none}87%{transform:rotate(-14deg) scale(1.12)}90%{transform:rotate(11deg) scale(1.12)}93%{transform:rotate(-7deg)}96%{transform:rotate(3deg)}}
+@keyframes bpop{0%{transform:scale(0) rotate(-10deg)}}
+@keyframes bgin{from{transform:scale(1.2);filter:brightness(.25) saturate(.4)}}
+@keyframes ldrop{0%{transform:translateY(-140%) rotate(-8deg);opacity:0}10%{opacity:1}55%{transform:translateY(6%) scale(1.07,.9) rotate(2deg)}75%{transform:translateY(-2%) scale(.98,1.04)}100%{transform:none}}
+@keyframes beamdown{0%{transform:translateY(calc(var(--drop) * -1)) rotate(-10deg) scale(.8)}65%{transform:translateY(-26px) rotate(5deg) scale(.96)}80%{transform:translateY(0) scale(1.1,.86)}91%{transform:scale(.95,1.06)}100%{transform:none}}
+@keyframes look{25%{transform:rotate(-6deg)}60%{transform:rotate(6deg)}}
+@keyframes shin{0%{transform:scale(.15);opacity:0}80%{transform:scale(1.15);opacity:1}}
+@keyframes beamon{0%{opacity:0;transform:scaleX(.15)}14%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0;transform:scaleX(.5)}}
+@keyframes fadeup{from{opacity:0;transform:translateY(12px)}}
+#mdim{position:absolute;inset:0;width:auto!important;background:#0c0828;opacity:0;pointer-events:none;will-change:opacity}
+@keyframes bgin2{from{transform:scale(1.1)}}@keyframes dimout{from{opacity:.75}to{opacity:0}}
+@keyframes ldrop2{from{transform:translateY(-115%) scale(.92);opacity:0}}
+@keyframes heroin{from{transform:translateY(calc(var(--drop) * -1))}}
+@keyframes land{0%{transform:scale(1.07,.92)}100%{transform:none}}
+@keyframes beamin{from{opacity:0;transform:scaleX(.3)}to{opacity:.9;transform:none}}@keyframes beamout{to{opacity:0;transform:scaleX(.6)}}
+@keyframes shin2{from{transform:scale(.2);opacity:0}}
+@keyframes popb{from{transform:scale(0)}}
+#menu.intro #mbg{animation:bgin2 1.6s cubic-bezier(.2,.8,.2,1) both}
+#menu.intro #mdim{animation:dimout .9s ease-out both}
+#menu.intro #logo,#menu.intro #mshine{animation:ldrop2 .75s .15s cubic-bezier(.34,1.45,.64,1) both,bob 3.4s ease-in-out .95s infinite}
+#menu.intro #mbeam{animation:beamin .3s .35s ease-out both,beamout .45s 1.25s ease-in forwards}
+#menu.intro #hero{animation:heroin .85s .4s cubic-bezier(.2,.75,.3,1) both,land .32s 1.25s ease-out,sway 3.2s ease-in-out 1.6s infinite}
+#menu.intro #mshadow{animation:shin2 .85s .4s cubic-bezier(.2,.75,.3,1) both}
+#menu.intro #mpuff i{animation:puff .6s 1.2s ease-out both}
+#menu.intro #mplay{animation:popb .5s 1.3s cubic-bezier(.34,1.56,.64,1) both,pulse 1.6s ease-in-out 1.85s infinite}
+#menu.intro #mboard{animation:popb .45s 1.45s cubic-bezier(.34,1.56,.64,1) both}
+#menu.intro #mlinks{animation:fadeup .4s 1.55s ease-out both}
+#mset{right:auto;left:max(16px,calc(env(safe-area-inset-left) + 10px))}#mset svg{width:40px;height:40px;margin-top:-4px;animation:cogspin 9s linear infinite}
+@keyframes cogspin{to{transform:rotate(360deg)}}
+#menu.intro #mset{animation:popb .45s 1.5s cubic-bezier(.34,1.56,.64,1) both}
+#rest .foot{grid-template-columns:1fr!important;max-width:340px!important;gap:10px!important;padding:16px!important}
+#quick,#prow{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}#prow button{white-space:nowrap;font-size:16px!important}
+#quick .qb,#prow button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:4px 10px 0!important;font-size:17px}
+#quick svg,#prow svg{width:22px;height:22px;margin-top:-4px;flex:none}
+.qb.off{opacity:.55}.qb .xmark{display:none}.qb.off .xmark{display:inline}.qb.off .waves{display:none}
+.si .xmark{display:none}
+#restart,#resume{width:100%}
+#setscreen{position:fixed;inset:0;z-index:40;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;background:radial-gradient(circle at 20% 30%,#fff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 30%,#4a24a8,#140d3f 72%);animation:lbin .3s cubic-bezier(.3,1.3,.5,1)}#setscreen.hide{display:none}
+#setin{display:flex;flex-direction:column;gap:8px;width:min(100%,460px);margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px);color:#fff;text-align:left}
+.ptop{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.ptop h2{flex:1;margin:0;padding-top:4px;font:400 32px/1 "Luckiest Guy",Impact,sans-serif;color:var(--yel);letter-spacing:.02em;text-shadow:0 3px 0 #1d1640,0 0 18px #ffd23f55;text-align:left}
+.pback{width:48px;height:48px;min-height:0;padding:0!important;display:grid;place-items:center;border-radius:50%!important;background:rgba(255,255,255,.12)!important;border:2px solid rgba(255,255,255,.3)!important;box-shadow:none!important}.pback svg{width:24px;height:24px}
+.pico svg{width:44px;height:44px;display:block;animation:cogspin 9s linear infinite;filter:drop-shadow(0 0 10px #ffd23f66)}
+#setin h3{margin:10px 4px 0;font:400 14px/1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#cfc8ff}
+.sgroup{display:grid;gap:5px;padding:7px;border-radius:20px;background:rgba(22,15,60,.72);border:2px solid rgba(255,255,255,.1)}
+.srow{display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 10px 6px 8px;border-radius:14px;background:rgba(255,255,255,.06)}
+.srow.col{flex-wrap:wrap;row-gap:8px}.srow .sl{display:flex;align-items:center;gap:12px;flex:1 1 100%}
+.si{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12)}.si svg{width:21px;height:21px}
+.srow b{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding-top:3px;font:400 18px/1.1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.02em}
+.srow small,#gfxnote{font:700 13px/1.2 "Roboto Condensed",sans-serif;color:#cfc8ff;letter-spacing:0}
+#gfxnote{margin-left:auto;text-align:right}
+.tog{flex:none;position:relative;width:60px;height:34px;min-height:0;padding:0!important;border-radius:99px!important;border:0!important;background:rgba(255,255,255,.18)!important;box-shadow:inset 0 2px 6px #0007!important;transition:background .2s}
+.tog:after{content:'';position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0006;transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
+.tog.on{background:#3ddc6a!important}.tog.on:after{transform:translateX(26px)}
+.seg{flex:1 1 100%;display:flex;gap:4px;padding:4px;border-radius:99px;background:rgba(255,255,255,.1)}
+.seg button{flex:1;min-height:38px;padding:4px 8px 0!important;border-radius:99px!important;background:none!important;border:0!important;box-shadow:none!important;color:#fff;font:400 15px/1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.03em}
+.seg button.on{background:var(--yel)!important;color:#1d1640;box-shadow:0 4px 12px #ffbe2855!important}
+.sname{flex:1 1 100%;display:flex;gap:8px}.sname input{flex:1;min-width:0;height:46px;border-radius:14px;border:0;padding:0 14px;font:700 18px/1 "Roboto Condensed",sans-serif;color:#110d2e;background:#fff;user-select:text;-webkit-user-select:text}.sname button{min-height:46px!important;padding:0 20px!important;font-size:17px}
+.sbtn{flex:none;min-height:40px!important;padding:2px 14px 0!important;font-size:14px!important}
+.sbtn.danger{color:#ff8b9b!important;border-color:#ff6b8088!important}.sbtn.danger.armed{background:#ff4766!important;color:#fff!important}
+#setin .sbtn.wide{flex:1 1 100%;min-height:44px!important;font-size:16px!important}
+#setscreen #reportbox{width:100%;height:30vh;margin:0}
+#setver{margin:12px 0 0;text-align:center;font:700 13px/1 "Roboto Condensed",sans-serif;color:#8f86c8}
+#endmenu{justify-self:center}
+#lbscreen{position:absolute;inset:0;width:auto!important;z-index:8;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;background:radial-gradient(circle at 20% 30%,#fff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 30%,#4a24a8,#140d3f 72%);animation:lbin .3s cubic-bezier(.3,1.3,.5,1)}#lbscreen.hide{display:none}
+@keyframes lbin{from{opacity:0;transform:translateY(24px)}}
+#lbin{display:flex;flex-direction:column;align-items:stretch;gap:12px;width:min(100%,460px);margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 18px);color:#fff}
+#lbtop{display:flex;align-items:center;gap:12px}
+#lbtop h2{flex:1;margin:0;padding-top:4px;font:400 32px/1 "Luckiest Guy",Impact,sans-serif;color:var(--yel);letter-spacing:.02em;text-shadow:0 3px 0 #1d1640,0 0 18px #ffd23f55}
+#lbclose{width:48px;height:48px;min-height:0;padding:0!important;display:grid;place-items:center;border-radius:50%!important;background:rgba(255,255,255,.12)!important;border:2px solid rgba(255,255,255,.3)!important;box-shadow:none!important}#lbclose svg{width:24px;height:24px}
+#lbcup svg{width:46px;height:46px;display:block;animation:cupwig 4.5s 1s infinite;filter:drop-shadow(0 0 10px #ffd23f66)}
+#lbtabs{position:relative;touch-action:pan-x;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:4px 2px 6px;margin:0 -14px;padding-inline:14px;scroll-snap-type:x proximity}#lbtabs::-webkit-scrollbar{display:none}
+#lbtabs button{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:4px 15px 0!important;font:400 15px/1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.03em;scroll-snap-align:center;box-shadow:none}
+#lbtabs button i{width:14px;height:14px;margin-top:-3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,var(--c) 45%,#0006);box-shadow:0 0 8px var(--c)}
+#lbtabs button.on{background:var(--yel)!important;color:#1d1640;border:0!important;box-shadow:0 6px 16px #ffbe2855!important}
+#lbpod{position:relative;display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:6px;height:204px;padding:0 4px;isolation:isolate;margin-top:4px;overflow-x:clip}
+#lbpod:before{content:'';pointer-events:none;position:absolute;left:50%;top:-110px;width:340px;height:340px;margin-left:-170px;z-index:-1;border-radius:50%;background:repeating-conic-gradient(#ffd23f26 0 9deg,#0000 9deg 24deg);-webkit-mask:radial-gradient(#000 20%,#0000 66%);mask:radial-gradient(#000 20%,#0000 66%);animation:rays 24s linear infinite}
+@keyframes rays{to{transform:rotate(360deg)}}
+.pd{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
+.pdav{position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#2b2664;border:4px solid var(--m);box-shadow:0 0 0 3px #1d1640,0 0 18px var(--m);animation:popin .45s calc(var(--i) * .14s + .3s) cubic-bezier(.3,1.6,.5,1) both}
+.pd.p1 .pdav{width:66px;height:66px}.pdav svg{width:84%;height:84%}
+.pd.empty .pdav svg{opacity:.25;filter:grayscale(1)}
+.pdcrown{position:absolute;left:50%;top:-30px;width:40px;margin-left:-20px;animation:crown .6s calc(var(--i) * .14s + .55s) cubic-bezier(.3,1.6,.5,1) both,crownbob 2.4s ease-in-out 1.4s infinite}
+@keyframes crown{from{transform:translateY(-40px) rotate(-30deg);opacity:0}}@keyframes crownbob{50%{transform:translateY(-4px) rotate(-6deg)}}
+.pdname{max-width:100%;margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 16px/1.1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.02em;animation:popin .45s calc(var(--i) * .14s + .38s) cubic-bezier(.3,1.6,.5,1) both}
+.pdscore{font:400 15px/1.1 "Luckiest Guy",Impact,sans-serif;color:var(--yel);animation:popin .45s calc(var(--i) * .14s + .42s) cubic-bezier(.3,1.6,.5,1) both}
+.pdyou{margin-top:2px;padding:3px 7px 1px;border-radius:7px;background:#ff6b80;color:#fff;font:400 11px/1 "Luckiest Guy",Impact,sans-serif;animation:popin .45s calc(var(--i) * .14s + .45s) cubic-bezier(.3,1.6,.5,1) both}
+.pdblock{width:100%;height:var(--h);margin-top:6px;border-radius:14px 14px 4px 4px;display:grid;place-items:center;background:linear-gradient(#fff6 0 7px,#0000 7px),linear-gradient(var(--m),var(--m2));border:3px solid #1d1640;box-shadow:inset 0 -8px 0 #0002,0 8px 18px #0006;transform-origin:50% 100%;animation:grow .55s calc(var(--i) * .14s) cubic-bezier(.3,1.35,.5,1) both}
+.pdblock i{font:400 34px/1 "Luckiest Guy",Impact,sans-serif;font-style:normal;color:#fff;padding-top:6px;text-shadow:0 3px 0 #1d164099}
+.pd.p1{--m:#ffd23f;--m2:#ff9d1c;--h:78px}.pd.p2{--m:#e4e8ff;--m2:#99a1d6;--h:56px}.pd.p3{--m:#ffb07a;--m2:#c9672f;--h:40px}
+@keyframes grow{from{transform:scaleY(0)}}@keyframes popin{from{transform:scale(0);opacity:0}}
+#lbrows{list-style:none;margin:0;padding:7px;display:grid;gap:4px;border-radius:20px;background:rgba(22,15,60,.72);border:2px solid rgba(255,255,255,.1)}
+#lbrows li{display:flex;align-items:center;gap:10px;height:36px;padding:0 14px 0 6px;border-radius:13px;background:rgba(255,255,255,.06);font:400 17px/1 "Luckiest Guy",Impact,sans-serif;animation:rowin .35s calc(var(--i) * .045s + .35s) ease-out both}
+#lbrows li i{display:grid;place-items:center;width:28px;height:28px;padding-top:3px;border-radius:50%;background:rgba(255,255,255,.14);font-style:normal;font-size:14px;color:#cfc8ff}
+#lbrows li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding-top:3px}
+#lbrows li b{padding-top:3px;color:var(--yel)}
+#lbrows li.me{background:rgba(255,107,128,.35);box-shadow:inset 0 0 0 2px #ff6b80}#lbrows li.me i{background:#fff;color:#1d9a49}
+#lbrows li.sk{background:linear-gradient(90deg,#ffffff0d 30%,#ffffff22 50%,#ffffff0d 70%) 0 0/300% 100%;animation:skel 1.2s linear infinite}
+@keyframes skel{from{background-position:100% 0}to{background-position:-50% 0}}
+#lbrows p{margin:16px 8px;text-align:center;color:#cfc8ff;font-weight:700;font-size:16px}#lbrows p button{display:block;margin:12px auto 0;min-height:42px;font-size:16px}
+@keyframes rowin{from{opacity:0;transform:translateX(30px)}}
+#lbyou{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;border-radius:20px;background:linear-gradient(100deg,rgba(255,107,128,.42),rgba(139,39,255,.35));border:2px solid #ff6b80aa;box-shadow:0 8px 22px #0005;animation:fadeup .4s .6s both}
+#lbyou:empty{display:none}#lbyou .av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#2b2664;border:3px solid #fff}#lbyou .av svg{width:86%}
+#lbyou div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left}#lbyou b{font:400 19px/1.1 "Luckiest Guy",Impact,sans-serif}#lbyou small{font-weight:700;font-size:14px;color:#ffe2e7}
+#lbyou em{font:400 24px/1 "Luckiest Guy",Impact,sans-serif;font-style:normal;color:var(--yel);padding-top:3px}
+#lbname{align-self:center;min-height:42px!important;font-size:16px!important;padding:0 20px!important}
+#lbnamebox{display:flex;gap:8px;justify-content:center}#lbnamebox.hide{display:none}#lbnameinput{flex:1;min-width:0;height:46px;border-radius:14px;border:0;padding:0 14px;font:700 18px/1 "Roboto Condensed",sans-serif;color:#110d2e;background:#fff;user-select:text;-webkit-user-select:text}#lbnamesave{min-height:46px!important;padding:0 20px!important;font-size:18px}
+#lbline{display:block;margin-top:4px;font:400 16px/1.2 "Luckiest Guy",Impact,sans-serif;color:#ffd21f}#lbline:empty{display:none}#namebox{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 4px;color:#fff;font:400 16px/1.2 "Luckiest Guy",Impact,sans-serif;pointer-events:auto}#namebox.hide{display:none}#namebox>div{display:flex;gap:8px}#nameinput{width:min(52vw,210px);height:44px;border-radius:14px;border:0;padding:0 12px;font:700 18px/1 "Roboto Condensed",sans-serif;color:#110d2e;background:#fff;user-select:text;-webkit-user-select:text}#namesave{min-height:44px!important;padding:0 18px!important;font-size:18px}#maplist{position:absolute;left:50%;bottom:calc(max(5vh,30px) + 20px);translate:-50% 0;z-index:5;display:flex;flex-direction:column;gap:8px;width:min(78vw,300px);padding:14px;border-radius:22px;background:rgba(20,13,63,.94);box-shadow:0 10px 30px #0008}#maplist.hide{display:none}#maplist button{width:100%;min-height:46px;font-size:18px}
+#levels{background:radial-gradient(circle at 20% 30%,#ffffff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 40%,#3a1f8a,#140d3f 70%)}
+#levels:not(.hide){animation:slidein .35s ease-out}#menu:not(.hide):not(.first){animation:fadein .3s ease-out}@keyframes slidein{from{transform:translateX(40px);opacity:0}}@keyframes fadein{from{opacity:0}}
+#lvtop{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 18px);display:flex;align-items:center;gap:12px;padding:0 16px}
+#lvtop h2{margin:0;font-size:32px;color:#ffd100;-webkit-text-stroke:7px #110d2e;paint-order:stroke fill}
+.round{width:52px;height:52px;min-height:0;padding:0!important;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#8b27ff;color:#fff;border:4px solid #110d2e;box-shadow:0 5px 0 #110d2e}
+#stage{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 86px);bottom:196px}
+#route{position:absolute;inset:0;width:100%;height:100%}
+#pick{position:absolute;inset:0;display:block;margin:0}
+.node{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:16px;min-height:0;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;color:#fff;font:400 19px/1 "Luckiest Guy",Impact,sans-serif;width:auto}
+.node b{font-weight:400;-webkit-text-stroke:6px #110d2e;paint-order:stroke fill;white-space:nowrap}
+.orb{position:relative;display:flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:50%;border:4px solid #110d2e;overflow:hidden;box-shadow:inset -12px -14px 0 #0003;transition:transform .2s,box-shadow .2s}
+.orb u{position:absolute;display:block}
+.earth{background:#7cd957}.earth u:nth-child(1){left:-6%;top:12%;width:58%;height:40%;border-radius:45% 55% 60% 40%;background:#8b27ff;rotate:-20deg}.earth u:nth-child(2){right:4%;bottom:14%;width:40%;height:26%;border-radius:50% 40% 55% 45%;background:#2196ff;rotate:15deg}.earth u:nth-child(3){left:30%;bottom:-4%;width:34%;height:22%;border-radius:50%;background:#2f9a4c}
+.metro{background:#9aa7c4}.fun{background:repeating-conic-gradient(#ff5fa8 0 22.5deg,#ffd35a 0 45deg)}.fun u:nth-child(1){left:24%;top:24%;width:52%;height:52%;border-radius:50%;background:#fff;border:3px solid #110d2e;box-sizing:border-box}.fun u:nth-child(2){left:43%;top:43%;width:14%;height:14%;border-radius:50%;background:#e5383b}.metro u{bottom:-4px;width:14%;background:#3a4a78;border:2px solid #110d2e}.metro u:nth-child(1){left:14%;height:46%}.metro u:nth-child(2){left:32%;height:68%;background:#5b4bb0}.metro u:nth-child(3){left:50%;height:52%}.metro u:nth-child(4){left:68%;height:76%;background:#8b27ff}
+.neon{background:#5a2aa8;color:#e3d6ff}.soon .orb{width:64px;height:64px;background:#2d2380;color:#c9b8ff;font:400 30px/1 "Luckiest Guy",Impact,sans-serif;padding-top:5px;box-sizing:border-box}
+.node.locked{opacity:.6;pointer-events:none}.node.locked b{font-size:16px}
+.node[aria-pressed=true] .orb{transform:scale(1.14);box-shadow:inset -12px -14px 0 #0003,0 0 0 5px #ffd100,0 0 26px 8px #ffd10088}
+.node[data-p="1"] .orb{width:108px;height:108px}
+#peek{position:absolute;right:-64px;bottom:168px;height:min(25vh,220px);rotate:-13deg;filter:drop-shadow(0 6px 10px #0007);pointer-events:none;animation:peek 3s ease-in-out infinite}@keyframes peek{50%{transform:translateX(-10px) rotate(2deg)}}
+#lvbar{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);box-sizing:border-box;padding:14px 14px 18px;border-radius:24px;background:#3a1f8a;border:4px solid #110d2e;display:flex;align-items:center;gap:12px;text-align:left}
+#lvtext{flex:1;min-width:0}#lvtext #where{margin:0 0 4px;font:400 21px/1.1 "Luckiest Guy",Impact,sans-serif;color:#fff}#lvtext #brief{margin:0;min-height:0;font:600 13px/1.25 "Roboto Condensed","Arial Narrow",sans-serif;color:#d8d2ff;text-shadow:none;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.big.go{position:relative;flex:none;font-size:34px;padding:16px 26px 8px!important;border-radius:22px;-webkit-text-stroke:7px #0d3b22}
+#levels.warp{background:transparent;pointer-events:none;transition:background .4s .25s}#levels.warp>*:not(#stage){opacity:0;transition:opacity .25s}#levels.warp #stage>*:not(#pick){opacity:0;transition:opacity .25s}#levels.warp .node:not([aria-pressed=true]){opacity:0;transition:opacity .2s}#levels.warp .node[aria-pressed=true] .orb{transform:scale(16);opacity:0;transition:transform .75s cubic-bezier(.6,0,.85,.25),opacity .35s .4s}#levels.warp .node[aria-pressed=true] b{opacity:0}
+#mplay{width:auto!important;max-width:none!important;height:auto!important;min-height:0!important}
+#mplay{border:4px solid #1d1640!important;box-shadow:0 0 0 4px #fff,0 8px 0 4px #1d1640,0 14px 22px 4px #0008!important;text-shadow:0 3px 0 #1d164055}
+#mplay:active{transform:translateY(6px);box-shadow:0 0 0 4px #fff,0 2px 0 4px #1d1640!important}
+@media (orientation:landscape){.orb{width:70px;height:70px}.node[data-p="1"] .orb{width:78px;height:78px}.soon .orb{width:50px;height:50px}.node{gap:10px;font-size:16px}.big.go{align-self:center;width:auto}#stage{right:360px;bottom:12px}#lvbar{left:auto;right:16px;width:320px;top:calc(env(safe-area-inset-top) + 86px);bottom:auto;flex-direction:column;align-items:stretch;text-align:center}#peek{display:none}#lvtop h2{font-size:28px}}
+
+/* ===== v23: minimal, soft, satisfying ===== */
+:root{--glass:rgba(22,15,60,.68);--glass2:rgba(22,15,60,.8);--soft:0 6px 18px rgba(8,4,30,.22);--yel:#ffd23f;--grn:#3ddc6a;--red:#ff4766;--txt:#1d1640}
+button{color:var(--txt);-webkit-text-stroke:0;text-shadow:none;border:0!important;border-radius:999px;background:var(--yel);box-shadow:0 10px 24px rgba(255,190,40,.32);transition:transform .14s cubic-bezier(.3,1.7,.5,1),box-shadow .14s,background .2s;padding-top:6px!important}
+button:active{transform:scale(.94);box-shadow:0 4px 12px rgba(255,190,40,.28)}
+body button.soft{background:rgba(255,255,255,.1);color:#fff;border:2px solid rgba(255,255,255,.3)!important;box-shadow:none;font-size:20px;-webkit-text-stroke:0;backdrop-filter:blur(10px)}
+.big{background:var(--grn);color:#fff;-webkit-text-stroke:0;text-shadow:0 2px 0 rgba(0,0,0,.12);box-shadow:0 14px 34px rgba(40,210,100,.45);border:0!important;animation:breathe 2.4s ease-in-out infinite}
+.big:after{display:none}.big:active{animation:none;transform:scale(.94);box-shadow:0 6px 18px rgba(40,210,100,.4)}
+@keyframes breathe{50%{transform:scale(1.045);box-shadow:0 18px 40px rgba(40,210,100,.55)}}
+#clock,#mine,#ranks,.ico,#goals span:not(.hide){backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#clock{background:var(--glass);border:0;border-radius:20px;box-shadow:var(--soft);padding:7px 18px 1px;transition:background .3s}
+#timer{font-size:46px;color:#fff;-webkit-text-stroke:0;text-shadow:0 2px 10px rgba(0,0,0,.18);min-width:3.1ch}
+#clock.low{background:var(--red)}#clock.tick{animation:tick 1s infinite}@keyframes tick{0%{transform:scale(1.08)}30%{transform:scale(1)}}
+#mine{background:var(--glass);border:0;box-shadow:var(--soft);border-radius:16px;padding:6px 12px 6px 9px;gap:8px;transition:background .25s}
+#mine>svg{width:20px;height:20px}
+#held{font-size:16px;-webkit-text-stroke:0;color:#fff;padding-top:3px}
+#load{width:96px;height:6px;border:0;background:rgba(255,255,255,.18);box-shadow:none;border-radius:3px}
+#load i{background:#5ef0d0;box-shadow:none;border-radius:3px;transition:width .25s}#load i+i{background:#ffad4d}
+#mine.full{background:var(--yel);animation:bagnag .8s ease-in-out infinite}#mine.full #held{color:var(--txt)}#mine.full svg path{fill:var(--txt);stroke:var(--txt)}#mine.full svg path+path{fill:none}.full #load{background:rgba(29,22,64,.2)}.full #load i{background:var(--txt)}
+@keyframes bagnag{50%{scale:1.06}}
+#goals span:not(.hide){background:var(--glass);border:0!important;box-shadow:none;-webkit-text-stroke:0;color:#fff!important;border-radius:999px;padding:4px 10px 2px 7px;font-size:13px!important}
+#goals span.ready{background:var(--yel);color:var(--txt)!important}#goals span.out{background:var(--grn)}#goals span.boss{background:var(--red)}
+#ranks{background:var(--glass);border:0;box-shadow:var(--soft);border-radius:18px;padding:6px;gap:2px}
+#ranks li{background:transparent!important;box-shadow:none;height:25px;padding:0 9px 0 4px;border-radius:12px}
+#ranks li i{background:var(--c);border:0;-webkit-text-stroke:0;color:#fff;font-size:11px;width:18px;height:18px;padding-top:2px}
+#ranks li span{-webkit-text-stroke:0;color:#fff;font-size:14px}#ranks li span.long{font-size:11px}
+#ranks li b{-webkit-text-stroke:0;color:#fff;opacity:.85}
+#ranks li.me{background:var(--grn)!important;box-shadow:0 4px 12px rgba(40,210,100,.4)}#ranks li.me i{background:#fff;color:#1d9a49}#ranks li.me b{opacity:1}
+.ico{width:44px;min-height:44px;background:var(--glass);border:0!important;box-shadow:var(--soft)}
+.ico:active{box-shadow:var(--soft)}
+#toast{width:max-content;max-width:86%;font-size:22px;line-height:1.15;color:#fff;-webkit-text-stroke:0;text-shadow:none;padding:.5em 1em .32em;border-radius:22px;background:var(--glass2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--soft)}
+#toast.on{animation:boing .38s cubic-bezier(.3,1.6,.5,1)}@keyframes boing{0%{transform:translate(-50%,8px) scale(.7);opacity:0}}
+.plus{-webkit-text-stroke:0;color:#ffe14d;text-shadow:0 2px 6px rgba(0,0,0,.4)}.plus.huge{color:#ff5fae;text-shadow:0 3px 12px rgba(0,0,0,.4)}.plus.hit{-webkit-text-stroke:0;color:#fff;text-shadow:0 0 6px #ff007a,0 2px 4px rgba(0,0,0,.4)}
+.mark{-webkit-text-stroke:0;text-shadow:0 3px 10px rgba(0,0,0,.35)}
+.tag{border:0!important;border-radius:999px;padding:5px 11px 1px;font-size:19px;-webkit-text-stroke:0;color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.25);box-shadow:0 4px 10px rgba(0,0,0,.22)}
+.tag small{font-weight:800}
+.peek{border:0;-webkit-text-stroke:0;box-shadow:0 4px 10px rgba(0,0,0,.25)}.peek.bad{box-shadow:0 0 0 3px #fff,0 4px 10px rgba(0,0,0,.25)}
+#megabar{background:#ff3fa4;border:0;border-radius:999px;padding:7px 16px 3px;-webkit-text-stroke:0;box-shadow:0 10px 26px rgba(255,63,164,.45)}
+#megabar i{height:6px;border:0;background:rgba(255,255,255,.3);border-radius:3px}#megabar u{background:#fff}
+.card h1,.card h2{color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.35);font-size:clamp(42px,12vw,68px)}
+.card h1::before,.card h1::after,.card h2::before,.card h2::after{display:none}
+.card p{font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.4);color:#ece8ff}
+#report.quiet{background:none!important;box-shadow:none!important;border:0!important;color:#cfc8ff;font-size:15px;padding:8px 14px;margin-top:4px;text-decoration:underline}#report.has{color:#ffd21f}#reportbox{width:min(86vw,380px);height:34vh;margin-top:10px;border-radius:12px;border:0;padding:10px;font:12px/1.35 ui-monospace,monospace;color:#110d2e;background:#fff;pointer-events:auto}#reportbox.hide{display:none}
+#rest{background:rgba(12,8,36,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#end.on,#crew{background:linear-gradient(rgba(12,8,36,.15),rgba(12,8,36,.75))}
+#stats div{background:var(--glass);border:0;box-shadow:none;border-radius:18px;backdrop-filter:blur(12px)}
+#stats dt{color:#cfc8ff;font-weight:700}#stats dd{color:var(--yel);-webkit-text-stroke:0;text-shadow:none}
+.perk{background:var(--glass2)!important;border:0!important;box-shadow:none!important;border-radius:22px!important;backdrop-filter:blur(12px)}.perk b{color:var(--yel)}.perk svg path{stroke:none}
+#goals{display:none!important}
+#view{transition:filter 1.2s}#view.lost{filter:grayscale(.85) brightness(.7)}
+#confetti{position:fixed;inset:0;z-index:60;pointer-events:none;display:none}
+#end .endfoot{background:none;border:0;padding:0;gap:9px;max-width:380px}
+#end .endtop{display:grid;justify-items:center;gap:4px}
+#end.won h2{color:var(--yel);animation:winpop .7s cubic-bezier(.2,1.6,.4,1) both}#end.lost h2{color:#ff6b80;animation:losedrop .8s cubic-bezier(.3,1.3,.5,1) both}
+@keyframes winpop{0%{transform:scale(.2) rotate(-8deg);opacity:0}}@keyframes losedrop{0%{transform:translateY(-60px);opacity:0}60%{transform:translateY(6px) rotate(-3deg)}}
+#stars{display:flex;gap:6px;margin-bottom:-4px}#stars i{width:46px;height:46px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);background:rgba(255,255,255,.16);transform:scale(.6);transition:transform .35s cubic-bezier(.2,1.8,.4,1),background .2s}
+#stars i:nth-child(2){width:58px;height:58px;margin-top:-10px}#stars i.got{background:var(--yel);transform:scale(1);filter:drop-shadow(0 0 10px #ffd23f)}#stars i.miss{transform:scale(.85)}
+#podium{list-style:none;margin:0;padding:8px;display:grid;gap:4px;width:100%;border-radius:18px;background:var(--glass2);backdrop-filter:blur(12px)}
+#podium li{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px 0 4px;border-radius:12px;font:400 17px/1 "Luckiest Guy",Impact,sans-serif;color:#fff}
+#podium li i{display:grid;place-items:center;width:22px;height:22px;padding-top:3px;border-radius:50%;background:var(--c);font-style:normal;font-size:13px}#podium li span{flex:1;text-align:left;padding-top:3px}#podium li b{padding-top:3px}
+#podium li.me{background:var(--grn)}#podium li.me i{background:#fff;color:#1d9a49}
+#end.lost #podium li.me{background:rgba(255,107,128,.35)}
+#tally{display:grid;gap:2px;width:100%;padding:8px 4px;border-radius:18px;background:var(--glass2);backdrop-filter:blur(12px)}#tally div{display:flex;justify-content:space-between;font:400 16px/1.4 "Luckiest Guy",Impact,sans-serif;color:#cfc8ff;padding:0 10px;opacity:0;transform:translateX(-10px);transition:.25s}#tally div.on{opacity:1;transform:none}#tally b{color:#fff}
+#scorebox{display:grid;justify-items:center;position:relative;padding:6px 0}#scorebox small{font:700 13px/1 sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#cfc8ff}#score{font:400 62px/1 "Luckiest Guy",Impact,sans-serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.35)}
+#end.won #score{color:var(--yel)}#bestline{font:700 14px/1.2 sans-serif;color:#cfc8ff;min-height:17px}
+#newbest{position:absolute;right:-6px;top:4px;font:400 17px/1 "Luckiest Guy",Impact,sans-serif;font-style:normal;color:var(--txt);background:var(--yel);padding:7px 10px 4px;border-radius:12px;transform:rotate(12deg) scale(0);opacity:0}#newbest.on{animation:stamp .5s cubic-bezier(.2,1.8,.4,1) forwards}@keyframes stamp{0%{transform:rotate(30deg) scale(2.6);opacity:0}100%{transform:rotate(12deg) scale(1);opacity:1}}
+#gap{width:100%;display:grid;gap:4px}#gap i{display:block;height:10px;width:0;border-radius:5px;background:linear-gradient(90deg,#ff6b80,#ffb36b);transition:width 1.4s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 0 2px rgba(255,255,255,.12)}#gap span{font:700 14px/1 sans-serif;color:#ffb3bf}
+#career{font:700 13px/1 sans-serif!important;color:#a9a2d6!important;margin:0;text-shadow:none!important}
+#again.nudge{animation:nudge 1.6s ease-in-out infinite}@keyframes nudge{0%,70%,100%{transform:none}80%{transform:translateX(-5px)}90%{transform:translateX(5px)}}
+#end.lost #again{background:var(--yel);color:var(--txt);border:0!important;box-shadow:0 10px 24px rgba(255,190,40,.32)}
+.plus.one.minus{color:#c9cbe0!important}.plus.one{font-size:18px;color:#8dff6e!important;text-shadow:0 2px 5px rgba(0,0,0,.45);opacity:0;animation:none;transform:none}.plus.one.go{animation:one .75s ease-out forwards}@keyframes one{0%{opacity:0;transform:translate(-50%,4px) scale(.6)}18%{opacity:1;transform:translate(-50%,-6px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
+#bonus{position:fixed;left:50%;top:30%;z-index:41;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;text-align:center;width:min(88vw,420px);transition:opacity .25s,transform .35s cubic-bezier(.3,1.6,.5,1)}#bonus.on{opacity:1;transform:translate(-50%,-50%)}#bonus b{display:block;font:400 clamp(40px,13vw,58px)/1 "Luckiest Guy",Impact,sans-serif;color:#ffd21f;-webkit-text-stroke:8px #110d2e;paint-order:stroke fill;text-transform:uppercase}#bonus span{display:block;margin-top:10px;font:400 19px/1.2 "Luckiest Guy",Impact,sans-serif;color:#fff;-webkit-text-stroke:5px #110d2e;paint-order:stroke fill}
+#bossarrow{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 150px);z-index:31;width:84px;margin-left:-42px;text-align:center;pointer-events:none}#bossarrow.hide{display:none}#bossarrow svg{display:block;width:84px;height:84px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}#bossarrow b{display:block;margin-top:-8px;font:400 18px/1 "Luckiest Guy",Impact,sans-serif;color:#fff;-webkit-text-stroke:4px #110d2e;paint-order:stroke fill}
+#chasebar{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:16px;background:#ff2d4a;box-shadow:0 4px 14px rgba(255,45,74,.35);font:400 13px/1 "Luckiest Guy",Impact,sans-serif;color:#fff;pointer-events:none}#chasebar b{font-size:18px;font-weight:400;color:#ffd21f;min-width:36px}#chasebar>i{display:block;width:56px;height:8px;border-radius:4px;background:#ffffff55;overflow:hidden}#chasebar>i>i{display:block;height:100%;width:0;background:#fff}#chasebar.hide{display:none}#hud.chase #mine{display:none!important}
+#clock.chase{background:#ff2d4a!important;color:#fff}#clock.chase #timer{color:#fff}
+#feed{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;max-width:64vw}
+#feed div{font:400 15px/1.15 "Luckiest Guy",Impact,sans-serif;color:#fff;padding:0 2px;-webkit-text-stroke:4px #110d2e;paint-order:stroke fill;text-shadow:0 2px 6px rgba(0,0,0,.45);text-align:right;opacity:0;transform:translateX(24px);transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1)}
+#feed div.on{opacity:1;transform:none}
+#toast{background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;-webkit-text-stroke:5px #110d2e!important;paint-order:stroke fill;text-shadow:0 3px 10px rgba(0,0,0,.4)!important}#notice{color:#ff5a76;font-size:23px;padding:0 6px}
+#ranks.wait{opacity:0;transform:translateX(-16px);pointer-events:none}#ranks{transition:opacity .5s,transform .5s cubic-bezier(.3,1.4,.5,1)}
+#count3{position:fixed;left:50%;top:38%;z-index:40;pointer-events:none;font:400 clamp(96px,30vw,150px)/1 "Luckiest Guy",Impact,sans-serif;color:#fff;text-shadow:0 6px 30px rgba(10,6,40,.45),0 2px 0 rgba(10,6,40,.25);transform:translate(-50%,-50%);opacity:0}
+#count3{transition:opacity .25s}#count3.go{color:var(--yel)}#count3.on{opacity:1;animation:cnt .45s cubic-bezier(.2,1.5,.4,1)}@keyframes cnt{0%{transform:translate(-50%,-50%) scale(2.2);opacity:0}}
+#warpfx{position:fixed;inset:0;width:100%;height:100%;z-index:50;pointer-events:none;display:none}
+
+/* end screen always fits: sizes follow screen height, and it scrolls if a phone is very short */
+#end{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;pointer-events:auto;padding-top:calc(env(safe-area-inset-top) + clamp(8px,2vh,22px));padding-bottom:calc(env(safe-area-inset-bottom) + clamp(10px,2vh,24px));gap:clamp(6px,1.4vh,16px)}
+#end .endtop{gap:clamp(0px,.6vh,6px)}
+#end #stars i{width:clamp(30px,5vh,46px);height:clamp(30px,5vh,46px)}#end #stars i:nth-child(2){width:clamp(38px,6.4vh,58px);height:clamp(38px,6.4vh,58px);margin-top:-8px}
+#end h2{font-size:clamp(30px,5.4vh,46px)!important;line-height:1!important;margin:0!important}
+#end #why{margin:0;font-size:clamp(14px,2.05vh,18px)!important;line-height:1.25!important;max-width:34em}
+#end .endfoot{gap:clamp(5px,1.1vh,10px)!important}
+#end #podium{padding:clamp(4px,.8vh,8px)}#end #podium li{height:clamp(24px,3.7vh,32px);font-size:clamp(14px,2.1vh,17px)}
+#end #tally{padding:clamp(4px,.8vh,8px) 4px}#end #tally div{font-size:clamp(13px,2vh,16px);line-height:1.3}
+#end #scorebox{padding:0}#end #score{font-size:clamp(40px,7vh,62px)}
+#end #bestline,#end #lbline{font-size:clamp(13px,1.9vh,16px)}
+#end #next{width:100%;white-space:nowrap;font-size:clamp(17px,2.8vh,24px)!important;min-height:clamp(46px,6.4vh,58px)!important;padding:4px 14px 0!important}
+#endrow{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#endrow button{width:100%;white-space:nowrap;font-size:clamp(15px,2.3vh,19px)!important;min-height:clamp(44px,6vh,52px)!important;padding:4px 10px 0!important}
+#end #career{font-size:12px!important}
+
+/* map logos: one for each planet, shown during the countdown */
+#maplogo{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + clamp(14px,3vh,34px));z-index:7;pointer-events:none;display:none;font-family:"Luckiest Guy",Impact,sans-serif;text-align:center;white-space:nowrap;filter:drop-shadow(0 8px 14px #0007)}
+#maplogo.on{display:block;animation:mlin .75s cubic-bezier(.3,1.5,.5,1) both}#maplogo.off{display:block;animation:mlout .45s cubic-bezier(.5,0,.8,.4) both}
+@keyframes mlin{0%{transform:translateY(-160px) scale(.7) rotate(-6deg);opacity:0}55%{opacity:1}100%{transform:none}}@keyframes mlout{to{transform:translateY(-140px) scale(1.15);opacity:0}}
+#maplogo b,#maplogo em{font-weight:400;font-style:normal;display:inline-block}
+.lgx{position:relative;display:inline-flex;align-items:center;gap:8px}
+.lg1 b{position:relative;font-size:clamp(38px,11vw,54px)}.lg1 b>span{position:relative;color:#fff;text-shadow:2.5px 0.0px 0 #1d7a3c,2.3px 1.0px 0 #1d7a3c,1.8px 1.8px 0 #1d7a3c,1.0px 2.3px 0 #1d7a3c,0.0px 2.5px 0 #1d7a3c,-1.0px 2.3px 0 #1d7a3c,-1.8px 1.8px 0 #1d7a3c,-2.3px 1.0px 0 #1d7a3c,-2.5px 0.0px 0 #1d7a3c,-2.3px -1.0px 0 #1d7a3c,-1.8px -1.8px 0 #1d7a3c,-1.0px -2.3px 0 #1d7a3c,-0.0px -2.5px 0 #1d7a3c,1.0px -2.3px 0 #1d7a3c,1.8px -1.8px 0 #1d7a3c,2.3px -1.0px 0 #1d7a3c,4.5px 0.0px 0 #1d7a3c,4.2px 1.7px 0 #1d7a3c,3.2px 3.2px 0 #1d7a3c,1.7px 4.2px 0 #1d7a3c,0.0px 4.5px 0 #1d7a3c,-1.7px 4.2px 0 #1d7a3c,-3.2px 3.2px 0 #1d7a3c,-4.2px 1.7px 0 #1d7a3c,-4.5px 0.0px 0 #1d7a3c,-4.2px -1.7px 0 #1d7a3c,-3.2px -3.2px 0 #1d7a3c,-1.7px -4.2px 0 #1d7a3c,-0.0px -4.5px 0 #1d7a3c,1.7px -4.2px 0 #1d7a3c,3.2px -3.2px 0 #1d7a3c,4.2px -1.7px 0 #1d7a3c,0 7px 0 #0d3b22,0 9px 10px #0006}.lg1 b em{font-size:.62em;color:#ffd23f}.lg1 b::before{white-space:nowrap}.lg1 svg{width:clamp(46px,13vw,62px);animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lg2{display:inline-grid;justify-items:center}.lg2 svg{width:clamp(250px,72vw,360px);height:auto;margin-bottom:-18px}.lg2 b{position:relative;font-size:clamp(36px,10.5vw,52px);letter-spacing:.03em}.lg2 b>span{position:relative;color:transparent;background:linear-gradient(#ffffff 30%,#bcd6ff 58%,#6f9ae0);-webkit-background-clip:text;background-clip:text}
+.lg2 b::before,.lg7 b::before{content:attr(data-t);position:absolute;inset:0;-webkit-text-stroke:10px #14204a;color:#14204a;text-shadow:0 6px 0 #0a1230}
+.lg3{display:inline-grid;justify-items:center}.lg3 svg{width:clamp(240px,70vw,340px);margin-bottom:-14px}.lg3 b{font-size:clamp(42px,12.5vw,60px)}.lg3 i{display:inline-block;font-style:normal;color:var(--c);-webkit-text-stroke:8px #fff;paint-order:stroke fill;text-shadow:0 5px 0 #1d1640;animation:wave 1.2s ease-in-out calc(var(--i) * .09s) infinite}
+@keyframes wave{50%{transform:translateY(-8px) rotate(-4deg)}}
+.lg4{padding:10px 22px 8px;border-radius:18px;border:3px solid #3a2f52;background:repeating-linear-gradient(0deg,#241a33 0 13px,#1a1226 13px 15px),#241a33;display:inline-grid;line-height:.95}
+.lg4 b{font-size:clamp(40px,12vw,58px);color:#fff7fd;text-shadow:0 0 4px #fff,0 0 10px #ff2fd0,0 0 22px #ff2fd0,0 0 40px #ff2fd0;animation:flick 3.2s steps(1) infinite}.lg4 b+b{color:#effeff;font-size:clamp(30px,9vw,44px);text-shadow:0 0 4px #fff,0 0 10px #00e5ff,0 0 22px #00e5ff,0 0 40px #00e5ff;animation-delay:1.1s;letter-spacing:.12em}
+@keyframes flick{0%,100%{opacity:1}8%{opacity:.35}10%{opacity:1}12%{opacity:.5}14%{opacity:1}}
+.lg5{display:inline-grid;justify-items:center}.lg5 svg.crown{width:clamp(40px,11vw,54px);margin-bottom:-6px}.lg5 .rib{position:relative;width:clamp(260px,76vw,360px)}.lg5 .rib svg{width:100%;display:block}.lg5 .rib b{position:absolute;left:0;right:0;top:50%;translate:0 -46%;font-size:clamp(30px,8.8vw,42px);color:#5a2e14;letter-spacing:.06em;text-shadow:0 2px 0 #f8ebc8}
+.lg6{padding:8px 10px 10px;border-radius:14px;background:#16181d;border:3px solid #3a3f4c;display:inline-grid;gap:6px;justify-items:center}.lg6 small{font:700 13px/1 "Roboto Condensed",sans-serif;letter-spacing:.3em;color:#ffd21f;display:flex;gap:6px;align-items:center}.lg6 small svg{width:16px}
+.lg6 .fl{display:flex;gap:4px}.lg6 .fl i{position:relative;display:grid;place-items:center;width:clamp(30px,8.6vw,40px);height:clamp(40px,11vw,52px);border-radius:5px;background:linear-gradient(#2c3038 50%,#23262d 50%);font:700 clamp(26px,7.6vw,36px)/1 "Roboto Condensed",sans-serif;font-style:normal;color:#ffd21f;animation:flap .5s cubic-bezier(.3,1.4,.5,1) calc(.3s + var(--i) * .08s) both}.lg6 .fl i::after{content:'';position:absolute;left:0;right:0;top:50%;height:2px;background:#0c0d10}
+@keyframes flap{0%{transform:rotateX(90deg);color:#fff}60%{color:#fff}100%{transform:none}}
+.lg7{display:inline-grid;justify-items:center;animation:shake .5s .75s steps(2) 2}.lg7 .top{display:flex;align-items:center;gap:6px}.lg7 svg.bio{width:clamp(36px,10vw,48px);animation:spin 10s linear infinite}
+.lg7 b{position:relative;font-size:clamp(34px,10vw,50px);letter-spacing:.02em}.lg7 b>span{position:relative;color:transparent;background:radial-gradient(circle at 20% 30%,#0003 0 2px,transparent 3px) 0 0/13px 11px,radial-gradient(circle at 70% 60%,#0002 0 1.5px,transparent 2.5px) 0 0/9px 13px,linear-gradient(#ffd06a,#ff8a1f 45%,#b8441c 75%,#6a2410);-webkit-background-clip:text;background-clip:text}.lg1 b em{font-style:normal}
+.lg7 b::before{-webkit-text-stroke:10px #1a0f0a;color:#1a0f0a;text-shadow:0 6px 0 #000}
+.lg7 .drip{width:clamp(220px,64vw,320px);height:18px;margin-top:-6px}.lg7 em{margin-top:-2px;padding:5px 16px 2px;font-size:clamp(20px,5.6vw,26px);letter-spacing:.35em;color:#1a1a1a;background:repeating-linear-gradient(-45deg,#ffc81f 0 12px,#1a1a1a 12px 22px);border:3px solid #1a1a1a;border-radius:6px;text-shadow:0 0 0 #000}.lg7 em span{background:#ffc81f;padding:2px 8px 0;border-radius:3px}
+@keyframes shake{50%{transform:translate(2px,-1px) rotate(.6deg)}}
+.lg8{position:relative;padding:14px 24px 10px;border-radius:14px;background:linear-gradient(#d4213a,#a01428);border:4px solid #ffc81f;box-shadow:inset 0 0 0 3px #7a0e1e;display:inline-flex;align-items:center;gap:10px}
+.lg8 b{font-size:clamp(34px,10vw,48px);color:#fff3d6;-webkit-text-stroke:6px #7a0e1e;paint-order:stroke fill;text-shadow:0 4px 0 #5a0814,0 0 18px #ffd86a88;letter-spacing:.03em}.lg8 svg{width:clamp(38px,10vw,48px)}
+.lg8 .bl{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:#fff6c2;box-shadow:0 0 8px 2px #ffd86a;animation:bulb 1s steps(1) infinite}.lg8 .bl.k{animation-delay:.5s}
+@keyframes bulb{50%{background:#8a6a2a;box-shadow:none}}
+
+/* progression: space cash, galaxy tour, locker */
+svg.cash{width:30px;height:19px;flex:none;display:inline-block;vertical-align:-3px}
+#mcash{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 10px);left:max(12px,calc(env(safe-area-inset-left) + 8px));display:flex;align-items:center;gap:7px;min-height:0;padding:5px 14px 3px 7px!important;border-radius:99px!important;background:rgba(20,13,63,.86)!important;border:2px solid rgba(255,255,255,.28)!important;box-shadow:0 4px 14px #0006!important;color:#fff;font:400 18px/1 "Luckiest Guy",Impact,sans-serif;width:auto!important;animation:fadeup .4s .2s both}
+#menu.intro #mcash{animation:fadeup .4s 1.6s ease-out both}
+#mset.mround{top:calc(env(safe-area-inset-top) + 9px);bottom:auto;right:max(12px,calc(env(safe-area-inset-right) + 8px));left:auto;width:46px!important;height:46px;border-width:3px!important;box-shadow:0 0 0 3px #fff,0 5px 0 3px #1d1640,0 9px 14px 2px #0007!important}#mset.mround svg{width:28px;height:28px;margin:0}#mset.mround span{display:none}
+#mlocker{right:auto;left:max(16px,calc(env(safe-area-inset-left) + 10px))}#mlocker svg{width:44px;height:44px;margin-top:-4px;transform-origin:50% 25%;animation:swing 3.2s ease-in-out 2s infinite}
+@keyframes swing{0%,70%,100%{transform:none}78%{transform:rotate(9deg)}86%{transform:rotate(-7deg)}93%{transform:rotate(3deg)}}
+#menu.intro #mlocker{animation:popb .45s 1.5s cubic-bezier(.34,1.56,.64,1) both}
+#mnext{position:static;display:flex;align-items:center;gap:7px;min-height:0;padding:5px 10px 3px 12px!important;border-radius:99px!important;background:rgba(20,13,63,.86)!important;border:2px solid rgba(255,255,255,.28)!important;box-shadow:0 4px 14px #0006!important;color:#fff!important;text-decoration:none!important;font:400 16px/1 "Luckiest Guy",Impact,sans-serif!important;letter-spacing:.02em}
+#mnext small{font:700 11px/1 "Roboto Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#cfc8ff;margin-top:-2px}#mnext i{width:13px;height:13px;margin-top:-3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,var(--c) 45%,#0007);box-shadow:0 0 8px var(--c)}#mnext svg{width:15px;height:15px;margin-top:-3px}
+#mnext.new{border-color:#ffd23f!important;box-shadow:0 0 0 3px #ffd23f55,0 4px 14px #0006!important}#mnext.new small::after{content:' · NEW';color:#ffd23f}
+#galaxy{position:absolute;inset:0;width:auto!important;z-index:8;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:radial-gradient(circle at 20% 30%,#fff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 30%,#4a24a8,#140d3f 72%);animation:lbin .3s cubic-bezier(.3,1.3,.5,1)}#galaxy.hide{display:none}
+#gain{display:flex;flex-direction:column;gap:10px;width:min(100%,460px);margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px);color:#fff;text-align:left}
+#gasum{margin:0 4px;font:700 14px/1.2 "Roboto Condensed",sans-serif;color:#cfc8ff}.gahelp{margin:4px 6px 0;font:700 13px/1.35 "Roboto Condensed",sans-serif;color:#8f86c8;text-align:center}
+#galist{display:grid;gap:10px}#galist ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ghead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 4px 0;font:400 20px/1.1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.02em}.ghead em{font:700 11px/1 "Roboto Condensed",sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;padding:5px 9px;border-radius:99px;background:#ffffff1c;color:#cfc8ff}.ghead em.on{background:#3ddc6a;color:#0d3b22}
+#galist li.soon{opacity:.55;border-style:dashed}#galist li.soon.mega{opacity:.85;border-color:#ffd23f88}
+#galist li{position:relative;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;border-radius:20px;background:rgba(22,15,60,.72);border:2px solid rgba(255,255,255,.1);animation:rowin .35s calc(var(--i) * .05s + .1s) ease-out both}
+#galist li:not(:last-child)::after{content:'';position:absolute;left:33px;top:100%;width:0;height:10px;border-left:3px dotted #8f86c8}
+#galist .orb{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffffaa,var(--c) 42%,#0009);box-shadow:0 0 16px var(--c);font:400 22px/1 "Luckiest Guy",Impact,sans-serif;font-style:normal;color:#fff}
+#galist li.lock .orb{background:radial-gradient(circle at 35% 30%,#ffffff33,#3a3366 50%,#1a1540);box-shadow:none;color:#8f86c8}
+#galist li div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}#galist li b{font:400 19px/1.1 "Luckiest Guy",Impact,sans-serif;padding-top:3px}#galist li small{font:700 13px/1.2 "Roboto Condensed",sans-serif;color:#cfc8ff}
+#galist li.lock b{color:#8f86c8}#galist li.nx{border-color:#ffd23f;box-shadow:0 0 0 3px #ffd23f33}#galist li.nx small{color:#ffd23f}
+.gst{display:flex;gap:3px}.gst i{width:18px;height:18px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);background:rgba(255,255,255,.18)}.gst i.on{background:var(--yel)}
+#locker{position:fixed;inset:0;z-index:40;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;background:radial-gradient(circle at 20% 30%,#fff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 30%,#4a24a8,#140d3f 72%);animation:lbin .3s cubic-bezier(.3,1.3,.5,1)}#locker.hide{display:none}
+#lkin{display:flex;flex-direction:column;gap:10px;width:min(100%,460px);margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px 0;color:#fff;text-align:left;min-height:100%}
+.cashpill{display:flex;align-items:center;gap:6px;padding:5px 12px 3px 6px;border-radius:99px;background:rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.22);font:400 17px/1 "Luckiest Guy",Impact,sans-serif}
+#lkstage{position:relative;flex:none;height:clamp(200px,34vh,320px);border-radius:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 92%,#00000066 0 22%,transparent 23%),radial-gradient(circle at 50% 45%,#ffffff2e,transparent 62%),linear-gradient(#2c1d6e,#1a1248);border:2px solid rgba(255,255,255,.12)}
+#lkstage::before{content:'';position:absolute;left:50%;top:-10%;width:70%;height:110%;translate:-50% 0;background:linear-gradient(#fff6d040,transparent 85%);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);pointer-events:none}
+#lkcv{position:absolute;inset:0;width:100%;height:100%}#lkstage.pop{animation:lkpop .5s cubic-bezier(.3,1.6,.5,1)}@keyframes lkpop{40%{transform:scale(1.03);box-shadow:0 0 0 4px #ffd23f,0 0 40px #ffd23f88}}
+#lkname{position:absolute;left:0;right:0;bottom:10px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}#lkname b{font:400 22px/1 "Luckiest Guy",Impact,sans-serif;text-shadow:0 2px 0 #1d1640}#lkname small{padding:3px 10px 1px;border-radius:99px;color:#1d1640;font:400 12px/1 "Luckiest Guy",Impact,sans-serif;letter-spacing:.06em}
+#lktabs{display:flex;gap:8px}#lktabs button{flex:1;min-height:42px;padding:4px 10px 0!important;font:400 17px/1 "Luckiest Guy",Impact,sans-serif;box-shadow:none}#lktabs button.on{background:var(--yel)!important;color:#1d1640;border:0!important}
+#lkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lk{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0;padding:6px 4px 8px!important;border-radius:16px!important;background:rgba(22,15,60,.78)!important;border:2px solid var(--tc)!important;box-shadow:none!important;color:#fff;font:400 13px/1.1 "Luckiest Guy",Impact,sans-serif;transition:transform .15s}
+.lk img,.lk .nohat{width:100%;aspect-ratio:1;border-radius:12px;background:radial-gradient(circle at 50% 55%,#ffffff22,transparent 70%)}.lk .nohat{display:block;background:radial-gradient(circle at 50% 50%,transparent 38%,#8f86c8 39% 44%,transparent 45%),linear-gradient(45deg,transparent 47%,#8f86c8 48% 52%,transparent 53%);background-size:60% 60%;background-repeat:no-repeat;background-position:center}
+.lk b{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:2px}.lk .pr{display:flex;align-items:center;gap:4px;font-size:12px;color:#cfc8ff}.lk .pr svg.cash{width:20px;height:13px}
+.lk.sel{transform:scale(1.04);box-shadow:0 0 0 3px #fff!important}.lk.worn::after{content:'✓';position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#3ddc6a;color:#0d3b22;display:grid;place-items:center;font:400 13px/1 "Luckiest Guy",sans-serif;border:2px solid #fff}
+#lkbuy{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 12px);margin-top:auto;margin-bottom:calc(env(safe-area-inset-bottom) + 12px);min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:21px;box-shadow:0 10px 26px #0008}#lkbuy svg.cash{width:32px;height:20px}#lkbuy:disabled{opacity:1;background:#2f2766!important;color:#cfc8ff!important;box-shadow:0 0 0 2px #ffffff33,0 10px 26px #0008!important}#lkgrid{margin-bottom:6px}
+#cashrow{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:4px;padding:4px 14px 2px 8px;border-radius:14px;background:rgba(61,220,106,.16);border:2px solid #3ddc6a88;font:400 19px/1 "Luckiest Guy",Impact,sans-serif;color:#b8f5c8}#cashrow.hide{display:none}#cashrow small{font:700 12px/1.2 "Roboto Condensed",sans-serif;color:#cfc8ff;text-align:left;max-width:58%}#cashrow small:empty{display:none}
+#discover{margin-top:4px;padding:6px 14px 3px;border-radius:12px;background:var(--c);color:#1d1640;font:400 16px/1.1 "Luckiest Guy",Impact,sans-serif;box-shadow:0 0 0 3px #fff,0 0 24px var(--c);animation:popin .5s cubic-bezier(.3,1.6,.5,1)}#discover.hide{display:none}
+#endrow:has(#again.hide){grid-template-columns:1fr}

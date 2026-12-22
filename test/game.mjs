@@ -1,0 +1,75 @@
+/* the real game in a phone-sized browser: it loads, every menu opens, every map plays through to the results, and the tutorial can be finished */
+import { chromium } from 'playwright';
+import http from 'http';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+const dir = fileURLToPath(new URL('../app/src/main/assets/game/', import.meta.url));
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
+const server = http.createServer((q, r) => { const file = dir + (q.url.split('?')[0].slice(1) || 'index.html'); if (!fs.existsSync(file)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] || 'application/octet-stream' }); r.end(fs.readFileSync(file)); });
+await new Promise(ok => server.listen(0, ok));
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const bot = fs.readFileSync(fileURLToPath(new URL('./bot.js', import.meta.url)), 'utf8');
+let failed = 0;
+
+async function test(name, run) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('response', r => { if (r.status() === 404 && !r.url().endsWith('favicon.ico')) errors.push('missing file ' + r.url()); });
+  await page.route('https://*.supabase.co/**', r => r.fulfill({ json: [] }));
+  try {
+    await page.goto(`http://localhost:${server.address().port}/`);
+    await page.waitForFunction(() => window.game && !document.getElementById('boot'), null, { timeout: 60000 });
+    await page.addScriptTag({ content: '(() => {' + bot + ';window.mkbot = bot; })();' });
+    await run(page);
+    if (errors.length) throw new Error(errors.slice(0, 3).join(' | '));
+    console.log('ok   ' + name);
+  } catch (e) { failed++; console.log(`FAIL ${name}: ${e.message.split('\n')[0]}${errors.length ? ' | ' + errors.slice(0, 3).join(' | ') : ''}`); }
+  await page.close();
+}
+const check = (ok, what) => { if (!ok) throw new Error(what); };
+/* play fast: the screen is only drawn once at the end */
+const play = (page, seconds) => page.evaluate(seconds => {
+  const G = window.game, render = G.gl.render; G.gl.render = () => {}; G.sim.auto = window.mkbot(G.sim, 1);
+  for (let i = 0; i < 60 * seconds; i++) { G.steer([0, 1]); G.tick(1 / 60); }
+  G.gl.render = render; G.snap(); G.tick(1 / 60);
+  return { mode: G.mode, count: G.sim.swarms[1].count };
+}, seconds);
+
+await test('menus open and stay on screen', async page => {
+  for (const [open, panel, close] of [['mset', 'settings', 'setclose'], ['mlocker', 'locker', 'lkclose'], ['mboard', 'board', 'lbclose'], ['mnext', 'galaxy', 'gaclose']]) {
+    await page.evaluate(id => document.getElementById(id).click(), open);
+    await page.waitForTimeout(600);
+    const wide = await page.evaluate(() => document.scrollingElement.scrollWidth);
+    check(wide <= 390, `${panel} is wider than the screen (${wide}px)`);
+    await page.evaluate(id => document.getElementById(id).click(), close);
+  }
+  await page.evaluate(() => { document.getElementById('mset').click(); document.getElementById('howbtn').click(); document.getElementById('hoclose').click(); document.getElementById('setclose').click(); });
+});
+
+for (const planet of [1, 2, 3, 4, 5, 6, 7, 8]) await test(`map ${planet} plays through to the results`, async page => {
+  await page.evaluate(p => { localStorage.setItem('an-tut', '1'); const G = window.game; G.halt(); G.choose(p); G.start(); }, planet);
+  const mid = await play(page, 40);
+  check(mid.mode === 'play', `expected to be playing, was ${mid.mode}`);
+  check(mid.count >= 10, `only ${mid.count} gathered in 40 seconds`);
+  await page.evaluate(() => { const S = window.game.sim; S.swarms[1].stored += 2500; S.t = S.TUNE.time - .1; });
+  await play(page, 75);
+  await page.waitForFunction(() => !document.getElementById('end').classList.contains('hide'), null, { timeout: 45000 }).catch(() => { throw new Error('the results screen never appeared'); });
+});
+
+await test('pause and resume', async page => {
+  await page.evaluate(() => { localStorage.setItem('an-tut', '1'); const G = window.game; G.halt(); G.choose(1); G.start(); });
+  await play(page, 10);
+  const r = await page.evaluate(() => { const G = window.game, el = id => document.getElementById(id); el('pause').click(); const t = G.sim.t; for (let i = 0; i < 120; i++) G.tick(1 / 60); const still = G.sim.t === t; el('resume').click(); return { still, mode: G.mode }; });
+  check(r.still, 'the round kept running while paused');
+  check(r.mode === 'play', 'resume did not return to the round');
+});
+
+await test('the tutorial can be finished', async page => {
+  await page.evaluate(() => { const G = window.game; G.halt(); G.choose(1); G.start(); });
+  await play(page, 110);
+  check(await page.evaluate(() => localStorage.getItem('an-tut') === '1'), 'the tutorial did not finish');
+});
+
+await browser.close();
+server.close();
+process.exit(failed ? 1 : 0);

@@ -1,0 +1,20 @@
+/* the rules on their own, no browser: every planet builds, has people and streets, and survives a minute of play */
+import { createRequire } from 'module';
+import { fileURLToPath } from 'url';
+const require = createRequire(import.meta.url), game = fileURLToPath(new URL('../app/src/main/assets/game/', import.meta.url));
+require(game + 'sim.js');
+const bot = require('./bot.js'), { PlanetSim } = globalThis;
+let failed = 0;
+for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) {
+  try {
+    const S = PlanetSim.create(5, { planet: p }), me = S.swarms[1];
+    S.auto = bot(S, 1);
+    for (let i = 0; i < 60 * 60; i++) { S.step(1 / 60); S.events.length = 0; }
+    const bad = Array.from(S.P).some(v => !Number.isFinite(v));
+    if (bad) throw new Error('a position is not a number');
+    if (S.props.length < 500) throw new Error(`only ${S.props.length} things on the planet`);
+    if (me.count < 10) throw new Error(`the test player only gathered ${me.count} in a minute`);
+    console.log(`ok   ${S.place.name}: ${me.count} gathered in a minute`);
+  } catch (e) { failed++; console.log(`FAIL planet ${p}: ${e.message}`); }
+}
+process.exit(failed ? 1 : 0);

@@ -1,0 +1,6 @@
+{
+  "name": "act-natural-tests",
+  "private": true,
+  "scripts": { "test": "node test/rules.mjs && node test/game.mjs" },
+  "devDependencies": { "playwright": "1.66.0" }
+}
