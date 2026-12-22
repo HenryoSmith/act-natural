@@ -42,8 +42,11 @@ function size() {
 }
 const LB = { url: 'https://kuuewdaulrpseyfjxiwl.supabase.co/rest/v1/rpc/', key: 'sb_publishable_ukjJn9rixSXn3Nz1YsWjRw_3uPYXpRj' };
 const lbId = () => { let v = store.get('an-player'); if (!v) { v = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => ((Math.random() * 16) | 0).toString(16)); store.set('an-player', v); } return v; };
-const lbCall = (fn, body) => { const ac = window.AbortController ? new AbortController() : null; const t = setTimeout(() => ac && ac.abort(), 9000); return fetch(LB.url + fn, { method: 'POST', headers: { apikey: LB.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined }).finally(() => clearTimeout(t)).then(r => r.ok ? r.json() : Promise.reject(r.status)); };
-const lbSubmit = (pl, sc) => lbCall('submit_score', { p_player: lbId(), p_name: store.get('an-name') || 'Alien', p_planet: pl, p_score: Math.max(0, Math.min(5000, Math.round(sc))) });
+const lbCall = (fn, body) => { const ac = window.AbortController ? new AbortController() : null; const t = setTimeout(() => ac && ac.abort(), 9000); return fetch(LB.url + fn, { method: 'POST', headers: { apikey: LB.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined }).finally(() => clearTimeout(t)).then(r => r.ok ? r.text().then(t => t ? JSON.parse(t) : null) : Promise.reject(r.status)); };
+const lbSubmit = (pl, sc) => lbCall('submit_score', { p_player: lbId(), p_name: store.get('an-name') || 'Alien', p_planet: pl, p_score: Math.max(0, Math.min(5000, Math.round(sc))) }).then(rank => { lbHat(); return rank; });
+const lbHat = () => lbCall('set_hat', { p_player: lbId(), p_hat: wear().hat }).catch(() => {});
+/* the hat someone is wearing, drawn on their head; only hats this version knows about */
+const lbHatImg = x => x && HATS[x.hat] && x.hat !== 'none' && thumbs['hat:' + x.hat] ? `<img class="lbhat" src="${thumbs['hat:' + x.hat]}" alt="">` : '';
 const bestOf = pl => +store.get(pl === 1 ? 'planet-best-22' : 'planet-best-22p' + pl) || 0;
 let lbTab = 2;
 const MAPC = { 1: '#3ddc6a', 2: '#2196ff', 3: '#ff3d9a', 4: '#00f5d4', 5: '#ff8a1f', 6: '#9fb6ff', 7: '#c9a227', 8: '#ff4766' };
@@ -56,18 +59,19 @@ function lbTabs() {
   $('menu').scrollLeft = 0; $('menu').scrollTop = 0;
 }
 function lbPodium(top) {
-  $('lbpod').innerHTML = [2, 1, 3].map((n, k) => { const x = top[n - 1]; return `<div class="pd p${n}${x ? '' : ' empty'}${x && x.me ? ' me' : ''}" style="--i:${[1, 2, 0][k]}"><div class="pdav">${n === 1 && x ? `<span class="pdcrown">${CROWN}</span>` : ''}${FACE}</div><b class="pdname">${x ? esc(x.name) : '—'}</b><span class="pdscore">${x ? x.score : '&nbsp;'}</span>${x && x.me ? '<span class="pdyou">You</span>' : ''}<div class="pdblock"><i>${n}</i></div></div>`; }).join('');
+  $('lbpod').innerHTML = [2, 1, 3].map((n, k) => { const x = top[n - 1]; return `<div class="pd p${n}${x ? '' : ' empty'}${x && x.me ? ' me' : ''}" style="--i:${[1, 2, 0][k]}"><div class="pdav">${n === 1 && x && !lbHatImg(x) ? `<span class="pdcrown">${CROWN}</span>` : ''}${FACE}${lbHatImg(x)}</div><b class="pdname">${x ? esc(x.name) : '—'}</b><span class="pdscore">${x ? x.score : '&nbsp;'}</span>${x && x.me ? '<span class="pdyou">You</span>' : ''}<div class="pdblock"><i>${n}</i></div></div>`; }).join('');
 }
 function lbShow(pl = lbTab) {
   lbTab = pl; lbTabs(); const rows = $('lbrows'), you = $('lbyou'), map = PlanetSim.PLANETS[pl].name;
   lbPodium([]); rows.innerHTML = Array.from({ length: 7 }, () => '<li class="sk"></li>').join(''); you.innerHTML = '';
   $('lbname').textContent = store.get('an-name') ? `Change name (${store.get('an-name')})` : 'Set your name';
-  lbCall('leaderboard', { p_planet: pl, p_player: lbId() }).then(list => {
+  lbCall('leaderboard_v2', { p_planet: pl, p_player: lbId() }).then(list => {
     if (lbTab !== pl) return;
     const top = list.filter((x, k) => k < 10 && x.rank <= 10), mine = list.find(x => x.me);
+    if (list.some(x => x.hat)) try { makeThumbs('hat'); } catch {}
     lbPodium(top);
     const rest = top.slice(3);
-    rows.innerHTML = rest.length ? rest.map((x, k) => `<li class="${x.me ? 'me' : ''}" style="--i:${k}"><i>${x.rank}</i><span>${esc(x.me ? x.name + ' (you)' : x.name)}</span><b>${x.score}</b></li>`).join('') : `<p>${top.length ? 'Places 4 to 10 are up for grabs!' : `No scores on ${esc(map)} yet. Be the first!`}</p>`;
+    rows.innerHTML = rest.length ? rest.map((x, k) => `<li class="${x.me ? 'me' : ''}" style="--i:${k}"><i>${x.rank}</i><span>${esc(x.me ? x.name + ' (you)' : x.name)}${lbHatImg(x)}</span><b>${x.score}</b></li>`).join('') : `<p>${top.length ? 'Places 4 to 10 are up for grabs!' : `No scores on ${esc(map)} yet. Be the first!`}</p>`;
     let head, sub;
     if (!mine) { head = 'Not on the board yet'; sub = `Play ${map} to get a score`; }
     else if (mine.rank === 1) { head = `You're #1!`; sub = 'Top alien. Everyone is chasing you.'; }
@@ -77,7 +81,7 @@ function lbShow(pl = lbTab) {
   }, () => { if (lbTab !== pl) return; rows.innerHTML = '<p>Leaderboard offline.<br>Check your connection.<button class="soft" id="lbretry">Try again</button></p>'; $('lbretry').onclick = () => lbShow(pl); });
 }
 function askName(after) { const nb = $('namebox'); nb.classList.remove('hide'); const inp = $('nameinput'); inp.value = store.get('an-name') || ''; $('namesave').onclick = () => { const v = inp.value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); return; } store.set('an-name', v); nb.classList.add('hide'); for (const n of Object.keys(PlanetSim.PLANETS)) { const b = bestOf(+n); if (b > 0) lbSubmit(+n, b).catch(() => {}); } after && after(); }; }
-const BUILD = 'v67', errLog = [], fps = [];
+const BUILD = 'v68', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 addEventListener('error', e => logErr('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => logErr('promise', e.reason && e.reason.message || e.reason, e.reason && e.reason.stack));
 function report() {

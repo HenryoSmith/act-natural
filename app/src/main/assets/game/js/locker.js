@@ -145,7 +145,8 @@ function lkShow(tab) { lkTab = tab; makeThumbs(tab); lkSize(); lkShowLook(); lkP
 function lkBuy() {
   const it = SHOP[lkTab][lkSel[lkTab]], id = lkSel[lkTab];
   if (!has(lkTab, id)) { if (it.earn || prog.cash < it.price) return; prog.cash = prog.cash - it.price; jset('an-own', [...own(), keyOf(lkTab, id)]); [523, 659, 784, 1047].forEach((f, i) => note(f, i * .07, .2, 'triangle', .14)); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
-  const w = wear(); w[lkTab] = id; jset('an-wear', w); applyLook(); lkPaint();
+  const w = wear(); w[lkTab] = id; jset('an-wear', w); applyLook(); lkPaint(); awardCheck(); paintCash(); paintGoalDot(); autoBackup();
+  if (lkTab === 'hat' && store.get('an-name')) lbHat();
 }
 function lockerOpen() { const L = $('locker'); L.classList.remove('hide'); paintCash(); lkSel = wear(); lkShow('hat'); if (!pv.raf) pv.raf = requestAnimationFrame(lkLoop); }
 function lockerClose() { $('locker').classList.add('hide'); lkSel = null; }

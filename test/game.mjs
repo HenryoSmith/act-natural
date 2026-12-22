@@ -36,7 +36,7 @@ const play = (page, seconds) => page.evaluate(seconds => {
 }, seconds);
 
 await test('menus open and stay on screen', async page => {
-  for (const [open, panel, close] of [['mset', 'settings', 'setclose'], ['mlocker', 'locker', 'lkclose'], ['mboard', 'board', 'lbclose'], ['mnext', 'galaxy', 'gaclose']]) {
+  for (const [open, panel, close] of [['mset', 'settings', 'setclose'], ['mlocker', 'locker', 'lkclose'], ['mboard', 'board', 'lbclose'], ['mnext', 'galaxy', 'gaclose'], ['mgoals', 'goalsp', 'glclose']]) {
     await page.evaluate(id => document.getElementById(id).click(), open);
     await page.waitForTimeout(600);
     const wide = await page.evaluate(() => document.scrollingElement.scrollWidth);
@@ -62,6 +62,25 @@ await test('every locker item can be worn and played with', async page => {
   check(wide <= 390, `locker is wider than the screen (${wide}px)`);
   await page.evaluate(() => { document.getElementById('lkclose').click(); const G = window.game; G.halt(); G.choose(1); G.start(); });
   await play(page, 15);
+});
+
+await test('a finished game counts towards goals, and a backup can be restored', async page => {
+  let saved = null;
+  await page.route('https://*.supabase.co/**', r => { const fn = r.request().url().split('/').pop(); if (fn === 'save_backup') { saved = r.request().postDataJSON().p_data; return r.fulfill({ status: 204, body: '' }); } r.fulfill({ json: fn === 'load_backup' ? saved : [] }); });
+  await page.evaluate(() => { localStorage.setItem('an-tut', '1'); const G = window.game; G.halt(); G.choose(1); G.start(); });
+  await play(page, 40);
+  await page.evaluate(() => { const S = window.game.sim; S.swarms[1].stored += 2500; S.t = S.TUNE.time - .1; });
+  await play(page, 75);
+  await page.waitForFunction(() => !document.getElementById('end').classList.contains('hide'), null, { timeout: 45000 });
+  const got = await page.evaluate(() => { document.getElementById('mgoals').click(); const missions = document.querySelectorAll('#gllist .glrow').length; document.querySelector('#gltabs [data-t=ach]').click(); const awards = document.querySelectorAll('#gllist .glrow.done').length; document.querySelector('#gltabs [data-t=sta]').click(); const stats = document.getElementById('gllist').textContent; document.getElementById('glclose').click(); document.getElementById('mset').click(); document.getElementById('bkmake').click(); return { missions, awards, stats }; });
+  check(got.missions === 3, `expected 3 daily missions, saw ${got.missions}`);
+  check(got.awards >= 1, 'winning a first game should earn an award');
+  check(got.stats.includes('Games played1'), 'the stats did not count the game');
+  await page.waitForFunction(() => document.getElementById('bkcode').textContent.length === 19, null, { timeout: 10000 });
+  const before = await page.evaluate(() => { const cash = localStorage.getItem('an-cash'), code = document.getElementById('bkcode').textContent; localStorage.setItem('an-cash', '1'); document.getElementById('bkin').value = code; document.getElementById('bkload').click(); document.getElementById('bkload').click(); return cash; });
+  await page.waitForTimeout(2500);
+  await page.waitForFunction(() => window.game && !document.getElementById('boot'), null, { timeout: 60000 });
+  check(await page.evaluate(() => localStorage.getItem('an-cash')) === before, 'restoring did not bring the Space Cash back');
 });
 
 await test('pause and resume', async page => {
