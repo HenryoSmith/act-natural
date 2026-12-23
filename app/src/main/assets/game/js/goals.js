@@ -11,7 +11,7 @@ const MISSIONS = {
   games: { text: 'Play 3 games', need: 3, pay: 100, add: () => 1 },
   mega: { text: 'Go MEGA twice', need: 2, pay: 150, add: g => g.mega },
   feast: { text: 'Swallow 2 rival crews in one game', need: 2, pay: 200, add: g => g.crews, best: 1 },
-  score: { text: 'Score 800 in one game', need: 800, pay: 150, add: g => g.score, best: 1 }
+  score: { text: 'Score 500 in one game', need: 500, pay: 150, add: g => g.score, best: 1 }
 };
 function missions() {
   const day = new Date().toDateString(), m = jget('an-mis', null); if (m && m.day === day) { for (const q of m.list) if (!MISSIONS[q.id]) q.id = 'feast'; return m; }      // a mission saved by an older version
@@ -22,8 +22,8 @@ function missions() {
 
 const AWARDS = [
   { id: 'first', name: 'First contact', text: 'Win a game', need: 1, pay: 100, have: () => num('an-wins') },
-  { id: 'crowd', name: 'Crowd pleaser', text: 'Hypnotise 200 humans in one game', need: 200, pay: 200, have: s => s.bestHyp },
-  { id: 'stadium', name: 'Stadium filler', text: 'Hypnotise 500 humans in one game', need: 500, pay: 500, have: s => s.bestHyp },
+  { id: 'crowd', name: 'Crowd pleaser', text: 'Hypnotise 150 humans in one game', need: 150, pay: 200, have: s => s.bestHyp },
+  { id: 'stadium', name: 'Stadium filler', text: 'Hypnotise 350 humans in one game', need: 350, pay: 500, have: s => s.bestHyp },
   { id: 'hungry', name: 'Big appetite', text: 'Swallow 3 rival crews in one game', need: 3, pay: 300, have: s => s.bestCrews },
   { id: 'land', name: 'Landlord', text: 'Take every town hall in one game', need: 1, pay: 200, have: s => s.sweeps },
   { id: 'gotcha', name: 'Gotcha!', text: 'Swallow 10 rival crews altogether', need: 10, pay: 300, have: s => s.crews },
@@ -44,13 +44,13 @@ function awardCheck() {
 /* called once at the end of every game */
 function goalsAfter(g) {
   const s = stats(); s.hyp += g.hyp; s.crews += g.crews; s.halls += g.halls; s.mega += g.mega; s.secs += Math.round(g.secs); s.sweeps += +g.sweep; s.bestHyp = Math.max(s.bestHyp, g.hyp); s.bestCrews = Math.max(s.bestCrews, g.crews); s.streak = Math.max(s.streak, g.streak); if (g.win && !s.won.includes(g.planet)) s.won.push(g.planet); jset('an-stats', s);
-  const why = []; let c = 0;
+  const won = [];
   const m = missions();
-  for (const q of m.list) { const M = MISSIONS[q.id]; if (!M || q.done) continue; q.have = Math.min(M.need, M.best ? Math.max(q.have, M.add(g)) : q.have + M.add(g)); if (q.have >= M.need) { q.done = true; c += M.pay; prog.cash = prog.cash + M.pay; why.push(`Mission done +${M.pay}`); store.set('an-new', String(num('an-new') + 1)); } }
+  for (const q of m.list) { const M = MISSIONS[q.id]; if (!M || q.done) continue; q.have = Math.min(M.need, M.best ? Math.max(q.have, M.add(g)) : q.have + M.add(g)); if (q.have >= M.need) { q.done = true; won.push({ kind: 'mis', name: M.text, pay: M.pay }); prog.cash = prog.cash + M.pay; store.set('an-new', String(num('an-new') + 1)); } }
   jset('an-mis', m);
-  for (const a of awardCheck()) { c += a.pay; why.push(`${a.name} +${a.pay}`); }
+  for (const a of awardCheck()) won.push({ kind: 'ach', name: a.name, text: a.text, pay: a.pay });
   setTimeout(autoBackup, 500); paintGoalDot();
-  return { c, why };
+  return { won };
 }
 function paintGoalDot() { const n = num('an-new'), d = $('goaldot'); d.textContent = n > 9 ? '9+' : String(n); d.classList.toggle('hide', !n); }
 

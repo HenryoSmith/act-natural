@@ -8,7 +8,7 @@ function frameUp(snap, dt = .016) {
   C.lerp(tmp, outside() ? 1 : k).normalize();
   F.addScaledVector(C, -F.dot(C)).normalize(); Rt.crossVectors(F, C).normalize();
   zoom += (want - zoom) * (snap ? 1 : 1 - Math.exp(-dt * 1.6));
-  const out = outside() || (sim.over > 0 && !(sim.over > 0 && sim.frenzy && beamT < 2.2)); far += ((out ? 1 : 0) - far) * (1 - Math.exp(-dt * (out ? 1.7 : 3))); if (snap && outside()) far = 1;
+  const out = outside() || (sim.over > 0 && beamT >= 2.2) || sim.over < 0; far += ((out ? 1 : 0) - far) * (1 - Math.exp(-dt * (out ? 1.7 : 3))); if (snap && outside()) far = 1;
   const a = theme.tilt, e = far * far * (3 - 2 * far), D = R / Math.sin(hfov * .84) * (mode === 'menu' ? (W > H ? 1 : .74) : 1);
   pos.copy(C).multiplyScalar(R + zoom * Math.sin(a)).addScaledVector(F, -zoom * Math.cos(a)); tgt.copy(C).multiplyScalar(R).addScaledVector(F, zoom * .1);
   tmp.copy(C).multiplyScalar(D * .9).addScaledVector(F, -D * .43); pos.lerp(tmp, e); tgt.multiplyScalar(1 - e);
@@ -73,7 +73,7 @@ function drawSets(dt) {
 }
 function draw(dt) {
   let coatDone = 0; const P = sim.P, D = sim.D, put = (m, x, y, z, a, lift, sx, sy) => { if (m.count >= m.instanceMatrix.count) return -1; stand(m.instanceMatrix.array, m.count, x, y, z, D[a], D[a + 1], D[a + 2], lift + up, sx * thin, sy * thin); return m.count++; }, go = (m, n, ph, amp) => { if (n >= 0) m.gait.setXY(n, ph, amp); };
-  beamT = sim.over > 0 && sim.frenzy ? beamT + dt : 0; const home = sim.swarms[1].lead * 3, mx = P[home], my = P[home + 1], mz = P[home + 2];
+  beamT = sim.over > 0 ? beamT + dt : 0; const home = sim.swarms[1].lead * 3, mx = P[home], my = P[home + 1], mz = P[home + 2];
   const lean = (m, n, k) => { if (n < 0) return; const o = n * 16, t = m.instanceMatrix.array, u = Math.hypot(t[o + 4], t[o + 5], t[o + 6]), f = Math.hypot(t[o + 8], t[o + 9], t[o + 10]) || 1; for (let a = 0; a < 3; a++) t[o + 4 + a] += t[o + 8 + a] / f * u * k; };
   const aliens = sim.swarms[1].drawn > 60 || far > .3 ? alienLite : alienFull, units = [alienFull, alienLite, ...people, ...dazed, ...panicky, ...cops, ...swats, sergeants, captains, chief, commander, coat, boss, ...guards, supervisors, ringmaster, coaches, ...robos, roboLead, mech, ...knights, knightLead, king, ...secus, secuLead, hos, ...raiders, raiderLead, warlord, ...crews, crewLead, director]; for (const m of units) m.count = 0; planesM.count = 0; trains.count = 0; hyp.count = 0; hyp.instanceMatrix.needsUpdate = true; tn = 0; let ns = propShadow; { const e = pos.length(), edge = Math.cos(Math.min(3.1, Math.acos(Math.min(1, R / e)) + .78)); for (const m of propMeshes) m.visible = (m.dir[0] * pos.x + m.dir[1] * pos.y + m.dir[2] * pos.z) / e > edge; } const sm = shadows.instanceMatrix.array; clockT += dt;
   const el = pos.length(), ex = pos.x / el, ey = pos.y / el, ez = pos.z / el, cut = R * R / el - 3; VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const q = VP.elements;

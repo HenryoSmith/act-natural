@@ -17,7 +17,7 @@ for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) {
     if (S.props.length < 500) throw new Error(`only ${S.props.length} things on the planet`);
     if (me.count < 10) throw new Error(`the test player only gathered ${me.count} in a minute, three times running`);
     /* skip to the end: the last half minute is a frenzy, then the round finishes there and then */
-    const seen = new Set(); S.t = S.TUNE.time - S.TUNE.frenzy.time;
+    const seen = new Set(); S.frenzyOn = true; S.t = S.TUNE.time - S.TUNE.frenzy.time;
     for (let i = 0; i < 60 * 40 && !S.over; i++) { S.step(1 / 60); for (const e of S.events) seen.add(e.type); S.events.length = 0; }
     if (!seen.has('frenzy') || !seen.has('crown')) throw new Error('the frenzy never started');
     if (!S.over || S.t > S.TUNE.time + 1) throw new Error('the round did not end at the buzzer');

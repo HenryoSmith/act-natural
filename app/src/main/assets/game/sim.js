@@ -13,7 +13,7 @@
     stations: [100, 320, 750],                                  // strength you need to eat each police station
     chief: { strength: 1300, escort: 60, run: 9, snack: 3.6 },
     // what a big enough alien can eat: [strength needed, what it's worth]
-    eat: { hydrant: [50, 0], car: [80, 2], donut: [140, 0], wall: [200, 0], tree: [200, 0], pine: [200, 0], hut: [0, 8] }, mega: { n: 3, time: 25, every: 22, size: 2.3, from: 60 }, time: 300, catchup: 500
+    eat: { hydrant: [50, 0], car: [80, 2], donut: [140, 0], wall: [200, 0], tree: [200, 0], pine: [200, 0], hut: [0, 8] }, mega: { n: 3, time: 25, every: 22, size: 2.3, from: 60 }, time: 180, catchup: 500, short: { grow: .65, orbs: .7, hire: .85 }
   };
   /* six sergeants, all starting level with you. pick: seconds to sign up each recruit. nerve: how readily they pick a fight */
   const SERGEANTS = [
@@ -51,10 +51,10 @@
   const PLANETS = {
     1: { name: 'Earth-ish', boss: 'Chief', city: 1, suburb: 1, racers: SERGEANTS, tune: { eat: { hydrant: [50, 0], lamp: [50, 0], cart: [70, 0], car: [80, 2], fountain: [140, 0], island: [140, 0], bus: [160, 5], tree: [200, 0], pine: [200, 0], wall: [200, 0], house: [0, 8], flat: [0, 10] } } },
     2: { name: 'Metropolis', boss: 'Commander', city: 1, racers: SWAT, tune: {
-      crew: 10, time: 330, bite: .16, grace: 26, nerve: 1.35, humans: 1150, minHumans: 1010, spawnRate: 24, pace: 0.8, policeSpeed: 8.1, stations: [100, 260, 600], chief: { strength: 1000, escort: 60, run: 9, snack: 3.6, swat: 1 },
+      crew: 10, bite: .16, grace: 26, nerve: 1.35, humans: 1150, minHumans: 1010, spawnRate: 24, pace: 0.8, policeSpeed: 8.1, stations: [100, 260, 600], chief: { strength: 1000, escort: 60, run: 9, snack: 3.6, swat: 1 },
       eat: { hydrant: [50, 0], lamp: [50, 0], cart: [70, 0], car: [100, 2], cup: [160, 0], fountain: [160, 0], island: [160, 0], bus: [180, 5], tree: [200, 0], wall: [200, 0], flat: [0, 12], towerA: [0, 30], towerB: [0, 30], towerC: [0, 30] } } },
     3: { name: 'Funland', boss: 'Ringmaster', city: 1, theme: 1, racers: GUARDS, tune: {
-      crew: 10, time: 330, bite: .18, grace: 26, nerve: 1.3, humans: 1200, minHumans: 1050, spawnRate: 24, pace: 0.75, policeSpeed: 8.15, stations: [100, 260, 600], chief: { strength: 1000, escort: 60, run: 9, snack: 3.6 },
+      crew: 10, bite: .18, grace: 26, nerve: 1.3, humans: 1200, minHumans: 1050, spawnRate: 24, pace: 0.75, policeSpeed: 8.15, stations: [100, 260, 600], chief: { strength: 1000, escort: 60, run: 9, snack: 3.6 },
       eat: { lamp: [50, 0], bin: [40, 0], bench: [50, 0], planter: [60, 0], balloons: [60, 0], cart: [70, 0], tree: [200, 0], pine: [200, 0], stall: [0, 3], teacups: [0, 6], carousel: [0, 8], hall: [0, 8], helter: [0, 9], drop: [0, 10], wheel: [0, 15], castle: [0, 15] } } }
   };
   /* Earth-ish: winding suburban closes. Metropolis: a tight straight grid. Funland: looping paths */
@@ -117,9 +117,14 @@
   const rwPt = (w, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => w.a[k] * c + w.t[k] * q); }, rwTan = (w, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => -w.a[k] * q + w.t[k] * c); };
   const rwGap = (w, d) => { const sn = d[0] * w.n[0] + d[1] * w.n[1] + d[2] * w.n[2], al = Math.atan2(d[0] * w.t[0] + d[1] * w.t[1] + d[2] * w.t[2], d[0] * w.a[0] + d[1] * w.a[1] + d[2] * w.a[2]) * R; if (al < -4 || al > w.L + 4) return 99; return Math.abs(Math.asin(Math.max(-1, Math.min(1, sn)))) * R; };
   const railPt = (L, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => L.a[k] * c + L.t[k] * q); };
-  function create(seed = 1, opts = {}) { const { planet = 1, perks = [] } = opts;
+  function create(seed = 1, opts = {}) { const { planet = 1, perks = [], frenzy: wild = false } = opts;
     const PL = PLANETS[planet], CITY = !!PL.city, SUB = !!PL.suburb, TP = !!PL.theme, NEON = !!PL.neon, MED = !!PL.medieval, AIR = !!PL.airport, APOC = !!PL.apoc, STU = !!PL.studio, LAMP = MED ? 'torch' : APOC ? 'deadlamp' : 'lamp', CART = MED ? 'barrel' : AIR ? 'trolley' : APOC ? 'tyres' : STU ? 'camera' : 'cart', HYD = MED ? 'barrel' : AIR ? 'cone' : APOC ? 'oildrum' : STU ? 'chair' : 'hydrant', CAR = MED ? 'wagon' : APOC ? 'wreck' : STU ? 'buggy' : 'car', BUS = APOC ? 'wreckbus' : STU ? 'tram' : 'bus', TUNE = { ...BASE, ...PL.tune }; for (const p of perks) PERKS[p]?.(TUNE);
     { const k = opts.sparse ?? TUNE.sparse; TUNE.humans = Math.round(TUNE.humans * k); TUNE.minHumans = Math.round(TUNE.minHumans * k); TUNE.spawnRate *= k; const f = Math.sqrt(k); TUNE.stations = TUNE.stations.map(n => Math.max(30, Math.round(n * f / 10) * 10)); TUNE.catchup = Math.round(TUNE.catchup * f); TUNE.chief = { ...TUNE.chief, strength: Math.round(TUNE.chief.strength * f / 50) * 50, escort: Math.round(TUNE.chief.escort * f) }; }   // fewer people about, so every catch counts
+    /* a three minute round: everything you can unlock comes sooner, and rival crews sign people up quicker to keep up */
+    { const { grow, orbs, hire } = TUNE.short, ten = n => n && Math.max(20, Math.round(n * grow / 10) * 10);
+      TUNE.need = TUNE.need.map(ten); TUNE.stations = TUNE.stations.map(ten); TUNE.catchup = ten(TUNE.catchup);
+      TUNE.eat = Object.fromEntries(Object.entries(TUNE.eat).map(([k, [n, worth]]) => [k, [ten(n), worth]]));
+      TUNE.mega = { ...TUNE.mega, from: ten(TUNE.mega.from), every: TUNE.mega.every * orbs }; TUNE.edge = { ...TUNE.edge, hire: TUNE.edge.hire * hire }; }
     const rnd = rngFrom(seed), M = buildMesh();
     const P = new Float32Array(MAX * 3), D = new Float32Array(MAX * 3);
     const owner = new Int8Array(MAX).fill(-1), value = new Uint8Array(MAX).fill(1);
@@ -404,7 +409,7 @@
     const shielded = w => w.id > 1 && (w.sarge ? w.sarge.swat : TUNE.chief.swat) ? 1 : 0;
     const ring = (d, r) => { const a = flat(randDir(), d[0] * R, d[1] * R, d[2] * R); return unit([d[0] + a[0] * r / R, d[1] + a[1] * r / R, d[2] + a[2] * r / R]); };
     const me = muster(1, CITY ? net.live.map(i => net.nodes[i]).filter(n => gapTo(n.d, home) > 4.8).sort((a, b) => gapTo(a.d, home) - gapTo(b.d, home))[0].d : ring(home, 3), 3, 0); me.coat = true; me.limit = TUNE.carry[0]; pop[me.lead] = 9;
-    S.pads = [{ d: home, p: home.map(a => a * R), ship: true }]; S.boosts = []; S.munch = 0; S.chaser = 0; S.lead = 1; let boostT = 8;
+    S.frenzyOn = wild; S.pads = [{ d: home, p: home.map(a => a * R), ship: true }]; S.boosts = []; S.munch = 0; S.chaser = 0; S.lead = 1; let boostT = 8;
     const stations = S.stations = TUNE.stations.map((need, i) => ({ id: i, d: bases[i], p: bases[i].map(a => a * R), need, alive: true, bite: 0 }));
     PL.racers.forEach((g, i) => { swarms[2 + i].sarge = g; let d = ring(bases[i % 3], i < 3 ? 5 : 20); for (let k = 0; k < 30 && (gapTo(d, home) < 34 || (i > 2 && !clear(d, 1, 1))); k++) d = ring(bases[i % 3], 16 + rnd() * 10); if (CITY && i > 2) { const n = net.live.map(i => net.nodes[i]).filter(n => { const q = gapTo(n.d, bases[i % 3]); return q > 16 && q < 24 && gapTo(n.d, home) > 34; }); if (n.length) d = n[(rnd() * n.length) | 0].d; } const w = muster(2 + i, d, 3, 0); pop[w.lead] = 9; });
     const postOf = at => { let best = null, bd = 1e9; for (const st of stations) if (st.alive) { const q = far(st.p, at); if (q < bd) { bd = q; best = st; } } return best; };
@@ -819,7 +824,7 @@
         if (!S.frenzy && (S.lead -= dt) <= 0) { S.lead = .5; let top = null; for (let s = 2; s < CHIEF; s++) { const w = swarms[s]; if (w.alive && (!top || w.count > top.count)) top = w; } const gap = top ? me.count - top.count : 0, was = S.chaser;
           if (!S.chaser && top && gap > TUNE.catchup) S.chaser = top.id; else if (S.chaser && (gap < TUNE.catchup * .5 || !swarms[S.chaser].alive || (top && top.id !== S.chaser && gap < TUNE.catchup))) S.chaser = 0;
           if (!S.chaser && top && gap > TUNE.catchup) S.chaser = top.id; if (S.chaser !== was) S.events.push({ type: 'chaser', who: S.chaser, was }); }
-        if (S.t >= TUNE.time - TUNE.frenzy.time) frenzy(dt);
+        if (S.frenzyOn && S.t >= TUNE.time - TUNE.frenzy.time) frenzy(dt);      // only some games end in a frenzy
         if (S.t >= TUNE.time) { let b = 1, n = me.count; for (let s = 2; s < CHIEF; s++) if (swarms[s].alive && swarms[s].count > n) { n = swarms[s].count; b = s; } if (b === 1 && me.alive) end(1, 1, 'time'); else end(-1, b, 'time'); }
         if (AIR && S.runways.length) planes(dt);
         if (APOC && S.drops) dropStep(dt);
