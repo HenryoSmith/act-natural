@@ -494,8 +494,8 @@ svg.cash{width:30px;height:19px;flex:none;display:inline-block;vertical-align:-3
 .lk.earn img,.lk.earn .nohat{filter:brightness(.55) saturate(.35)}.lk.earn .pr{opacity:.85}
 
 /* goals */
-#mgoals.mround{top:calc(env(safe-area-inset-top) + 68px);bottom:auto;right:max(9px,calc(env(safe-area-inset-right) + 5px));width:52px!important;height:52px;border-width:3px!important;box-shadow:0 0 0 3px #fff,0 5px 0 3px #1d1640,0 9px 14px 2px #0007!important}#mgoals.mround svg{width:32px;height:32px;margin-top:-4px;animation:none}#mgoals.mround span{font-size:10px;bottom:-11px}
-#goaldot{position:absolute;right:-7px;top:-7px;min-width:21px;height:21px;border-radius:11px;background:#ff3d5a;border:2px solid #fff;color:#fff;font:400 12px/19px "Luckiest Guy",Impact,sans-serif;font-style:normal;text-align:center}
+#mgoals.mround{bottom:calc(max(14px,env(safe-area-inset-bottom) + 8px) + 172px)}#mgoals.mround svg{animation:none}
+#goaldot{position:absolute;right:-5px;top:-5px;min-width:21px;height:21px;border-radius:11px;background:#ff3d5a;border:2px solid #fff;color:#fff;font:400 12px/19px "Luckiest Guy",Impact,sans-serif;font-style:normal;text-align:center}
 #goaldot.hide{display:none}
 #menu.intro #mgoals{animation:popb .45s 1.55s cubic-bezier(.34,1.56,.64,1) both}
 #goalsp{position:fixed;inset:0;z-index:40;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;background:radial-gradient(circle at 50% 0,#4a2a9a,#1d1640 70%)}

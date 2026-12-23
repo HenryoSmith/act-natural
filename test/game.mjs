@@ -83,6 +83,18 @@ await test('a finished game counts towards goals, and a backup can be restored',
   check(await page.evaluate(() => localStorage.getItem('an-cash')) === before, 'restoring did not bring the Space Cash back');
 });
 
+await test('the Goals button is clear of the logo and the other buttons', async page => {
+  for (const [width, height] of [[360, 640], [360, 780], [390, 844], [412, 915]]) {
+    await page.setViewportSize({ width, height }); await page.waitForTimeout(2500);
+    const hits = await page.evaluate(() => {
+      const ids = ['mgoals', 'logo', 'mset', 'mlocker', 'mboard', 'mplay', 'mnext'], box = ids.map(id => [id, document.getElementById(id).getBoundingClientRect()]), out = [];
+      for (let i = 0, j = 1; j < box.length; j++) { if (box[j][0] === 'mgoals') continue; const [a, p] = box[i], [b, q] = box[j]; if (p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) out.push(a + ' over ' + b); }
+      return out;
+    });
+    check(!hits.length, `at ${width}x${height}: ${hits.join(', ')}`);
+  }
+});
+
 await test('pause and resume', async page => {
   await page.evaluate(() => { localStorage.setItem('an-tut', '1'); const G = window.game; G.halt(); G.choose(1); G.start(); });
   await play(page, 10);
