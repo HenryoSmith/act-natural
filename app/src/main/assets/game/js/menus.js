@@ -57,11 +57,10 @@ function tourPlan(fresh = false) {
   store.set('an-next', String(pick)); return pick;
 }
 function tourBegin(p) { store.set('an-last', String(p)); if (+store.get('an-fresh') === p) store.set('an-fresh', ''); store.set('an-next', ''); const pl = prog.played(); pl[p] = (pl[p] || 0) + 1; jset('an-played', pl); }
-function reward(win, score, record, prev, boss, earned) {
+function reward(win, score, record, prev, earned) {
   const why = []; let c = Math.round(score / 10);
   const today = new Date().toDateString(); if (win && store.get('an-day') !== today) { store.set('an-day', today); c *= 2; why.push('First win today ×2'); }
   if (record && prev) { c += 50; why.push('New best +50'); }
-  if (boss) { c += 50; why.push('Boss caught +50'); }
   const st = prog.stars(), got = win ? earned.filter(Boolean).length : 0; if (got > (st[planet] || 0)) { st[planet] = got; jset('an-stars', st); }
   let found = 0; if (win && planet === FREE[prog.n - 1] && prog.n < FREE.length) { prog.n = prog.n + 1; found = FREE[prog.n - 1]; store.set('an-fresh', String(found)); c += 100; why.push('New planet +100'); }
   c = Math.max(win ? 20 : 5, c); prog.cash = prog.cash + c; return { c, why, found, next: tourPlan(true) };
@@ -230,32 +229,33 @@ function countUp(el, to, ms, tick, pre = '') { const t0 = performance.now(); let
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const Cap = t => t[0].toUpperCase() + t.slice(1);
 function finish(win, by, why = '') { coachOff(!!coach && coach.i >= 3);
-  $('chasebar').classList.add('hide'); $('bossarrow').classList.add('hide'); $('hud').classList.remove('chase');
-  const me = sim.swarms[1], t = sim.endT, beatBoss = win && why !== 'time', allHalls = sim.fell >= sim.stations.length;
+  $('crownmark').classList.add('hide');
+  const me = sim.swarms[1], t = sim.endT, allHalls = sim.fell >= sim.stations.length;
   if (win) { [523, 659, 784, 1047].forEach((f, i) => note(f, i * .11, .3, 'triangle', .2)); buzz([40, 40, 90]); confetti(120, .5); }
   else { [392, 370, 349, 330].forEach((f, i) => note(f, i * .38, i === 3 ? 1.1 : .36, 'sawtooth', .09, i === 3 ? 300 : f)); buzz([200, 100, 300]); $('view').classList.add('lost'); }
   if (win && !held().includes(planet)) store.set('planet-held', JSON.stringify([...held(), planet]));
-  const parts = [['Humans hypnotised', RS.caught + RS.stolen, 1], ['Crews swallowed', RS.crews, 25], ['Town halls', sim.fell, 50]]; const ch = win && sim.chase; if (ch) parts.push([`${Cap(theme.boss)}'s crew grabbed`, ch.caught, 1]); if (win) parts.push([beatBoss ? `Victory + boss bonus` : 'Victory', 1, beatBoss ? 300 : 200]);
-  const score = parts.reduce((a, p) => a + p[1] * p[2], 0), key = 'an-best-' + planet, prev = +store.get(key) || 0, record = score > prev, games = (+store.get('an-games') || 0) + 1, wins = (+store.get('an-wins') || 0) + (win ? 1 : 0), streak = win ? (+store.get('an-streak') || 0) + 1 : 0, bosses = (+store.get('an-bosses') || 0) + (ch && ch.boss ? 1 : 0);
-  const rw = reward(win, score, record, prev, beatBoss, [true, allHalls, beatBoss]);
-  if (record) store.set(key, String(score)); store.set('an-games', games); store.set('an-wins', wins); store.set('an-streak', streak); store.set('an-bosses', bosses);
-  { const g = goalsAfter({ win, hyp: RS.caught + RS.stolen, crews: RS.crews, halls: sim.fell, sweep: allHalls, boss: !!(ch && ch.boss), score, secs: t, mega: RS.mega, streak, planet }); rw.c += g.c; rw.why.push(...g.why); }
+  const parts = [['Humans hypnotised', RS.caught + RS.stolen, 1], ['Crews swallowed', RS.crews, 25], ['Town halls', sim.fell, 50]]; if (win) parts.push(['Victory', 1, 200]);
+  const score = parts.reduce((a, p) => a + p[1] * p[2], 0), key = 'an-best-' + planet, prev = +store.get(key) || 0, record = score > prev, games = (+store.get('an-games') || 0) + 1, wins = (+store.get('an-wins') || 0) + (win ? 1 : 0), streak = win ? (+store.get('an-streak') || 0) + 1 : 0;
+  const rw = reward(win, score, record, prev, [true, allHalls, RS.crews >= 2]);
+  if (record) store.set(key, String(score)); store.set('an-games', games); store.set('an-wins', wins); store.set('an-streak', streak);
+  { const g = goalsAfter({ win, hyp: RS.caught + RS.stolen, crews: RS.crews, halls: sim.fell, sweep: allHalls, score, secs: t, mega: RS.mega, streak, planet }); rw.c += g.c; rw.why.push(...g.why); }
   const cnt = {}; for (const [q, c] of lastStand) cnt[q] = c; cnt[1] = me.count; if (!win) for (let q = 2; q < CHIEF; q++) if (sim.swarms[q].alive) cnt[q] = sim.swarms[q].count; const order = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a]); const place = order.indexOf(1) + 1, first = order[0] === 1 ? order[1] : order[0];
   const had = lastFight;
+  if (win && sim.frenzy) { const h = $('haul'); h.classList.remove('hide'); $('hud').classList.add('beaming'); $('feed').replaceChildren(); countUp(h.firstElementChild, me.count, 1900, () => note(900 + Math.random() * 500, 0, .03, 'square', .03), '+'); hiss(.2, 1.8, 300, .8, .1, 3600); note(120, .1, 1.8, 'sine', .14, 700); }
   setTimeout(async () => {
-    mode = 'end'; const end = $('end'); end.classList.toggle('won', win); end.classList.toggle('lost', !win);
-    $('verdict').textContent = $('verdict').dataset.t = win ? (beatBoss ? 'Victory!' : 'Planet taken!') : why === 'time' ? 'Outnumbered!' : 'Busted!';
+    $('haul').classList.add('hide'); mode = 'end'; const end = $('end'); end.classList.toggle('won', win); end.classList.toggle('lost', !win);
+    $('verdict').textContent = $('verdict').dataset.t = win ? 'Planet taken!' : why === 'time' ? 'Outnumbered!' : 'Busted!';
     const ord = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
-    $('why').textContent = win ? (beatBoss ? `You caught ${theme.boss} and ${sim.place.name} is yours.` : `Biggest crowd on ${sim.place.name}: ${cnt[1]} strong.` + (ch ? ` ${Cap(theme.boss)} got away with ${ch.total - ch.caught} of his crew.` : '')) : why === 'time' ? `${nameOf(order[0])} won with ${cnt[order[0]]}. You came ${ord(place)} with ${cnt[1]}.` : `${by === CHIEF ? theme.boss[0].toUpperCase() + theme.boss.slice(1) : nameOf(by)} caught you, ${sim.swarms[by].count} to ${had}.`;
+    $('why').textContent = win ? `Biggest crowd on ${sim.place.name}: ${cnt[1]} strong.` : why === 'time' ? `${nameOf(order[0])} won with ${cnt[order[0]]}. You came ${ord(place)} with ${cnt[1]}.` : `${by === CHIEF ? theme.boss[0].toUpperCase() + theme.boss.slice(1) : nameOf(by)} caught you, ${sim.swarms[by].count} to ${had}.`;
     const pod = $('podium'); pod.replaceChildren(...order.slice(0, 3).map((q, n) => { const li = document.createElement('li'); li.className = q === 1 ? 'me' : ''; li.style.setProperty('--c', q === 1 ? '#3ddc6a' : sim.racers[q - 2].color); li.innerHTML = `<i>${n + 1}</i><span></span><b>${cnt[q]}</b>`; li.children[1].textContent = q === 1 ? 'You' : nameOf(q); return li; }));
     if (place > 3) { const li = document.createElement('li'); li.className = 'me'; li.style.setProperty('--c', '#3ddc6a'); li.innerHTML = `<i>${place}</i><span>You</span><b>${me.count}</b>`; pod.append(li); }
     const st = $('stars').children; [...st].forEach(x => x.className = ''); $('stars').classList.toggle('hide', !win);
     const tally = $('tally'); tally.replaceChildren(...parts.map(([a, n, m]) => { const d = document.createElement('div'); d.innerHTML = `<span></span><b>0</b>`; d.firstChild.textContent = a === 'Town halls' ? `${n}/${sim.stations.length} town halls taken` : m > 1 && n !== 1 ? `${a} ×${m}` : a; d.dataset.v = n * m; return d; }));
-    $('score').textContent = '0'; $('lbline').textContent = ''; $('namebox').classList.add('hide'); $('newbest').className = ''; $('bestline').textContent = ''; $('career').textContent = `Played ${games} · Won ${wins}` + (streak > 1 ? ` · ${streak} wins in a row` : '') + (bosses ? ` · Bosses caught ${bosses}` : '');
+    $('score').textContent = '0'; $('lbline').textContent = ''; $('namebox').classList.add('hide'); $('newbest').className = ''; $('bestline').textContent = ''; $('career').textContent = `Played ${games} · Won ${wins}` + (streak > 1 ? ` · ${streak} wins in a row` : '');
     const gap = $('gap'); gap.classList.toggle('hide', win || !first); if (!win && first) { const top = cnt[order[0]], k = Math.max(.04, Math.min(1, cnt[1] / Math.max(1, top))); gap.firstElementChild.style.width = '0%'; gap.lastElementChild.textContent = order[0] === 1 ? '' : `${top - cnt[1]} short of 1st place`; setTimeout(() => gap.firstElementChild.style.width = (k * 100).toFixed(0) + '%', 600); }
     $('next').classList.toggle('hide', !win); $('next').textContent = `Fly to ${PNAME(rw.next)}`; $('again').classList.toggle('hide', win); $('again').textContent = 'Try again'; $('cashrow').classList.add('hide'); $('cashgot').textContent = '+0'; $('cashwhy').textContent = ''; { const d = $('discover'); d.classList.add('hide'); if (rw.found) { d.innerHTML = `New planet discovered: <b></b>`; d.lastElementChild.textContent = PNAME(rw.found); d.style.setProperty('--c', MAPC[rw.found] || '#ffd23f'); } }
     show('end'); requestAnimationFrame(() => end.classList.add('on'));
-    if (win) { await wait(450); const earned = [true, allHalls, beatBoss]; for (let n = 0; n < 3; n++) { st[n].className = earned[n] ? 'got' : 'miss'; if (earned[n]) { note(880 + n * 220, 0, .25, 'triangle', .16); note(1320 + n * 330, .05, .3, 'sine', .08); buzz(25); } await wait(380); } }
+    if (win) { await wait(450); const earned = [true, allHalls, RS.crews >= 2]; for (let n = 0; n < 3; n++) { st[n].className = earned[n] ? 'got' : 'miss'; if (earned[n]) { note(880 + n * 220, 0, .25, 'triangle', .16); note(1320 + n * 330, .05, .3, 'sine', .08); buzz(25); } await wait(380); } }
     else await wait(500);
     let run = 0; for (const d of tally.children) { d.classList.add('on'); const v = +d.dataset.v; await countUp(d.lastElementChild, v, Math.min(700, 250 + v * 2), () => note(1200 + Math.random() * 300, 0, .03, 'square', .025)); run += v; await countUp($('score'), run, 280); await wait(120); }
     if (record) { $('newbest').className = 'on'; $('bestline').textContent = prev ? `Old best ${prev}` : 'First score on ' + sim.place.name; [784, 988, 1175, 1568].forEach((f, i) => note(f, i * .09, .35, 'triangle', .16)); buzz([30, 30, 30, 30, 80]); confetti(win ? 140 : 70, .25); }

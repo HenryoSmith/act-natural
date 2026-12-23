@@ -81,7 +81,7 @@ function lbShow(pl = lbTab) {
   }, () => { if (lbTab !== pl) return; rows.innerHTML = '<p>Leaderboard offline.<br>Check your connection.<button class="soft" id="lbretry">Try again</button></p>'; $('lbretry').onclick = () => lbShow(pl); });
 }
 function askName(after) { const nb = $('namebox'); nb.classList.remove('hide'); const inp = $('nameinput'); inp.value = store.get('an-name') || ''; $('namesave').onclick = () => { const v = inp.value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); return; } store.set('an-name', v); nb.classList.add('hide'); for (const n of Object.keys(PlanetSim.PLANETS)) { const b = bestOf(+n); if (b > 0) lbSubmit(+n, b).catch(() => {}); } after && after(); }; }
-const BUILD = 'v72', errLog = [], fps = [];
+const BUILD = 'v73', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 addEventListener('error', e => logErr('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => logErr('promise', e.reason && e.reason.message || e.reason, e.reason && e.reason.stack));
 function report() {
@@ -92,7 +92,7 @@ function report() {
     errLog.length ? 'errors:' : 'errors: none recorded', ...errLog.map(e => `[${e.at} t=${e.t}s x${e.n}] ${e.kind}: ${e.msg}${e.stack ? '\n  ' + e.stack.split('\n').slice(0, 6).join('\n  ') : ''}`)];
   return lines.join('\n');
 }
-addEventListener('resize', size); size(); { const ba = document.createElement('div'); ba.id = 'bossarrow'; ba.className = 'hide'; ba.innerHTML = '<svg viewBox="-30 -30 60 60"><path d="M-16 -13 L22 0 L-16 13 L-8 0 Z" fill="#ff2d4a" stroke="#110d2e" stroke-width="5" stroke-linejoin="round"/></svg><b></b>'; document.body.append(ba); } { const cb = document.createElement('div'); cb.id = 'chasebar'; cb.className = 'hide'; cb.innerHTML = '<b>+0</b><span>Escape</span><i><i></i></i>'; document.getElementById('mine').after(cb); } gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); logErr('gl', 'WebGL context lost'); }); gl.domElement.addEventListener('webglcontextrestored', () => { logErr('gl', 'WebGL context restored'); size(); });
+addEventListener('resize', size); size(); { const c = document.createElement('div'); c.id = 'crownmark'; c.className = 'hide'; c.innerHTML = '<svg viewBox="-32 -26 64 52"><path d="M-24 16 -28 -16 -12 -2 0 -22 12 -2 28 -16 24 16Z" fill="#ffd21f" stroke="#110d2e" stroke-width="5" stroke-linejoin="round"/></svg>'; document.body.append(c); } gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); logErr('gl', 'WebGL context lost'); }); gl.domElement.addEventListener('webglcontextrestored', () => { logErr('gl', 'WebGL context restored'); size(); });
 
 /* One small shader draws everything: flat colour, soft sun, cool shade and a bright rim. */
 const LIT = `

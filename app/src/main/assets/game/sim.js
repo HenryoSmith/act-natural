@@ -4,7 +4,7 @@
   const R = 42, MAX = 1800, SQUADS = 7, SW = 2 + SQUADS, CHIEF = SW - 1;
   const BASE = {
     crew: 3, arms: 0,
-    slow: .8, boost: .08, stray: { far: 5, time: 3 }, hide: 28, chase: { time: 30, wait: 3, lead: 1.2, min: 100, max: 200, pace: .86 }, edge: { hire: .9, speed: 1.025 }, sparse: .4, arrive: 20, leader: 3, humans: 1100, minHumans: 960, spawnRate: 16, cap: 1560,
+    slow: .8, boost: .08, stray: { far: 5, time: 3 }, hide: 28, frenzy: { time: 30, speed: 1.25, spill: .1, min: 8, max: 50, shield: 1.6, leak: 18 }, edge: { hire: .9, speed: 1.025 }, sparse: .4, arrive: 20, leader: 3, humans: 1100, minHumans: 960, spawnRate: 16, cap: 1560,
     speed: 8.3, policeSpeed: 8.2, sizeSlow: .8, gait: .8,
     touch: .98, gap: .78, seam: .93, grace: 14,                 // seam: how far apart two fighting crowds stand
     carry: [30, 50, 80, 125, 200], need: [30, 100, 230, 420],     // how many can follow you, and how many you must deliver to raise it
@@ -426,7 +426,7 @@
       }
       for (let s = 1; s < SW; s++) swarms[s].eff = swarms[s].count;
     }
-    const room = w => w.drawn - 1 + w.belly < w.limit;
+    const room = w => !!S.frenzy || w.drawn - 1 + w.belly < w.limit;      // no limit in the final frenzy
     function convert(i, to) {
       const from = owner[i]; owner[i] = to; armour[i] = shielded(swarms[to]); pop[i] = 0; cool[i] = .3; swarms[to].count += value[i]; swarms[to].drawn++;
       if (from > 0) { swarms[from].count -= value[i]; swarms[from].drawn--; }
@@ -453,12 +453,16 @@
 
     function meet(i, j) {
       const oi = owner[i], oj = owner[j]; if (oi === oj || oi < 0 || oj < 0) return;
-      if (S.chase) { const fro = o => o > 1 && o < CHIEF; if (fro(oi) || fro(oj)) return; if (oi === CHIEF || oj === CHIEF) { if ((oi === 1 || oj === 1) && !S.chase.done && S.chase.wait <= 0) grab(oi === CHIEF ? i : j); return; } }
       if (!S.arrived && oi !== CHIEF && oj !== CHIEF) { if ((oi === 1 && oj > 1) || (oj === 1 && oi > 1)) return; if ((oi > 1 && !oj) || (oj > 1 && !oi)) { const u = (oi ? j : i) * 3, l = me.lead * 3; if (Math.hypot(P[u] - P[l], P[u + 1] - P[l + 1], P[u + 2] - P[l + 2]) < TUNE.hide) return; } }
       if (!oi || !oj) { const u = oi ? j : i, w = swarms[oi || oj]; if (cool[u] > 0 || !room(w)) return;
         if (w.id > 1) { if (w.hire > 0) return; const gap = w.count / Math.max(8, me.count); w.hire = (w.sarge ? w.sarge.pick : .3) * TUNE.pace * TUNE.edge.hire * (S.arrived ? 1 : .7) * (gap > 1.8 ? 3.5 : gap > 1.4 ? 1.6 : gap < .5 ? .55 : gap < .8 ? .75 : 1) * (w.id === S.chaser ? .45 : 1); }      // signing up a new officer takes a moment; the race tightens up if someone runs away with it
         convert(u, w.id); return; }
       if ((oi === 1 || oj === 1) && (me.coat || S.t < TUNE.grace + 2)) return;           // the trench coat fools them completely
+      if (S.frenzy && (oi === S.crown || oj === S.crown) && oi !== CHIEF && oj !== CHIEF) {      // everyone piles on the leader
+        const u = oi === S.crown ? i : j, C = swarms[S.crown], H = swarms[oi === S.crown ? oj : oi];
+        if (u === C.lead) { if (!(C.guard > 0)) spill(C, H); return; }
+        if (S.leak < 1 || cool[u] > 0) return; S.leak--; loose(u); return;      // followers only trickle away: the big losses come from hitting the leader
+      }
       const A = swarms[oi], B = swarms[oj]; if (A.count === B.count || (S.t < TUNE.peace && oi !== 1 && oj !== 1) || (oi > 1 && oj > 1 && (oi === CHIEF || oj === CHIEF))) return;
       if (oi === 1 || oj === 1) { const q = oi === 1 ? B : A; if (q.count > me.count && q.id !== CHIEF && (q.bored > 0 || ((S.brawl > 0 || S.truce > 0) && !q.hunting))) return; }      // once he's given up he really has
       const win = A.count > B.count ? A : B, lose = win === A ? B : A, u = owner[i] === lose.id ? i : j;
@@ -474,6 +478,23 @@
       } else if (lose.drawn <= 3) wipe(lose.id, win.id);
     }
 
+    /* a hit on the crowned leader: a chunk of the crowd scatters, drawn followers first, then whoever was stored */
+    function spill(C, H) {
+      const F = TUNE.frenzy, l = C.lead * 3, x = P[l], y = P[l + 1], z = P[l + 2], n = Math.max(F.min, Math.min(F.max, Math.round(C.count * F.spill))); let out = 0;
+      for (let i = 0; i < MAX && out < n; i++) if (owner[i] === C.id && i !== C.lead) { loose(i); out++; }
+      while (out < n && C.belly + C.stored > 0) { const k = free(); if (k < 0) break; if (C.belly > 0) C.belly--; else C.stored--; C.count--; place(k, near([x / R, y / R, z / R], C.reach + 1.8), 0); cool[k] = 1; timer[k] = 1; pace[k] = 3; out++; }
+      if (!out) return; C.guard = F.shield; S.events.push({ type: 'spill', who: C.id, by: H.id, n: out, x, y, z });
+    }
+    /* the last half minute: everyone speeds up, the limits come off and the leader wears a crown */
+    function frenzy(dt) {
+      S.leak = Math.min(6, (S.leak || 0) + dt * TUNE.frenzy.leak);
+      if (!S.frenzy) { S.frenzy = 1; S.crown = 0; S.chaser = 0; S.truce = S.brawl = 0; S.crownT = 0; for (let s = 1; s < CHIEF; s++) { const w = swarms[s]; w.bored = w.rest = w.tired = 0; w.hunting = false; w.think = 0; w.guard = 0; } S.events.push({ type: 'frenzy' }); }
+      for (let s = 1; s < CHIEF; s++) if (swarms[s].guard > 0) swarms[s].guard -= dt;
+      if ((S.crownT -= dt) > 0 && swarms[S.crown] && swarms[S.crown].alive) return; S.crownT = .25;
+      let top = swarms[S.crown] && swarms[S.crown].alive ? swarms[S.crown] : null; for (let s = 1; s < CHIEF; s++) { const w = swarms[s]; if (w.alive && (!top || w.count > top.count * 1.05)) top = w; }
+      if (top && top.id !== S.crown) { S.crown = top.id; S.events.push({ type: 'crown', who: top.id }); }
+    }
+
     /* ---- what a squad decides to do ---- */
     function giveUp(w) {                                          // out of puff: he stops, turns away and leaves you be
       w.hunting = false; w.hunted = 0; w.lost = 0; w.bored = TUNE.sulk; w.rest = 9; w.visit = 0; w.mood = 'bored'; w.think = 0; S.truce = TUNE.truce; S.events.push({ type: 'giveup', who: w.id });
@@ -482,11 +503,11 @@
       w.visit -= dt; w.bored -= dt; if (w.hunting) { w.hunted += dt; if (w.hunted > TUNE.hunt || w.from - me.count > Math.max(20, w.from * TUNE.bite) || (S.brawl > 0 && far(w.c, me.c) - w.rad - me.reach > 2.5) || (w.hunted > 4 && far(w.c, me.c) - w.rad > 15)) giveUp(w); } w.think -= dt; w.foodT -= dt; w.tired -= dt; w.hire -= dt; w.rest -= dt; if (w.mood === 'chase') { w.legs -= dt; if (w.legs < 0) { w.rest = 7; w.legs = TUNE.stamina; } } else w.legs = Math.min(TUNE.stamina, w.legs + dt * .7); if (w.mood === 'flee') w.puff -= dt; else w.puff = Math.min(TUNE.puff, w.puff + dt * .6);
       if (w.think > 0) return; w.think = .2 + rnd() * .12;
       const L = w.lead * 3, x = P[L], y = P[L + 1], z = P[L + 2], at = [x, y, z], pl = me.lead * 3, you = [P[pl], P[pl + 1], P[pl + 2]], d = far(you, at) - w.rad * .4 - me.reach;
-      if (w.id === CHIEF) {                                        // he never gives up, but he does stop for doughnuts
-        if (S.chase) { w.mood = 'flee'; const toHide = go(w.lead, ...S.chase.hp), dx = w.c[0] - me.c[0], dy = w.c[1] - me.c[1], dz = w.c[2] - me.c[2], dl = Math.hypot(dx, dy, dz) || 1; w.want = toHide[0] * dx + toHide[1] * dy + toHide[2] * dz < -.3 * dl && dl - w.rad - me.rad < 8 ? runFrom(w.lead, me.c, w.h) : toHide; return; }
-        w.run = (w.run ?? TUNE.chief.run) - .26; if (w.run < -TUNE.chief.snack) { w.run = TUNE.chief.run; w.mood = 'chase'; }
-        if (w.run < 0 && d > 3) { if (w.mood !== 'snack') S.events.push({ type: 'snack' }); w.mood = 'snack'; } else w.mood = 'chase';
-        w.want = go(w.lead, ...you); return;
+      if (S.frenzy) {                                           // go for the crown; if you're wearing it, keep away
+        const C = swarms[S.crown]; w.hunting = false; w.food = -1;
+        if (C && C.alive && C !== w) { const cl = C.lead * 3; w.mood = 'chase'; w.want = go(w.lead, P[cl], P[cl + 1], P[cl + 2]); return; }
+        let by = null, nd = 12; for (let q = 1; q < CHIEF; q++) { const o = swarms[q]; if (o === w || !o.alive) continue; const g = far(o.c, at) - o.rad - w.rad; if (g < nd) { nd = g; by = o; } }
+        if (by) { w.mood = 'flee'; w.fear = by.id; w.puff = TUNE.puff; w.want = runFrom(w.lead, by.c, w.h); return; }
       }
       if (!S.arrived && far(w.c, me.c) - w.rad < TUNE.hide + 6) { w.mood = 'bored'; w.hunting = false; w.want = runFrom(w.lead, me.c, w.h); if (far(w.c, me.c) - w.rad > TUNE.hide) { w.think = 0; } return;
       }
@@ -576,7 +597,7 @@
     }
     const NODES = CITY ? net.live.map(i => net.nodes[i]) : [];
     function zedStep(dt) {
-      const Z = TUNE.zed, live = !S.over && !S.chase;
+      const Z = TUNE.zed, live = !S.over;
       for (const H of S.hordes) {
         if ((H.lookT -= dt) <= 0) { H.lookT = .6; H.prey = 0; let bd = Z.smell; for (let s = 1; s < CHIEF; s++) { const w = swarms[s]; if (!w.alive || w.count >= Z.tough || (s === 1 && S.fly)) continue; const g = far(w.c, H.p); if (g < bd) { bd = g; H.prey = s; } } }
         let tgt; if (H.prey && live) tgt = swarms[H.prey].c; else { H.goalT -= dt; if (!H.goal || far(H.p, H.goal) < 2.5 || H.goalT <= 0) { const near0 = NODES.filter(n => { const g = far(n.p, H.p); return g > 8 && g < 34; }); H.goal = (near0.length ? near0[(rnd() * near0.length) | 0] : NODES[(rnd() * NODES.length) | 0]).p; H.goalT = 16; } tgt = H.goal; }
@@ -620,7 +641,7 @@
     /* studio: spotlights sweep the lot. Stand in one and the fans come running */
     function spotInit() { for (let k = 0; k < TUNE.spot.n; k++) { let d = randDir(); for (let j = 0; j < 30 && (gapTo(d, home) < 20 || S.spots.some(q => gapTo(q.d, d) < 30)); j++) d = randDir(); const p = d.map(a => a * R); S.spots.push({ d, p, v: flat(randDir(), ...p), turn: 0, turnT: 0, tick: 0, who: 0, was: 0 }); } }
     function spotStep(dt) {
-      const Z = TUNE.spot, live = !S.over && !S.chase;
+      const Z = TUNE.spot, live = !S.over;
       for (const sp of S.spots) {
         if ((sp.turnT -= dt) <= 0) { sp.turnT = 2.5 + rnd() * 3; sp.turn = (rnd() * 2 - 1) * .45; }
         const n = sp.p.map(v => v / R), c = Math.cos(sp.turn * dt), q = Math.sin(sp.turn * dt), v = sp.v, nv = [v[0] * c + (n[1] * v[2] - n[2] * v[1]) * q, v[1] * c + (n[2] * v[0] - n[0] * v[2]) * q, v[2] * c + (n[0] * v[1] - n[1] * v[0]) * q];
@@ -649,7 +670,6 @@
     }
     if (APOC && CITY) zedInit(); if (STU && CITY) { spotInit(); cartInit(); } S.dropT = TUNE.drop ? TUNE.drop.first : 0;
 
-    /* the round is won: the boss makes a run for his hideout with his crew, and you get a short chase */
     /* planes: glide in, roll to a stop, let the passengers off, then roar away down the runway */
     function planes(dt) {
       const PT = TUNE.plane;
@@ -670,33 +690,6 @@
     }
     function cross0(a, b) { return unit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]); }
     function pose(p) { const w = p.w, s = p.dir > 0 ? p.u : w.L - p.u, d = rwPt(w, s), t = rwTan(w, s); p.pos = d.map(v => v * R); p.tg = t.map(v => v * p.dir); }
-    function startChase() {
-      const l = me.lead * 3, c = [P[l] / R, P[l + 1] / R, P[l + 2] / R], spots = CITY ? net.live.map(i => net.nodes[i].d) : Array.from({ length: 300 }, randDir);
-      const want0 = TUNE.chase.min + ((rnd() * (TUNE.chase.max - TUNE.chase.min + 1)) | 0), gap0 = Math.max(16, me.rad * 1.5 + radius(want0) + 8);
-      const hs = spots.filter(n => { const q = gapTo(n, c); return q > 112; }), hide = hs.length ? hs[(rnd() * hs.length) | 0] : unit(c.map(v => -v));
-      const toward = gapTo(c, hide), ds = spots.filter(n => { const q = gapTo(n, c); return q > gap0 && q < gap0 + 6 && gapTo(n, hide) < toward - gap0 * .7; });
-      let d = ds.length ? ds[(rnd() * ds.length) | 0] : null; if (!d) { const X = (a, b) => unit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]), n0 = X(c, hide), t0 = X(n0, c), th = gap0 / R; d = unit([0, 1, 2].map(k => c[k] * Math.cos(th) + t0[k] * Math.sin(th))); }
-      for (let s = 2; s < CHIEF; s++) { const w = swarms[s]; w.mega = 0; w.mx = w.my = w.mz = w.ax = w.ay = w.az = 0; w.go = 0; w.hunting = false; }
-      const want = want0; let spare = 0; for (let i = 0; i < MAX; i++) if (owner[i] < 0) spare++;
-      for (let i = 0; i < MAX && spare < want + 2; i++) if (owner[i] === 0 && far([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], [P[l], P[l + 1], P[l + 2]]) > 40) { owner[i] = -1; spare++; }
-      let w = muster(CHIEF, d, want + 3, want); if (!w.alive) { for (let i = 0; i < MAX && spare < want + 2; i++) if (owner[i] === 0) { owner[i] = -1; spare++; } w = muster(CHIEF, d, want + 3, want); } if (!w.alive) { end(1, 1, 'time'); return; } w.limit = 0; S.chief = 1; let n = 0; for (let i = 0; i < MAX; i++) if (owner[i] === CHIEF && i !== w.lead) n++; w.stored = 0;
-      S.chase = { v: Math.max(5, me.speed), wait: TUNE.chase.wait, d0: gapTo(d, hide), t: TUNE.chase.time, T: TUNE.chase.time, hide, hp: hide.map(a => a * R), total: n, caught: 0, boss: 0, done: 0 };
-      S.events.push({ type: 'chase', total: n, x: d[0] * R, y: d[1] * R, z: d[2] * R });
-    }
-    function grab(u) {                                             // one of the boss's crew, straight into your total
-      const b = swarms[CHIEF];
-      if (u === b.lead) { for (let i = 0; i < MAX; i++) if (owner[i] === CHIEF && i !== u) { owner[i] = -1; me.stored++; S.chase.caught++; } owner[u] = -1; b.alive = false; S.chase.boss = 1; S.events.push({ type: 'grabBoss', x: P[u * 3], y: P[u * 3 + 1], z: P[u * 3 + 2] }); return; }
-      owner[u] = -1; me.stored++; S.chase.caught++; S.events.push({ type: 'grab', x: P[u * 3], y: P[u * 3 + 1], z: P[u * 3 + 2] });
-    }
-    function finishChase(why) {
-      const c = S.chase, b = swarms[CHIEF]; c.done = 1; c.how = why;
-      if (b.alive) { for (let i = 0; i < MAX; i++) if (owner[i] === CHIEF) owner[i] = -1; b.alive = false; if (why === 'escaped') S.events.push({ type: 'escaped', x: c.hp[0], y: c.hp[1], z: c.hp[2] }); }
-      end(1, 1, c.boss ? 'boss' : 'time');
-    }
-    function sendChief() {
-      S.chief = 1; const l = me.lead * 3, c = [P[l] / R, P[l + 1] / R, P[l + 2] / R]; let d = ring(c, 30); if (CITY) { const n = net.live.map(i => net.nodes[i]).filter(n => { const q = gapTo(n.d, c); return q > 24 && q < 40; }); d = n[(rnd() * n.length) | 0].d; } else for (let k = 0; k < 20 && !clear(d, 2, 1); k++) d = ring(c, 28 + rnd() * 10);
-      const w = muster(CHIEF, d, Math.max(TUNE.chief.strength, Math.min(Math.round(TUNE.chief.strength * 1.6), Math.round(me.count * TUNE.bossy))), TUNE.chief.escort); w.limit = TUNE.chief.escort; S.events.push({ type: 'chief', strength: w.count + w.stored });
-    }
 
     const spin = (v, ax, c, q) => { const k = ax[0] * v[0] + ax[1] * v[1] + ax[2] * v[2]; return [v[0] * c + (ax[1] * v[2] - ax[2] * v[1]) * q + ax[0] * k * (1 - c), v[1] * c + (ax[2] * v[0] - ax[0] * v[2]) * q + ax[1] * k * (1 - c), v[2] * c + (ax[0] * v[1] - ax[1] * v[0]) * q + ax[2] * k * (1 - c)]; };
     const nearDoor = (x, y, z, r2) => { let best = -1, bd = r2; for (let k = 0; k < S.doors.length; k++) { const q = S.doors[k]; if (q.o.gone) continue; const g = (q.d[0] * R - x) ** 2 + (q.d[1] * R - y) ** 2 + (q.d[2] * R - z) ** 2; if (g < bd) { bd = g; best = k; } } return best; };
@@ -754,23 +747,22 @@
       if (k >= 1) { for (const [i] of f.units) if (owner[i] === 1) fix(i); S.fly = null; S.events.push({ type: 'land', x: P[l], y: P[l + 1], z: P[l + 2] }); }
     }
     S.step = dt => {
-      if (S.chase && S.chase.wait > 0) { S.chase.wait -= dt; if (S.chase.wait > TUNE.chase.lead) return; }
       S.t += dt; if (!S.arrived && S.t >= TUNE.arrive) { S.arrived = 1; for (let q = 2; q < CHIEF; q++) if (swarms[q].alive) S.events.push({ type: 'arrive', who: q }); } S.truce = (S.truce || 0) - dt; S.brawl = (S.brawl || 0) - dt; tally(); const live = !S.over;
       if (S.fly) flying(dt);
       else if (live && S.trains.length && me.alive) { const l = me.lead * 3, here = [P[l], P[l + 1], P[l + 2]]; for (const c of S.trains) { if (c.dead) continue; const g = far(here, c.p); if (!c.armed) { if (g > 4) c.armed = true; } else if (g < 1.6) { board(c); break; } } }
       else if (live && S.cannons.length && me.alive) { const l = me.lead * 3, here = [P[l], P[l + 1], P[l + 2]]; for (const c of S.cannons) { const g = far(here, c.p); if (!c.armed) { if (g > 4) c.armed = true; } else if (g < 1.5) { launch(c); break; } } }
       for (let s = 1; s < SW; s++) {
-        const w = swarms[s]; if (!w.alive) continue; if (s === 1 && S.fly) continue; const scatter = S.chase && s > 1 && s < CHIEF;
-        if (live) { if (scatter) { if ((w.runT = (w.runT || 0) - dt) <= 0) { w.runT = .25; w.want = runFrom(w.lead, me.c, w.h); } } else if (s > 1) think(w, dt); else if (S.auto) S.auto(w, dt); }
+        const w = swarms[s]; if (!w.alive) continue; if (s === 1 && S.fly) continue;
+        if (live) { if (s > 1) think(w, dt); else if (S.auto) S.auto(w, dt); }
         const l = w.lead * 3, h = w.h; flat(w.want, P[l], P[l + 1], P[l + 2]);
         if (h[0] * w.want[0] + h[1] * w.want[1] + h[2] * w.want[2] < -.96) { const nx = P[l] / R, ny = P[l + 1] / R, nz = P[l + 2] / R; h[0] += .3 * (ny * w.want[2] - nz * w.want[1]); h[1] += .3 * (nz * w.want[0] - nx * w.want[2]); h[2] += .3 * (nx * w.want[1] - ny * w.want[0]); }
         const k = 1 - Math.exp(-dt * (s === 1 ? 13 : 6)); for (let a = 0; a < 3; a++) h[a] += (w.want[a] - h[a]) * k; flat(h, P[l], P[l + 1], P[l + 2]);
-        w.speed = s === 1 ? TUNE.speed - TUNE.sizeSlow * Math.min(1, w.count / 400) : s === CHIEF ? (S.chase ? me.speed * TUNE.chase.pace : w.mood === 'snack' ? .4 : 7.3) : TUNE.policeSpeed * (w.mood === 'chase' || w.mood === 'flee' ? 1 : .95) - .5 * Math.min(1, w.count / 400);
+        w.speed = s === 1 ? TUNE.speed - TUNE.sizeSlow * Math.min(1, w.count / 400) : s === CHIEF ? 7.3 : TUNE.policeSpeed * (w.mood === 'chase' || w.mood === 'flee' ? 1 : .95) - .5 * Math.min(1, w.count / 400);
         if (w.hunting) w.speed *= 1.22 - .42 * Math.min(1, w.hunted / TUNE.hunt); if (w.bored > 0) w.speed *= .8; if (w.mood === 'flee') { w.speed *= 1.09; if (w.fear === 1) w.speed = Math.max(w.speed, me.speed * .97); } if (w.tired > 0) w.speed *= .8; if (w.caught > 0) w.speed *= s === 1 ? .95 : .82; w.caught -= dt;
         if (s > 1 && me.count > w.eff * 2) w.speed *= .88;
         if (s === S.chaser) w.speed *= 1.28;
         if (s !== CHIEF) { let k = 0; for (const n of TUNE.stations) if (w.peak >= n) k++; if (k > (w.spd || 0)) { w.spd = k; S.events.push({ type: 'faster', who: s, n: k }); } w.speed *= TUNE.slow * (1 + TUNE.boost * k) * (s > 1 ? TUNE.edge.speed : 1); }   // start slow, get quicker at each milestone
-        w.speed *= TUNE.gait;
+        w.speed *= TUNE.gait; if (S.frenzy) w.speed *= TUNE.frenzy.speed;
         /* your ship and captured stations swallow your followers; squads report to their own station */
         const here = [P[l], P[l + 1], P[l + 2]], pad = s === 1 ? S.pads.find(q => far(here, q.p) < TUNE.dock) : s !== CHIEF && stations.find(q => q.alive && far(here, q.p) < TUNE.dock);
         w.docked = !!pad; w.pad = pad;
@@ -786,10 +778,7 @@
         if (!live) w.speed *= S.over > 0 || s !== S.winner ? .25 : .6;
         if (AIR && S.belts.length) { const l = w.lead * 3, d = [P[l] / R, P[l + 1] / R, P[l + 2] / R]; for (const b of S.belts) { const sn = d[0] * b.n[0] + d[1] * b.n[1] + d[2] * b.n[2]; if (Math.abs(sn) * R > b.hw + .2) continue; if (gapTo(d, b.a) + gapTo(d, b.b) > b.g + .6) continue; w.speed *= TUNE.plane.belt; w.onBelt = 1; break; } }
         if (w.rush > 0) { w.rush -= dt; w.speed *= TUNE.drop ? TUNE.drop.rush : 1; } if (w.zedT > 0) { w.zedT -= dt; w.speed *= .74; } if (w.star > 0) w.star -= dt;
-        if (S.chase && s === 1 && S.chase.wait <= 0 && me.speed > 0) S.chase.v = me.speed;
-        if (S.chase && s === CHIEF) w.speed = S.chase.v * TUNE.chase.pace;
-        if (S.chase && s > 1 && s < CHIEF) w.speed = S.chase.v * 1.3 + 1;
-        if (s === 1 && ((S.hold && !S.auto) || (S.chase && S.chase.wait > 0))) w.speed = 0;
+        if (s === 1 && S.hold && !S.auto) w.speed = 0;
         if (s > 1) {
           if (w.go < 2.5 && live && w.mood !== 'snack') w.stuck = (w.stuck || 0) + dt; else if (!(w.round > 0)) w.stuck = 0;
           if (w.stuck > .35) { w.stuck = 0; w.round = .7; w.side = rnd() < .5 ? -1 : 1; }
@@ -811,7 +800,7 @@
         if (!st.alive || S.fly) continue; st.near = far(you, st.p) < TUNE.dock + me.reach * .5;
         if (st.near && me.count >= st.need) { st.bite = 1; if (st.bite >= 1) { st.alive = false; S.fell++; me.stored += 30; me.count += 30; S.pads.push({ d: st.d, p: st.p }); if (false) S.waves.push({ x: st.p[0], y: st.p[1], z: st.p[2], r: 0, to: 1, max: 17 }); S.events.push({ type: 'station', id: st.id, left: stations.length - S.fell }); } } else st.bite = Math.max(0, st.bite - dt);
       }
-      if (live && !S.chief) for (let s = 2; s < CHIEF; s++) {
+      if (live) for (let s = 2; s < CHIEF; s++) {
         const w = swarms[s]; if (w.alive || (w.wait -= dt) > 0) continue; const c = unit(you.slice()); let d = null;
         if (w.fresh) { w.fresh = 0; const nw = muster(s, w.home0, 3, 0); if (nw && nw.alive) { clearAround(nw); pop[nw.lead] = 0; } S.arrived = 1; S.events.push({ type: 'arrive', who: s }); continue; }
         if (CITY) { const n = net.live.map(i => net.nodes[i]).filter(n => { const q = gapTo(n.d, c); return q > 48; }); if (n.length) d = n[(rnd() * n.length) | 0].d; } else for (let k = 0; k < 20; k++) { d = ring(c, 50 + rnd() * 40); if (clear(d, 2, 1)) break; }
@@ -827,20 +816,19 @@
         for (let s = 1; s < CHIEF; s++) { const w = swarms[s]; if (w.mega > 0 && ((w.mega -= dt) <= 0 || !w.alive)) { w.mega = 0; S.events.push({ type: 'megaEnd', who: s }); } }
         if ((S.scare = (S.scare || 0) - dt) <= 0) { S.scare = .2; for (let s = 1; s < CHIEF; s++) { const w = swarms[s]; if (!(w.mega > 0) || !w.alive) continue; const q = w.lead * 3, r2 = 24 * 24; let fresh = 0; for (let i = 0; i < MAX; i++) { if (owner[i] !== 0) continue; const a = i * 3, dx = P[a] - P[q], dy = P[a + 1] - P[q + 1], dz = P[a + 2] - P[q + 2], g = dx * dx + dy * dy + dz * dz; if (g > r2) continue; if (!(panic[i] > 0)) { timer[i] = 0; fresh++; } panic[i] = 1.4; const l = Math.sqrt(g) || 1, f = flat([dx / l + D[a] * .35 + (rnd() - .5) * .9, dy / l + D[a + 1] * .35 + (rnd() - .5) * .9, dz / l + D[a + 2] * .35 + (rnd() - .5) * .9], P[a], P[a + 1], P[a + 2]); D[a] = f[0]; D[a + 1] = f[1]; D[a + 2] = f[2]; } if (fresh > 2) S.events.push({ type: 'scream', who: s, n: fresh, x: P[q], y: P[q + 1], z: P[q + 2] }); } }
         if (++S.munch % 4 === 0) for (let s = 2; s < CHIEF; s++) { const w = swarms[s]; if (!(w.mega > 0) || !w.alive) continue; const q = w.lead * 3, h = [P[q], P[q + 1], P[q + 2]]; for (const o of props) { if (o.gone || !TUNE.eat[o.kind]) continue; const g = far(h, [o.x, o.y, o.z]) - (o.box ? Math.max(o.box.h, o.box.g) : o.r || .5) - w.reach; if (g < .2) eat(o, Math.ceil((o.worth || TUNE.eat[o.kind][1]) * .5), w); } }
-        if ((S.lead -= dt) <= 0) { S.lead = .5; let top = null; for (let s = 2; s < CHIEF; s++) { const w = swarms[s]; if (w.alive && (!top || w.count > top.count)) top = w; } const gap = top ? me.count - top.count : 0, was = S.chaser;
+        if (!S.frenzy && (S.lead -= dt) <= 0) { S.lead = .5; let top = null; for (let s = 2; s < CHIEF; s++) { const w = swarms[s]; if (w.alive && (!top || w.count > top.count)) top = w; } const gap = top ? me.count - top.count : 0, was = S.chaser;
           if (!S.chaser && top && gap > TUNE.catchup) S.chaser = top.id; else if (S.chaser && (gap < TUNE.catchup * .5 || !swarms[S.chaser].alive || (top && top.id !== S.chaser && gap < TUNE.catchup))) S.chaser = 0;
           if (!S.chaser && top && gap > TUNE.catchup) S.chaser = top.id; if (S.chaser !== was) S.events.push({ type: 'chaser', who: S.chaser, was }); }
-        if (S.t >= TUNE.time && !S.chase) { let b = 1, n = me.count; for (let s = 2; s < CHIEF; s++) if (swarms[s].alive && swarms[s].count > n) { n = swarms[s].count; b = s; } if (b === 1 && me.alive) startChase(); else end(-1, b, 'time'); }
-        if (AIR && S.runways.length && !S.chase) planes(dt);
-        if (APOC && S.drops && !S.chase) dropStep(dt);
-        if (S.chase && !S.chase.done) { const c = S.chase, b = swarms[CHIEF]; if (c.wait <= 0) c.t -= dt; if (b.alive && far(b.c, c.hp) < 3) finishChase('escaped'); else if (c.t <= 0) finishChase('time'); else if (!b.alive) finishChase('caught'); }
+        if (S.t >= TUNE.time - TUNE.frenzy.time) frenzy(dt);
+        if (S.t >= TUNE.time) { let b = 1, n = me.count; for (let s = 2; s < CHIEF; s++) if (swarms[s].alive && swarms[s].count > n) { n = swarms[s].count; b = s; } if (b === 1 && me.alive) end(1, 1, 'time'); else end(-1, b, 'time'); }
+        if (AIR && S.runways.length) planes(dt);
+        if (APOC && S.drops) dropStep(dt);
         if ((boostT -= dt) <= 0 && S.boosts.filter(b => b.alive).length < TUNE.mega.n && (me.count >= TUNE.mega.from || S.boostOn)) { if (!S.boostOn) { S.boostOn = 1; S.events.push({ type: 'orbs' }); } boostT = TUNE.mega.every * (.7 + rnd() * .6);
           for (let k = 0; k < 30; k++) { const d = CITY ? net.spot() : randDir(); if (gapTo(d, home) < 14 || gapTo(d, unit(you.slice())) < 12 || (!CITY && !clear(d, 1.2, 1)) || S.boosts.some(b => b.alive && gapTo(b.d, d) < 25)) continue; S.boosts.push({ d, p: d.map(a => a * R), alive: true, t: 0 }); break; } }
         for (const b of S.boosts) if (b.alive) { b.t += dt; for (let s = 1; s < CHIEF && b.alive; s++) { const w = swarms[s], q = w.lead * 3; if (!w.alive || w.coat || w.mega > 0 || (s === 1 && S.fly)) continue; if (far([P[q], P[q + 1], P[q + 2]], b.p) < 1.5 + w.reach) { b.alive = false; w.mega = TUNE.mega.time; S.events.push({ type: 'mega', who: s, x: b.p[0], y: b.p[1], z: b.p[2] }); } } }
         S.boosts = S.boosts.filter(b => b.alive || b.t < 0);
       }
       if (S.hordes.length) zedStep(dt); if (S.spots.length) spotStep(dt); if (S.carts.length) cartStep(dt);
-      if (live && S.chiefIn > 0 && (S.chiefIn -= dt) <= 0) sendChief();
       if (live && reached < menu.length && me.count >= menu[reached]) { S.events.push({ type: 'menu', at: menu[reached], kinds: Object.keys(TUNE.eat).filter(k => !BUILT[k] && TUNE.eat[k][0] === menu[reached]) }); reached++; }
 
       const ease = 1 - Math.exp(-dt * 10); odd ^= 1;
@@ -861,7 +849,7 @@
           const cx = w.c[0] - x, cy = w.c[1] - y, cz = w.c[2] - z, cq = Math.hypot(cx, cy, cz) || 1, edge = cq - w.rad;
           /* strays: too far from the crowd, or wedged somewhere, for too long and the spell wears off */
           if (edge > TUNE.stray.far) lag[i] += dt; else lag[i] = Math.max(0, lag[i] - dt * 2);
-          if (lag[i] > TUNE.stray.time && live && S.t > 2 && !S.chase) { lag[i] = 0; loose(i); continue; }
+          if (lag[i] > TUNE.stray.time && live && S.t > 2) { lag[i] = 0; loose(i); continue; }
           if (edge > 2.2 && w.trail.length) {
             const t = w.trail, n = t.length - 1, l = w.lead * 3; let at = n, bd = 1e9; for (let j = n; j >= 0; j--) { const e = t[j], q = (e[0] - x) ** 2 + (e[1] - y) ** 2 + (e[2] - z) ** 2; if (q < bd) { bd = q; at = j; } }
             const lat = Math.sqrt(bd), s = (n - at) * .55, len = w.reach + .8 + w.drawn * .17, e = at < n ? t[Math.min(n, at + 2)] : [P[l], P[l + 1], P[l + 2]], b = at < n ? t[at] : [x, y, z]; let tx = e[0] - b[0], ty = e[1] - b[1], tz = e[2] - b[2]; const tl = Math.hypot(tx, ty, tz) || 1, extra = s - len, go0 = extra > 0 ? w.go + Math.min(5.5, extra * 1.4 + .6) : s < w.reach + .7 ? w.go * .85 : w.go * 1.02 + .25, g = go0 / tl;

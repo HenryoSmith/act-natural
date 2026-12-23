@@ -10,11 +10,11 @@ const MISSIONS = {
   halls: { text: 'Take 4 town halls', need: 4, pay: 150, add: g => g.halls },
   games: { text: 'Play 3 games', need: 3, pay: 100, add: () => 1 },
   mega: { text: 'Go MEGA twice', need: 2, pay: 150, add: g => g.mega },
-  boss: { text: 'Catch a boss', need: 1, pay: 200, add: g => +g.boss },
+  feast: { text: 'Swallow 2 rival crews in one game', need: 2, pay: 200, add: g => g.crews, best: 1 },
   score: { text: 'Score 800 in one game', need: 800, pay: 150, add: g => g.score, best: 1 }
 };
 function missions() {
-  const day = new Date().toDateString(), m = jget('an-mis', null); if (m && m.day === day) return m;
+  const day = new Date().toDateString(), m = jget('an-mis', null); if (m && m.day === day) { for (const q of m.list) if (!MISSIONS[q.id]) q.id = 'feast'; return m; }      // a mission saved by an older version
   let seed = [...day].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const ids = Object.keys(MISSIONS), list = []; while (list.length < 3) { seed = (seed * 48271) % 2147483647; list.push({ id: ids.splice(seed % ids.length, 1)[0], have: 0, done: false }); }
   const made = { day, list }; jset('an-mis', made); return made;
@@ -26,7 +26,7 @@ const AWARDS = [
   { id: 'stadium', name: 'Stadium filler', text: 'Hypnotise 500 humans in one game', need: 500, pay: 500, have: s => s.bestHyp },
   { id: 'hungry', name: 'Big appetite', text: 'Swallow 3 rival crews in one game', need: 3, pay: 300, have: s => s.bestCrews },
   { id: 'land', name: 'Landlord', text: 'Take every town hall in one game', need: 1, pay: 200, have: s => s.sweeps },
-  { id: 'gotcha', name: 'Gotcha!', text: 'Catch a boss', need: 1, pay: 300, have: () => num('an-bosses') },
+  { id: 'gotcha', name: 'Gotcha!', text: 'Swallow 10 rival crews altogether', need: 10, pay: 300, have: s => s.crews },
   { id: 'mega', name: 'Going large', text: 'Go MEGA 5 times', need: 5, pay: 200, have: s => s.mega },
   { id: 'streak', name: 'Hot streak', text: 'Win 3 games in a row', need: 3, pay: 400, have: s => s.streak },
   { id: 'regular', name: 'Frequent flyer', text: 'Play 25 games', need: 25, pay: 400, have: () => num('an-games') },
@@ -67,7 +67,7 @@ function goalsPaint() {
     L.innerHTML = `<p class="glnote">${got.length} of ${AWARDS.length} earned</p>` + [...AWARDS].sort((a, b) => got.includes(b.id) - got.includes(a.id)).map(a => { const done = got.includes(a.id), have = Math.min(a.need, a.have(s)); return `<div class="glrow${done ? ' done' : ''}"><div><b>${a.name}</b><span>${a.text}</span>${done || a.need === 1 ? '' : bar(have, a.need) + `<small>${fmt(have)} / ${fmt(a.need)}</small>`}</div><em>${done ? '✓' : CASH_SVG + fmt(a.pay)}</em></div>`; }).join('');
   } else {
     const games = num('an-games'), wins = num('an-wins'), mins = Math.round(s.secs / 60), stars = Object.values(prog.stars());
-    const rows = [['Games played', games], ['Games won', wins], ['Win rate', games ? Math.round(100 * wins / games) + '%' : '—'], ['Best winning streak', s.streak], ['Best score', Math.max(0, ...Object.keys(PlanetSim.PLANETS).map(n => Math.max(num('an-best-' + n), bestOf(+n))))], ['Humans hypnotised', s.hyp], ['Rival crews swallowed', s.crews], ['Town halls taken', s.halls], ['Bosses caught', num('an-bosses')], ['Times gone MEGA', s.mega], ['Planets mastered', `${stars.filter(n => n >= 3).length} of ${Object.keys(PlanetSim.PLANETS).length}`], ['Time played', mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`]];
+    const rows = [['Games played', games], ['Games won', wins], ['Win rate', games ? Math.round(100 * wins / games) + '%' : '—'], ['Best winning streak', s.streak], ['Best score', Math.max(0, ...Object.keys(PlanetSim.PLANETS).map(n => Math.max(num('an-best-' + n), bestOf(+n))))], ['Humans hypnotised', s.hyp], ['Rival crews swallowed', s.crews], ['Town halls taken', s.halls], ['Most crews in one game', s.bestCrews], ['Times gone MEGA', s.mega], ['Planets mastered', `${stars.filter(n => n >= 3).length} of ${Object.keys(PlanetSim.PLANETS).length}`], ['Time played', mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`]];
     L.innerHTML = rows.map(([a, v]) => `<div class="glstat"><span>${a}</span><b>${typeof v === 'number' ? fmt(v) : v}</b></div>`).join('');
   }
 }

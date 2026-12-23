@@ -21,6 +21,7 @@ async function test(name, run) {
     await page.waitForFunction(() => window.game && !document.getElementById('boot'), null, { timeout: 60000 });
     await page.addScriptTag({ content: '(() => {' + bot + ';window.mkbot = bot; })();' });
     await run(page);
+    errors.push(...await page.evaluate(() => errLog.map(e => e.msg)));
     if (errors.length) throw new Error(errors.slice(0, 3).join(' | '));
     console.log('ok   ' + name);
   } catch (e) { failed++; console.log(`FAIL ${name}: ${e.message.split('\n')[0]}${errors.length ? ' | ' + errors.slice(0, 3).join(' | ') : ''}`); }
@@ -51,8 +52,11 @@ for (const planet of [1, 2, 3, 4, 5, 6, 7, 8]) await test(`map ${planet} plays t
   const mid = await play(page, 40);
   check(mid.mode === 'play', `expected to be playing, was ${mid.mode}`);
   check(mid.count > 2, `only ${mid.count} gathered in 40 seconds`);   // the balance itself is checked in rules.mjs
+  await page.evaluate(() => { const S = window.game.sim; S.t = S.TUNE.time - S.TUNE.frenzy.time; });
+  await play(page, 4);
+  check(await page.evaluate(() => document.getElementById('clock').classList.contains('frenzy')), 'the last 30 seconds should be a frenzy');
   await page.evaluate(() => { const S = window.game.sim; S.swarms[1].stored += 2500; S.t = S.TUNE.time - .1; });
-  await play(page, 75);
+  await play(page, 5);
   await page.waitForFunction(() => !document.getElementById('end').classList.contains('hide'), null, { timeout: 45000 }).catch(() => { throw new Error('the results screen never appeared'); });
 });
 
@@ -70,7 +74,7 @@ await test('a finished game counts towards goals, and a backup can be restored',
   await page.evaluate(() => { localStorage.setItem('an-tut', '1'); const G = window.game; G.halt(); G.choose(1); G.start(); });
   await play(page, 40);
   await page.evaluate(() => { const S = window.game.sim; S.swarms[1].stored += 2500; S.t = S.TUNE.time - .1; });
-  await play(page, 75);
+  await play(page, 5);
   await page.waitForFunction(() => !document.getElementById('end').classList.contains('hide'), null, { timeout: 45000 });
   const got = await page.evaluate(() => { document.getElementById('mgoals').click(); const missions = document.querySelectorAll('#gllist .glrow').length; document.querySelector('#gltabs [data-t=ach]').click(); const awards = document.querySelectorAll('#gllist .glrow.done').length; document.querySelector('#gltabs [data-t=sta]').click(); const stats = document.getElementById('gllist').textContent; document.getElementById('glclose').click(); document.getElementById('mset').click(); document.getElementById('bkmake').click(); return { missions, awards, stats }; });
   check(got.missions === 3, `expected 3 daily missions, saw ${got.missions}`);
