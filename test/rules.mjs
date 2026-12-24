@@ -16,13 +16,13 @@ for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) {
     }
     if (S.props.length < 500) throw new Error(`only ${S.props.length} things on the planet`);
     if (me.count < 10) throw new Error(`the test player only gathered ${me.count} in a minute, three times running`);
-    /* skip to the end: the last half minute is a frenzy, then the round finishes there and then */
-    const seen = new Set(); S.frenzyOn = true; S.t = S.TUNE.time - S.TUNE.frenzy.time;
-    for (let i = 0; i < 60 * 40 && !S.over; i++) { S.step(1 / 60); for (const e of S.events) seen.add(e.type); S.events.length = 0; }
-    if (!seen.has('rush') || !seen.has('gather') || me.limit < 1000) throw new Error('the last minute rush never started');
-    if (!seen.has('frenzy') || !seen.has('crown')) throw new Error('the frenzy never started');
+    /* skip to the end: the last minute lifts the carry limit and brings extra groups, then the round finishes there and then */
+    S.t = S.TUNE.time - S.TUNE.rush.time; const before = S.humans; let most = 0;
+    for (let i = 0; i < 60 * 70 && !S.over; i++) { S.step(1 / 60); most = Math.max(most, S.humans); S.events.length = 0; }
+    if (me.limit < 1000) throw new Error('there is still a carry limit in the last minute');
+    if (most < before + 100) throw new Error(`no extra groups in the last minute (${before} then ${most})`);
     if (!S.over || S.t > S.TUNE.time + 1) throw new Error('the round did not end at the buzzer');
-    console.log(`ok   ${S.place.name}: ${me.count} gathered, frenzy and finish`);
+    console.log(`ok   ${S.place.name}: ${me.count} gathered, last minute and finish`);
   } catch (e) { failed++; console.log(`FAIL planet ${p}: ${e.message}`); }
 }
 process.exit(failed ? 1 : 0);

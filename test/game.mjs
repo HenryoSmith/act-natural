@@ -53,9 +53,9 @@ for (const planet of [1, 2, 3, 4, 5, 6, 7, 8]) await test(`map ${planet} plays t
   check(mid.mode === 'play', `expected to be playing, was ${mid.mode}`);
   check(mid.count > 2, `only ${mid.count} gathered in 40 seconds`);   // the balance itself is checked in rules.mjs
   check(await page.evaluate(() => window.game.sim.TUNE.time) === 180, 'a game should be three minutes');
-  await page.evaluate(() => { const S = window.game.sim; S.frenzyOn = true; S.t = S.TUNE.time - S.TUNE.frenzy.time; });
+  await page.evaluate(() => { const S = window.game.sim; S.t = S.TUNE.time - S.TUNE.rush.time; });
   await play(page, 4);
-  check(await page.evaluate(() => document.getElementById('clock').classList.contains('frenzy')), 'the last 30 seconds should be a frenzy');
+  check(await page.evaluate(() => /^\d+$/.test(document.getElementById('held').textContent)), 'the last minute should have no carry limit');
   await page.evaluate(() => { const S = window.game.sim; S.swarms[1].stored += 2500; S.t = S.TUNE.time - .1; });
   await play(page, 5);
   await page.waitForFunction(() => !document.getElementById('end').classList.contains('hide'), null, { timeout: 45000 }).catch(() => { throw new Error('the results screen never appeared'); });

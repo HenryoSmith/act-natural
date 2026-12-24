@@ -132,7 +132,7 @@ const COACH = [
   { text: () => 'Now run them back to your ship. Swallowing them makes you stronger', done: C => C.gulped, min: 2.6 },
   { text: () => 'Your number is your strength. Eat smaller crowds, avoid bigger ones', wait: 7 },
   { text: () => `Reach ${sim.TUNE.stations[0]} to take over a town hall. Glowing orbs make you huge`, wait: 8 },
-  { text: () => 'In the last minute you can carry as many as you like. Have the most when the clock hits zero!', wait: 5 }
+  { text: () => 'Have the most aliens when the clock hits zero!', wait: 5 }
 ];
 let coach = null;
 function coachPaint() {
@@ -155,9 +155,7 @@ $('hoclose').onclick = () => $('howto').classList.add('hide');
 $('hoagain').onclick = () => { store.set('an-tut', ''); $('hoagain').textContent = 'It will run in your next round'; };
 let RS = { caught: 0, stolen: 0, crews: 0 }, lastStand = [];
 function begin() { RS = { caught: 0, stolen: 0, crews: 0, mega: 0 }; $('view').classList.remove('lost'); $('again').classList.remove('nudge'); mode = 'play'; aim = null; show(''); coachStart(); if (!coach) toast(theme.hello, 2400); note(392, 0, .14); note(587, .1, .2); }
-/* about one game in four ends in a frenzy: never in the tutorial, never twice close together, and never a very long wait */
-function wildRound() { const calm = +store.get('an-calm') || 0, wild = store.get('an-tut') === '1' && calm >= 2 && (calm >= 6 || Math.random() < .4); store.set('an-calm', wild ? 0 : calm + 1); return wild; }
-function start(p) { coachOff(); wakeSound(); const v = $('view'); v.style.transition = 'none'; v.classList.remove('lost'); void v.offsetWidth; requestAnimationFrame(() => { v.style.transition = ''; }); planet = typeof p === 'number' ? p : tourPlan(); tourBegin(planet); setup((Math.random() * 1e9) | 0, planet, [], wildRound()); frameUp(true); landIn(); }
+function start(p) { coachOff(); wakeSound(); const v = $('view'); v.style.transition = 'none'; v.classList.remove('lost'); void v.offsetWidth; requestAnimationFrame(() => { v.style.transition = ''; }); planet = typeof p === 'number' ? p : tourPlan(); tourBegin(planet); setup((Math.random() * 1e9) | 0, planet, []); frameUp(true); landIn(); }
 /* leave most of them behind, squeeze a few back into the ship, and go */
 let fly = null;
 function garrison() { mode = 'crew'; const n = sim.swarms[1].count, crew = 10; $('stay').textContent = `${(n - crew).toLocaleString('en-GB')} aliens stay to hold ${sim.place.name}. ${crew} squeeze back into the ship.`; show('crew'); }
@@ -166,7 +164,7 @@ function journey(dt) {                                    // up, through the sta
   const f = fly, t = f.t += dt; const top = [C.x * .42 + F.x * .9, C.y * .42 + F.y * .9, C.z * .42 + F.z * .9], l = Math.hypot(...top), up = Math.max(0, f.there ? 1 - (t - 2.9) / 1.9 : (t - .3) / 1.7), e = f.there ? up * up : up ** 2.4, h = (R + .3 + e * R * 2.1) / l, k = 5.2 + e * 2;
   stand(ferry.instanceMatrix.array, 0, top[0] * R / l, top[1] * R / l, top[2] * R / l, C.x + Math.sin(t * 2) * .3, C.y, C.z, .3 + e * R * 2.1, k, k); tip(ferry.instanceMatrix.array, 0, Math.sin(t * 5) * .08); ferry.instanceColor.setXYZ(0, ...team[1]); ferry.count = 1; ferry.instanceMatrix.needsUpdate = ferry.instanceColor.needsUpdate = true;
   if (!f.there && up > 0 && up < 1) burst(top[0] * h - top[0] * .5, top[1] * h - top[1] * .5, top[2] * h - top[2] * .5, 4 + (t * 60 & 1), 2, 1.6);
-  if (t > 1.6 && !f.warp) { f.warp = 1; hyper.go(() => { tourBegin(f.next); setup((Math.random() * 1e9) | 0, f.next, perkOf(), wildRound()); fly = null; ferry.count = 0; far = 1; frameUp(true); landIn(); gl.render(scene, cam); }, () => toast(sim.place.name, 1600)); }
+  if (t > 1.6 && !f.warp) { f.warp = 1; hyper.go(() => { tourBegin(f.next); setup((Math.random() * 1e9) | 0, f.next, perkOf()); fly = null; ferry.count = 0; far = 1; frameUp(true); landIn(); gl.render(scene, cam); }, () => toast(sim.place.name, 1600)); }
   if (f.warp && !f.there) f.t = Math.min(f.t, 1.9);
   if (t > 5) { ferry.count = 0; fly = null; const L = sim.swarms[1].c; C.set(...L).normalize(); begin(); }
 }
@@ -207,7 +205,7 @@ $('lbnamesave').onclick = () => { const c = $('lbnameinput').value.replace(/[^A-
 const mapPicker = () => { $('lbscreen').classList.add('hide'); const L = $('maplist'); if (!L.childElementCount) { for (const [n, pl] of Object.entries(PlanetSim.PLANETS)) { const b = document.createElement('button'); b.className = 'soft'; b.textContent = pl.name; b.onclick = () => go(+n); L.append(b); } } L.classList.toggle('hide'); };
 $('next').onclick = garrison; $('pause').onclick = pause; $('resume').onclick = resume;
 const armTap = (b, ask, fn) => { if (b.dataset.armed) { clearTimeout(+b.dataset.armed); delete b.dataset.armed; b.textContent = b.dataset.label; b.classList.remove('armed'); fn(); return; } b.dataset.label = b.dataset.label || b.textContent; b.textContent = ask; b.classList.add('armed'); b.dataset.armed = setTimeout(() => { delete b.dataset.armed; b.textContent = b.dataset.label; b.classList.remove('armed'); }, 2600); };
-function goMenu() { coachOff(); hideLogo(1); mode = 'menu'; aim = null; keys.clear(); stick = null; $('stick').style.opacity = 0; for (const id of ['feed', 'bonus', 'count3']) { const e = $(id); if (e) e.classList.remove('on', 'go', 'show'); } $('feed').textContent = ''; show('menu'); try { window.menuIntro(); } catch {} }
+function goMenu() { coachOff(); hideLogo(1); mode = 'menu'; aim = null; keys.clear(); stick = null; $('stick').style.opacity = 0; for (const id of ['feed', 'count3']) { const e = $(id); if (e) e.classList.remove('on', 'go', 'show'); } $('feed').textContent = ''; show('menu'); try { window.menuIntro(); } catch {} }
 const showLock = () => { $('tlock').textContent = store.get('an-locked') === '1' ? 'Packs: locked' : 'Packs: unlocked'; };
 const openSettings = () => { showLock(); $('setname').value = store.get('an-name') || ''; $('setver').textContent = `Act Natural! · ${BUILD}`; showMute(); $('reportbox').classList.add('hide'); $('setscreen').classList.remove('hide'); $('setscreen').scrollTop = 0; };
 $('mset').onclick = openSettings; $('tpick').onclick = () => { $('setscreen').classList.add('hide'); $('maplist').classList.add('hide'); mapPicker(); }; $('tcash').onclick = () => { prog.cash = prog.cash + 1000; note(988, 0, .15, 'sine', .1); }; $('tall').onclick = () => { prog.n = FREE.length; paintNext(); note(988, 0, .15, 'sine', .1); }; $('psettings').onclick = openSettings; $('tlock').onclick = () => { store.set('an-locked', store.get('an-locked') === '1' ? '' : '1'); store.set('an-next', ''); showLock(); paintNext(); note(988, 0, .15, 'sine', .1); };
@@ -216,7 +214,7 @@ $('pmenu').onclick = () => armTap($('pmenu'), 'Tap to quit', goMenu);
 $('restart').onclick = () => armTap($('restart'), 'Tap again to restart', () => { show(''); start(planet); });
 $('endmenu').onclick = goMenu;
 $('setnamesave').onclick = () => { const c = $('setname').value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (c.length < 2) { $('setname').focus(); return; } store.set('an-name', c); $('setname').value = c; const b = $('setnamesave'); b.textContent = 'Saved!'; setTimeout(() => b.textContent = 'Save', 1400); for (const n of Object.keys(PlanetSim.PLANETS)) { const v = bestOf(+n); if (v > 0) lbSubmit(+n, v).catch(() => {}); } };
-$('resetall').onclick = () => armTap($('resetall'), 'Sure?', () => { try { for (const k of Object.keys(localStorage)) if (/^(planet-best|planet-held|an-best-|an-games|an-wins|an-streak|an-bosses|an-cash|an-own|an-wear|an-tut|an-tour|an-free|an-locked|an-packs|an-stars|an-played|an-fresh|an-next|an-last|an-day|an-stats|an-mis|an-ach|an-new|an-code|an-calm)/.test(k)) localStorage.removeItem(k); } catch {} applyLook(); paintCash(); paintNext(); const b = $('resetall'); b.textContent = 'Done'; setTimeout(() => b.textContent = 'Reset', 1600); });
+$('resetall').onclick = () => armTap($('resetall'), 'Sure?', () => { try { for (const k of Object.keys(localStorage)) if (/^(planet-best|planet-held|an-best-|an-games|an-wins|an-streak|an-bosses|an-cash|an-own|an-wear|an-tut|an-tour|an-free|an-locked|an-packs|an-stars|an-played|an-fresh|an-next|an-last|an-day|an-stats|an-mis|an-ach|an-new|an-code)/.test(k)) localStorage.removeItem(k); } catch {} applyLook(); paintCash(); paintNext(); const b = $('resetall'); b.textContent = 'Done'; setTimeout(() => b.textContent = 'Reset', 1600); });
 $('report').onclick = () => { const txt = report(), box = $('reportbox'), b = $('report'); box.value = txt; const done = () => { b.textContent = 'Copied! Paste it into the chat'; }; const fall = () => { box.classList.remove('hide'); box.focus(); box.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} b.textContent = ok ? 'Copied! Paste it into the chat' : 'Press and hold the text to copy it'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fall); else fall(); };
 document.addEventListener('visibilitychange', () => document.hidden && pause());
 function feed(t, ms = 1700) { const box = $('feed'); if (box.lastElementChild && box.lastElementChild.textContent === t) return; const d = document.createElement('div'); d.textContent = t; box.append(d); while (box.children.length > 2) box.firstElementChild.remove(); requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 300); }, Math.max(1800, ms + 600)); }
@@ -244,7 +242,7 @@ function prizeShow(w) {
 }
 const Cap = t => t[0].toUpperCase() + t.slice(1);
 function finish(win, by, why = '') { coachOff(!!coach && coach.i >= 3);
-  $('crownmark').classList.add('hide');
+  
   const me = sim.swarms[1], t = sim.endT, allHalls = sim.fell >= sim.stations.length;
   if (win) { [523, 659, 784, 1047].forEach((f, i) => note(f, i * .11, .3, 'triangle', .2)); buzz([40, 40, 90]); confetti(120, .5); }
   else { [392, 370, 349, 330].forEach((f, i) => note(f, i * .38, i === 3 ? 1.1 : .36, 'sawtooth', .09, i === 3 ? 300 : f)); buzz([200, 100, 300]); $('view').classList.add('lost'); }
