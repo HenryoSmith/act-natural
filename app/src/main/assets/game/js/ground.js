@@ -37,13 +37,13 @@ function buildStreets(sim, theme) {
     const pass = (extra, c, kind) => { for (const e of net.segs) ribbon(net.nodes[e.a].d, net.nodes[e.b].d, e.g, e.hw + extra(e), c, kind); net.nodes.forEach((q, i) => { if (wide[i][0]) disc(q.d, extra(null, i), c, kind, 1, wide[i][0] > 3 ? 30 : 18); }); };
     for (const s of sim.stations) disc(s.d, 5, kerb, STREET.plain, 1, 32);
     for (const c of sim.open) disc(c.d, 4.62, kerb, STREET.plain, 1, 32);
-    for (const w of sim.runways) for (let q = -2; q < w.L + 2; q += 2) ribbon(PlanetSim.rwPt(w, q), PlanetSim.rwPt(w, q + 2.05), 2, 3.05, hex('#ffffff'), STREET.plain);
+    for (const w of sim.runways) for (let q = -2; q < w.L + 2; q += 2) ribbon(PlanetSim.rwPt(w, q), PlanetSim.rwPt(w, q + 2.05), 2, 3.05, hex(theme.runway?.[0] || '#ffffff'), STREET.plain);
     pass((e, i) => e ? (e.kind === 'lane' ? lane : walk) : wide[i][1], pave, theme.dirt ? STREET.plain : STREET.slab);
     if (!theme.dirt) pass((e, i) => e ? .09 : wide[i][0] + .09, kerb, theme.kerbGlow ? STREET.glow : STREET.plain);
     pass((e, i) => e ? 0 : wide[i][0], road, theme.cobble ? STREET.cobble : STREET.road);
     for (const s of sim.stations) disc(s.d, 4.8, plaza, STREET.plaza, 1, 32);
     for (const c of sim.open) disc(c.d, 4.4, plaza, STREET.plaza, 1, 32);
-    for (const w of sim.runways) for (let q = -2; q < w.L + 2; q += 2) ribbon(PlanetSim.rwPt(w, q), PlanetSim.rwPt(w, q + 2.05), 2, 2.82, hex('#4a4f5c'), STREET.road);
+    for (const w of sim.runways) for (let q = -2; q < w.L + 2; q += 2) ribbon(PlanetSim.rwPt(w, q), PlanetSim.rwPt(w, q + 2.05), 2, 2.82, hex(theme.runway?.[1] || '#4a4f5c'), STREET.road);
   }
   for (const p of sim.ponds) { disc(p.d, p.r + .52, rim, STREET.plain, 1, 28); disc(p.d, p.r + .24, water, STREET.water, p.r + .24, 28); }
   const g = new T.BufferGeometry(), at = (n, a, s) => g.setAttribute(n, new T.BufferAttribute(new Float32Array(a), s)); at('position', P, 3); at('tone', C, 3); at('kind', K, 3); g.setIndex(I);

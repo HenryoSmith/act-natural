@@ -31,7 +31,7 @@ const FREE = [1, 2, 3, 6];
 const PACKS = [
   { id: 'horror', name: 'Horror', maps: [7], soon: ['Halloween Land'] },
   { id: 'neon', name: 'Neon', maps: [4, 10], soon: ['Arcade World'] },
-  { id: 'time', name: 'Time Travel', maps: [5], soon: ['Jurassic Jungle'] },
+  { id: 'time', name: 'Time Travel', maps: [5, 11], soon: ['Jurassic Jungle'] },
   { id: 'show', name: 'Showtime', maps: [8], soon: ['Festival Planet'] },
   { id: 'mega', name: 'Mega City', maps: [9], soon: [] }
 ];

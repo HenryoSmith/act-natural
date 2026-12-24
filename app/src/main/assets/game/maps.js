@@ -56,4 +56,31 @@
       dropLook: { smoke: 0, crate: 'jackpot', chute: 'goldchute', name: 'Jackpot', near: 'A jackpot is landing nearby!', far: 'A jackpot is on its way down', crowd: 'Winners!', join: 'Winners join you!', took: 'hit the jackpot' }
     }
   };
+
+  /* ---------- 11: World War 2 ---------- */
+  /* a village (two sides), an army camp, an airfield, farmland and a training ground */
+  const WAR = [
+    { main: ['shopW', 'pubW', 'cotC', 'shopW'], side: ['cotA', 'cotB', 'cotC', 'cotA', 'pubW'], small: ['cotA', 'shelterW'], sets: ['churchW', 'trainW', 'windmillW'] },
+    { main: ['shopW', 'cotC', 'pubW'], side: ['cotB', 'cotA', 'cotC', 'allotW', 'cotA'], small: ['cotB', 'shelterW'], sets: ['trainW', 'churchW', 'farmW'] },
+    { main: ['nissen', 'factW', 'nissen'], side: ['nissen', 'tentW', 'nissen', 'tentW'], small: ['tentW', 'shelterW'], sets: ['campW', 'tankW', 'bunkerW', 'aagunW'] },
+    { main: ['factW', 'nissen'], side: ['nissen', 'factW', 'nissen', 'tentW'], small: ['nissen', 'tentW'], sets: ['hangarW', 'fighterW', 'bomberW', 'radarW'] },
+    { main: ['barnW', 'cotB', 'pubW'], side: ['barnW', 'cotB', 'allotW', 'cotA'], small: ['cotB', 'allotW'], sets: ['farmW', 'windmillW', 'aagunW', 'radarW'] },
+    { main: ['nissen', 'factW'], side: ['tentW', 'nissen', 'tentW'], small: ['tentW', 'shelterW'], sets: ['trenchW', 'tankW', 'campW', 'bunkerW'] }
+  ], LOW = { cotA: 1.6, cotB: 1.5, cotC: 1.65, pubW: 1.8, shopW: 1.8, nissen: 1.05, tentW: 1.05, barnW: 1.85, factW: 2, shelterW: .8, allotW: .9 };
+  const put = (rnd, list) => { const k = of(rnd, list); return [k, LOW[k] * (.94 + rnd() * .18)]; };
+  P[11] = {
+    name: 'World War 2', boss: 'the General', city: 1, racers: crews(['Sarge', 'Crumpet', 'Custard', 'Mustard', 'Spud', 'Bangers']), grid: { cut: .42, bend: 3.6, bendMain: 2, jitter: 2.8 },
+    tune: tune({ postbox: [40, 0], signW: [40, 0], churnW: [40, 0], lampW: [50, 0], phonebox: [60, 0], crateW: [70, 0], drumW: [70, 0], hogW: [90, 0], car: [90, 2], sandW: [100, 0], hedge: [120, 0], hayW: [110, 0], searchW: [120, 0], bus: [180, 5], island: [160, 0], tree: [200, 0], pine: [200, 0], barrage: [230, 0] }, { drop: { ...DROP, gap: 15 }, cart: CART, spot: SPOT, plane: { first: 9, gap: 24, load: 24, belt: 1.45 } }),
+    kit: {
+      spots: 1, carts: 1, drops: 1, planes: 1, strip: 40, stripAt: d => side(d) === 3, airside: [['windsock', 1, 3.6], ['windsock', 39, -3.6], ['truckP', 9, 3.9], ['drumW', 15, 3.7], ['crateW', 19, -3.7], ['jeepW', 29, -3.8], ['crateW', 34, 3.7]],
+      lamp: 'lampW', cart: 'crateW', hydrant: 'postbox', launch: 'bigGun', plain: 1, cells: { cup: 1, launch: 4, square: 6, set: 25, park: 8 }, square: [['barrage', .95, 3]], cup: ['hqW', 2.4, 3.2, 3.6], court: ['tree', 'lampW'],
+      looks: { car: ['carW', 'jeepW', 'carW'], bus: ['truckP'], shopW: ['shopW', 'shopX', 'shopY'], cotA: ['cotA', 'cotD', 'cotE', 'cotD'], tree: ['tree', 'treeB'] }, low: ['hqW', 'allotW', 'shelterW', 'nissen', 'tentW'], tree: ['tree', 'tree', 'pine'], wild: ['tree', 'tree', 'pine', 'hayW'], wildGap: .9, trees: 1500, treeGap: .8, track: 'ruts', arch: ({ d, rnd, main }) => side(d) < 2 && rnd() < (main ? .7 : .4) ? 'bunting' : null, fields: ['field', 44], fieldAt: d => side(d) !== 2, posts: [['barrage', 16, .95, 1, 1.4], ['searchW', 12, .6, 1, 1.2]], ponds: .7, dense: d => side(d) === 4 ? .04 : .24, scatter: [['tuft', 800, .35, .7], ['flower', 420, .35, .7]],
+      kerbGap: 4.2, kerb: ({ d, rnd }) => { const z = side(d), q = rnd(); if (q > .62) return null; return z < 2 || z === 4 ? q < .3 ? ['hedge', .2, 1] : q < .37 ? ['phonebox', .32] : q < .43 ? ['signW', .12] : q < .5 ? ['churnW', .25] : ['hedge', .2, .9] : q < .2 ? ['sandW', .6, .9] : q < .32 ? ['drumW', .32] : q < .46 ? ['crateW', .36] : q < .54 ? ['hogW', .4] : ['signW', .12]; },
+      sets: { churchW: [3.1, 1.8, 5], trainW: [1.5, 3.5, 2], windmillW: [1.8, 1.9, 5], farmW: [2.7, 3, 2.05], campW: [2.8, 2.9, 2.6], tankW: [2.4, 1.8, 1.9], bunkerW: [2.3, 2.8, 1.75], aagunW: [2.3, 2.3, 2.6, 1], hangarW: [2.7, 2.9, 2.4], fighterW: [2.5, 2.5, 1.6, 1], bomberW: [3, 3.3, 1.85], radarW: [1.5, 2.7, 7.6], trenchW: [2.6, 3, 1.26] },
+      setAt: (d, names, n) => { const s = WAR[side(d)].sets; return s[n % s.length]; }, noDoor: ['tankW', 'aagunW', 'fighterW', 'bomberW', 'radarW', 'trenchW', 'trainW', 'campW', 'farmW', 'windmillW', 'allotW', 'churchW', 'hqW'],
+      front: ({ deep, main, rnd, d }) => put(rnd, deep < 1.5 ? WAR[side(d)].small : WAR[side(d)][main ? 'main' : 'side']), gap: rnd => .5 + rnd() * 1.1, fill: ({ z, rnd, d }) => put(rnd, WAR[side(d)][z < 1.5 ? 'small' : 'side']),
+      people: 'war', ride: { small: 'jeepW', big: 'truckW', smallC: ['#8a9a5c', '#a3a068', '#7a8a50'], bigC: ['#8a9a5c', '#a3a068', '#7a8a50'], size: .9 }, shield: 'Dustbin lids', tramText: 'Troop truck! New recruits jumping down', spotText: 'Caught in the searchlight! Everyone is running over to look',
+      planeLook: { shape: 'dakota', text: 'A transport plane is landing! Be there when the doors open', out: 'Recruits!', name: 'Landing' }, dropLook: { name: 'Supply drop', near: 'Supply drop landing nearby!', far: 'A supply drop is on its way down', crowd: 'Recruits!', join: 'Recruits join you!', took: 'grabbed the supplies' }
+    }
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
