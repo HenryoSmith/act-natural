@@ -106,7 +106,7 @@ function preview() {
   const sc = new T.Scene(), cm = new T.PerspectiveCamera(28, 1, .05, 60), mesh = new T.Mesh(makeCoat(wear()), toon(.28, { run: 1 })); sc.add(mesh); pv = { r, sc, cm, mesh, t: 0, raf: 0 }; return pv;
 }
 const aim3 = (cm, g, dist = 3.1, lift = .15) => { g.computeBoundingSphere(); const b = g.boundingSphere, c = b.center; cm.position.set(c.x + b.radius * dist * .3, c.y + b.radius * (dist * .22 + lift), c.z + b.radius * dist); cm.lookAt(c.x, c.y, c.z); };
-function pvRender() { const { r, sc, cm } = pv, e0 = eye.value.clone(), s0 = sun.value.clone(), n0 = nightU.value; eye.value.copy(cm.position); sun.value.set(.45, .8, .6).normalize(); nightU.value = 0; r.render(sc, cm); eye.value.copy(e0); sun.value.copy(s0); nightU.value = n0; }
+function pvRender() { const { r, sc, cm } = pv, e0 = eye.value.clone(), s0 = sun.value.clone(), n0 = nightU.value; eye.value.copy(cm.position); sun.value.set(.45, .8, .6).normalize(); nightU.value = 0; aoU.value = 0; r.render(sc, cm); aoU.value = 1; eye.value.copy(e0); sun.value.copy(s0); nightU.value = n0; }
 /* a short line of a trail, in its own colours, for the thumbnail and the stage */
 function trailShape(id) {
   const fx = TRAILFX[id]; if (!fx) return glue([[new T.TorusGeometry(.5, .07, 6, 24), '#8f86c8', 0, M4(0, .5, 0)], [box(.1, 1.25, .1), '#8f86c8', 0, M4(0, .5, 0, 1, 1, 1, 0, .785)]]);

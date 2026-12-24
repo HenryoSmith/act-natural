@@ -11,14 +11,14 @@ const FUNC = ['#ff5fa8', '#ffd35a', '#56c7ff', '#8ee06a', '#b77cff', '#ff8a3d'],
 const LINE = '#110d2e';                                   // the ink outline
 const PLANET = { grass: ['#a9dd70', '#9fd665', '#b4e47d'], paving: '#d8d3e0', water: '#49c8f7', cars: ['#ff5a4a', '#ffd100', '#4bc3f0', '#ffffff', '#ff8a1f', '#b06bff'], leaf: ['#2f9a4c', '#46ab4d', '#28875a', '#6cb344'], roof: ['#e8503c', '#f0953a', '#4b7fd0', '#c94a6c'], glow: '#a8ecff' };
 const THEMES = {
-  7: { park: '#8d8a52', base: ['#b8a176', '#ad966c', '#c2ab80'], road: '#4f4a45', water: '#6e8a48', glow: '#ff9a4a', sky: '#2a1a16', dusk: 0, tilt: .95, back: 1.2, foes: 'Raiders', arrive: 'Engines roaring! Raider gangs are rolling in', brief: 'The city fell before you got here. Zombie hordes nibble small crowds, but big crowds knock them flat. Grab parachuted supply crates for survivors or a burst of speed.', hello: 'Act natural. Look like a survivor.', rest: 'The Warlord stops to sharpen his spikes!', boss: 'the Warlord', shirts: ['#8a7a5a', '#6b7a4a', '#c9a227', '#7a4a3a', '#5a6470', '#9a8a6a', '#b5652d'] },
-  8: { park: '#7fc858', base: ['#f0d3b0', '#e9caa6', '#f5dabb'], road: '#6a5f7a', water: '#45b4e8', glow: '#ffb070', sky: '#d9646e', dusk: .2, tilt: .95, back: 1.2, foes: 'Film crews', arrive: 'Places, people! Film crews are on set', brief: 'Everyone here is in costume, so you fit right in. Step into a spotlight and fans come running. Buggies and tour trams potter about, and the trams drop off fresh visitors.', hello: "Act natural. You're just an extra.", rest: 'The Director stops for a latte!', boss: 'the Director', shirts: ['#ff8f70', '#7cc7e8', '#ffcf5a', '#c9a0dc', '#9be675', '#ff6fb5', '#ffffff'] },
-  1: { base: PLANET.grass, road: '#9aa0b3', water: PLANET.water, glow: PLANET.glow, tilt: .84, back: 0, arrive: "The council's been tipped off! Hi-vis crews are on their way", brief: 'Drag to steer. Infect humans and run them back to your ship to grow. Six council crews are racing you to the biggest crowd and taking humans back to their town halls.', hello: 'Act natural. Infect humans.', rest: 'The Chief stops for a cup of tea!', boss: 'the Chief' },
-  3: { base: ['#8fdc6a', '#86d462', '#9be675'], road: '#f2d2bf', water: '#5fd3f5', glow: '#ffc6ec', tilt: .96, back: 1, foes: 'Security', arrive: 'Code red on the radio! Park security is here', brief: 'Winding paths, packed queues and roller coasters. Jump in a cannon to fly across the park.', hello: 'Act natural. Join the queue.', rest: 'The Ringmaster stops for candyfloss!', boss: 'the Ringmaster' },
-  4: { base: ['#8b86b8', '#837eb0', '#9590c2'], road: '#3a3658', water: '#5b46e0', glow: '#ff4fd8', night: 1, tilt: 1.0, back: 1.5, foes: 'Robo-cops', arrive: 'Alarm tripped! Robo-cops are powering up', brief: 'The city that never sleeps. Ride the sky train to cross town fast, and watch out for robo-cops.', hello: 'Act natural. Enjoy the lights.', rest: 'The Mech stops to recharge!', boss: 'the Mech' },
-  6: { base: ['#a4d672', '#9bce69', '#aedd7d'], road: '#6f7586', water: '#3fb0f0', glow: '#cfeaff', sky: '#4a8fe0', tilt: .9, back: .8, foes: 'Security', arrive: '', brief: 'An airport the size of a planet. Planes land with fresh passengers, so be there when the doors open. Moving walkways speed you up, but keep off the runway when a plane is rolling!', hello: "Act natural. Look like you're waiting for a flight.", rest: 'The Head of Security stops for a coffee!', boss: 'the Head of Security' },
-  5: { base: ['#a9d27c', '#9fca72', '#b3da88'], road: '#b9ab90', water: '#4f9fe0', glow: '#ffd27a', tilt: .9, back: .6, foes: 'Knights', arrive: '', brief: 'A medieval town. Hop onto a catapult to get flung across town, and watch out for the knights.', hello: 'Act natural. Blend in with the peasants.', rest: 'The King stops for a royal banquet!', boss: 'the King' },
-  2: { base: ['#ccd6e3', '#c3cedd', '#d5deea'], road: '#68738f', water: '#58c7ee', glow: '#9fc4ff', tilt: 1.0, back: 1.5, foes: 'SWAT', arrive: 'Someone called it in! SWAT teams are rolling up', brief: 'Duck down side streets, but watch for dead ends. SWAT join the race, and their shields take two hits.', hello: 'Blend in with the crowds', rest: 'The Commander stops for a coffee!', boss: 'the Commander' }
+  7: { pave: '#a1978a', kerb: '#6a6258', plaza: '#94897b', rim: '#6d6a52', skyTop: '#1d100f', skyLow: '#b4552a', cloud: '#4a2a20', cloudy: .75, shade: [.09, .05, .08, .4], park: '#8d8a52', base: ['#b8a176', '#ad966c', '#c2ab80'], road: '#4f4a45', water: '#6e8a48', glow: '#ff9a4a', sky: '#2a1a16', dusk: 0, tilt: .95, back: 1.2, foes: 'Raiders', arrive: 'Engines roaring! Raider gangs are rolling in', brief: 'The city fell before you got here. Zombie hordes nibble small crowds, but big crowds knock them flat. Grab parachuted supply crates for survivors or a burst of speed.', hello: 'Act natural. Look like a survivor.', rest: 'The Warlord stops to sharpen his spikes!', boss: 'the Warlord', shirts: ['#8a7a5a', '#6b7a4a', '#c9a227', '#7a4a3a', '#5a6470', '#9a8a6a', '#b5652d'] },
+  8: { pave: '#f3e4d2', kerb: '#b9a9b0', plaza: '#ffe6d6', skyTop: '#5b2c74', skyLow: '#ff9a72', cloud: '#ffd7ae', cloudy: .55, shade: [.2, .08, .3, .32], park: '#7fc858', base: ['#f0d3b0', '#e9caa6', '#f5dabb'], road: '#6a5f7a', water: '#45b4e8', glow: '#ffb070', sky: '#d9646e', dusk: .2, tilt: .95, back: 1.2, foes: 'Film crews', arrive: 'Places, people! Film crews are on set', brief: 'Everyone here is in costume, so you fit right in. Step into a spotlight and fans come running. Buggies and tour trams potter about, and the trams drop off fresh visitors.', hello: "Act natural. You're just an extra.", rest: 'The Director stops for a latte!', boss: 'the Director', shirts: ['#ff8f70', '#7cc7e8', '#ffcf5a', '#c9a0dc', '#9be675', '#ff6fb5', '#ffffff'] },
+  1: { pave: '#e3e3ec', kerb: '#aab0c4', plaza: '#efe3cd', skyTop: '#140f3c', skyLow: '#4636a0', cloud: '#6a56cf', cloudy: .4, base: PLANET.grass, road: '#878ea3', water: PLANET.water, glow: PLANET.glow, tilt: .84, back: 0, arrive: "The council's been tipped off! Hi-vis crews are on their way", brief: 'Drag to steer. Infect humans and run them back to your ship to grow. Six council crews are racing you to the biggest crowd and taking humans back to their town halls.', hello: 'Act natural. Infect humans.', rest: 'The Chief stops for a cup of tea!', boss: 'the Chief' },
+  3: { dirt: 1, walk: .2, lane: .16, pave: '#f08fb8', plaza: '#ffe6f0', skyTop: '#2a0f52', skyLow: '#a04cb8', cloud: '#ff93d6', cloudy: .5, base: ['#8fdc6a', '#86d462', '#9be675'], road: '#f2d2bf', water: '#5fd3f5', glow: '#ffc6ec', tilt: .96, back: 1, foes: 'Security', arrive: 'Code red on the radio! Park security is here', brief: 'Winding paths, packed queues and roller coasters. Jump in a cannon to fly across the park.', hello: 'Act natural. Join the queue.', rest: 'The Ringmaster stops for candyfloss!', boss: 'the Ringmaster' },
+  4: { pave: '#6a64a4', kerb: '#25d8ff', kerbGlow: 1, plaza: '#6a5fb0', skyTop: '#0b0726', skyLow: '#5a1f8f', cloud: '#c02fb0', cloudy: .45, base: ['#8b86b8', '#837eb0', '#9590c2'], road: '#3a3658', water: '#5b46e0', glow: '#ff4fd8', night: 1, tilt: 1.0, back: 1.5, foes: 'Robo-cops', arrive: 'Alarm tripped! Robo-cops are powering up', brief: 'The city that never sleeps. Ride the sky train to cross town fast, and watch out for robo-cops.', hello: 'Act natural. Enjoy the lights.', rest: 'The Mech stops to recharge!', boss: 'the Mech' },
+  6: { pave: '#e2e6ee', kerb: '#9aa1b2', plaza: '#dfe6f2', skyTop: '#2c79dc', skyLow: '#a6dcff', cloud: '#ffffff', cloudy: .85, shade: [.05, .12, .32, .3], base: ['#a4d672', '#9bce69', '#aedd7d'], road: '#6f7586', water: '#3fb0f0', glow: '#cfeaff', sky: '#4a8fe0', tilt: .9, back: .8, foes: 'Security', arrive: '', brief: 'An airport the size of a planet. Planes land with fresh passengers, so be there when the doors open. Moving walkways speed you up, but keep off the runway when a plane is rolling!', hello: "Act natural. Look like you're waiting for a flight.", rest: 'The Head of Security stops for a coffee!', boss: 'the Head of Security' },
+  5: { dirt: 1, cobble: 1, walk: .3, lane: .2, pave: '#8f836c', plaza: '#cfc0a2', skyTop: '#1b1240', skyLow: '#7a4a86', cloud: '#e08a6a', cloudy: .4, base: ['#a9d27c', '#9fca72', '#b3da88'], road: '#cbb994', water: '#4f9fe0', glow: '#ffd27a', tilt: .9, back: .6, foes: 'Knights', arrive: '', brief: 'A medieval town. Hop onto a catapult to get flung across town, and watch out for the knights.', hello: 'Act natural. Blend in with the peasants.', rest: 'The King stops for a royal banquet!', boss: 'the King' },
+  2: { pave: '#d3dbe8', kerb: '#8b97b0', plaza: '#e6ecf5', skyTop: '#0e1138', skyLow: '#3350a8', cloud: '#5a7fe0', cloudy: .4, base: ['#ccd6e3', '#c3cedd', '#d5deea'], road: '#5f6a88', water: '#58c7ee', glow: '#9fc4ff', tilt: 1.0, back: 1.5, foes: 'SWAT', arrive: 'Someone called it in! SWAT teams are rolling up', brief: 'Duck down side streets, but watch for dead ends. SWAT join the race, and their shields take two hits.', hello: 'Blend in with the crowds', rest: 'The Commander stops for a coffee!', boss: 'the Commander' }
 };
 const AIRCOL = { glass: ['#3f86d8', '#4a8fdf', '#3b80d2'], metal: ['#9fb3c8', '#a7b9cc', '#9aafc6'], concrete: ['#d7dadf', '#dcdfe3'], lights: ['#ffffff', '#3ddc84', '#ff4f4f', '#3fa0ff'], tails: ['#2f6bff', '#e5383b', '#ff8a1f', '#7a3cff', '#14b8a6', '#ffc81f'] };
 const MEDCOL = { walls: ['#f4e9cf', '#efdfba', '#e9d4a8', '#f7eedb', '#eadbc2', '#f2ddbf', '#e6d0b0'], stone: ['#c4bcae', '#b6ae9f', '#cfc8bb', '#bdb3a2'] };
@@ -31,11 +31,12 @@ let FORCE = []; const teamOf = s => s === 1 ? team[1] : FORCE[s - 2] || rgb('#20
 const team = TEAM.map(rgb), soil = GROUND.map(rgb), LAND = soil.map((c, i) => mix(c, [1, 1, 1], i === 1 ? .3 : .24)), SPARK = [...team, rgb('#d9b484'), rgb('#ff007a'), rgb('#ffd100'), rgb('#2196ff'), rgb('#ff6fb5'), rgb('#46ab4d')];   // 3 coat, 4 magenta, 5 gold, 6 blue, 7 icing, 8 leaf
 
 /* ---------- stage ---------- */
-const gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+const gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true, stencil: true, powerPreference: 'high-performance' });
 gl.setClearColor(new T.Color('#17123f'));
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .5, 900);
-const nightU = { value: 0 }, sun = { value: new T.Vector3(0, 1, 0) }, eye = { value: new T.Vector3() }, hypC = { value: new T.Vector3(.42, 1, .36) };
-let ratio = Math.min(devicePixelRatio || 1, 2), W = 1, H = 1, hfov = .6;
+const nightU = { value: 0 }, aoU = { value: 1 }, sun = { value: new T.Vector3(0, 1, 0) }, eye = { value: new T.Vector3() }, hypC = { value: new T.Vector3(.42, 1, .36) };
+const SHARP = Math.min(devicePixelRatio || 1, 2.5);      // how sharp the picture is; the game drops it by itself on phones that can't keep up
+let ratio = SHARP, W = 1, H = 1, hfov = .6;
 function size() {
   W = innerWidth || 1; H = innerHeight || 1; gl.setPixelRatio(ratio); gl.setSize(W, H, false); cam.aspect = W / H;
   cam.fov = W < H ? Math.min(72, 2 * Math.atan(.36 * H / W) * 57.3) : 46; cam.updateProjectionMatrix(); hfov = Math.atan(Math.tan(cam.fov / 114.6) * Math.min(1, cam.aspect));
@@ -81,12 +82,12 @@ function lbShow(pl = lbTab) {
   }, () => { if (lbTab !== pl) return; rows.innerHTML = '<p>Leaderboard offline.<br>Check your connection.<button class="soft" id="lbretry">Try again</button></p>'; $('lbretry').onclick = () => lbShow(pl); });
 }
 function askName(after) { const nb = $('namebox'); nb.classList.remove('hide'); const inp = $('nameinput'); inp.value = store.get('an-name') || ''; $('namesave').onclick = () => { const v = inp.value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); return; } store.set('an-name', v); nb.classList.add('hide'); for (const n of Object.keys(PlanetSim.PLANETS)) { const b = bestOf(+n); if (b > 0) lbSubmit(+n, b).catch(() => {}); } after && after(); }; }
-const BUILD = 'v76', errLog = [], fps = [];
+const BUILD = 'v77', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 addEventListener('error', e => logErr('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => logErr('promise', e.reason && e.reason.message || e.reason, e.reason && e.reason.stack));
 function report() {
   const g = gl.getContext(), dbg = g.getExtension('WEBGL_debug_renderer_info'), w = sim && sim.swarms[1], f = fps.length ? (fps.reduce((a, b) => a + b, 0) / fps.length).toFixed(0) : '?';
-  const lines = [`Act Natural! ${BUILD} report ${new Date().toISOString()}`, `planet ${sim ? sim.place.name : '-'} | mode ${mode} | time ${sim ? sim.t.toFixed(1) : '-'}s | crowd ${w ? w.count : '-'} drawn ${w ? w.drawn : '-'} | mega ${w ? (w.mega > 0 ? 'on' : 'off') : '-'} | fly ${sim && sim.fly ? (sim.fly.train ? 'train' : 'cannon') : 'no'} | chase ${sim && sim.chase ? (sim.chase.done ? 'done' : 'on') : 'no'}`,
+  const lines = [`Act Natural! ${BUILD} report ${new Date().toISOString()}`, `planet ${sim ? sim.place.name : '-'} | mode ${mode} | time ${sim ? sim.t.toFixed(1) : '-'}s | crowd ${w ? w.count : '-'} drawn ${w ? w.drawn : '-'} | mega ${w ? (w.mega > 0 ? 'on' : 'off') : '-'} | fly ${sim && sim.fly ? (sim.fly.train ? 'train' : 'cannon') : 'no'}`,
     `gpu ${dbg ? g.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)} | context lost ${g.isContextLost()} | canvas ${gl.domElement.width}x${gl.domElement.height} @${gl.getPixelRatio().toFixed(2)} | fps ~${f}`,
     `draw calls ${gl.info.render.calls} | triangles ${gl.info.render.triangles} | geometries ${gl.info.memory.geometries} | textures ${gl.info.memory.textures}`, `device ${navigator.userAgent}`, '',
     errLog.length ? 'errors:' : 'errors: none recorded', ...errLog.map(e => `[${e.at} t=${e.t}s x${e.n}] ${e.kind}: ${e.msg}${e.stack ? '\n  ' + e.stack.split('\n').slice(0, 6).join('\n  ') : ''}`)];
@@ -97,19 +98,16 @@ addEventListener('resize', size); size(); gl.domElement.addEventListener('webglc
 /* One small shader draws everything: flat colour, soft sun, cool shade and a bright rim. */
 const LIT = `
   uniform vec3 sun; uniform vec3 eye; uniform vec3 hyp; uniform float night; varying vec3 vC; float NK;
-  vec3 lit(vec3 c, vec3 n, vec3 p, float rim){ float d=smoothstep(-.35,.75,dot(n,sun)); vec3 s=mix(c*vec3(.5,.52,.82),c,d); float f=pow(1.-max(dot(n,normalize(eye-p)),0.),3.); return s*mix(vec3(1.),vec3(.36,.36,.62),NK)+f*mix(rim,max(rim,.3),NK)*mix(vec3(.55,.75,.8),vec3(1.,.45,1.)*1.3,NK); }`;
-/* run: arms and legs swing. fade: the thing can turn see-through (a fine dot pattern, so nothing needs sorting). */
-const toon = (rim = .35, { run = 0, fade = 0, glow = 0, smash = 0 } = {}) => new T.ShaderMaterial({
-  uniforms: { sun, eye, hyp: hypC, night: nightU }, defines: { ...(run && { RUN: 1 }), ...(fade && { FADE: 1 }), ...(glow && { GLOW: 1 }), ...(smash && { SMASH: 1 }) }, vertexShader: LIT + `
-  attribute vec3 tone; attribute float tint; attribute vec2 limb;
+  vec3 lit(vec3 c, vec3 n, vec3 p, float rim){ float d=smoothstep(-.35,.75,dot(n,sun)); vec3 s=mix(c*vec3(.53,.53,.82),c*vec3(1.05,1.02,.95),d); float f=pow(1.-max(dot(n,normalize(eye-p)),0.),3.); return s*mix(vec3(1.),vec3(.36,.36,.62),NK)+f*mix(rim,max(rim,.3),NK)*mix(vec3(.55,.75,.8),vec3(1.,.45,1.)*1.3,NK); }`;
+/* run: arms and legs swing. flat: painted on the ground, so no shading towards the feet. */
+const toon = (rim = .35, { run = 0, flat = 0, glow = 0, smash = 0 } = {}) => new T.ShaderMaterial({
+  uniforms: { sun, eye, hyp: hypC, night: nightU, ao: aoU }, ...(flat && { depthTest: false, depthWrite: false }), defines: { ...(run && { RUN: 1 }), ...(flat && { PAINT: 1 }), ...(glow && { GLOW: 1 }), ...(smash && { SMASH: 1 }) }, vertexShader: LIT + `
+  uniform float ao; attribute vec3 tone; attribute float tint; attribute vec2 limb;
   #ifdef RUN
     attribute vec2 gait;
   #endif
   #ifdef SMASH
     attribute vec2 smash;
-  #endif
-  #ifdef FADE
-    attribute float ghost; varying float vG;
   #endif
   void main(){ mat4 m=modelMatrix; vec3 q=position, n0=normal;
   #ifdef USE_INSTANCING
@@ -122,9 +120,6 @@ const toon = (rim = .35, { run = 0, fade = 0, glow = 0, smash = 0 } = {}) => new
     #endif
     float s=sin(a), c=cos(a); q.y-=limb.y; q.yz=vec2(q.y*c-q.z*s,q.y*s+q.z*c); q.y+=limb.y; n0.yz=vec2(n0.y*c-n0.z*s,n0.y*s+n0.z*c); }
   #endif
-  #ifdef FADE
-    vG=ghost;
-  #endif
   vec3 c0=tone; float emi=step(1.5,tint)*night;
   #ifdef USE_INSTANCING_COLOR
     c0=mix(tone,tone*instanceColor,tint>2.5?0.:min(tint,1.));
@@ -133,22 +128,23 @@ const toon = (rim = .35, { run = 0, fade = 0, glow = 0, smash = 0 } = {}) => new
   #ifdef RUN
     NK*=.62;
   #endif
-  vec4 w=m*vec4(q,1.); vC=mix(lit(c0,normalize(mat3(m)*n0),w.xyz,${rim.toFixed(2)}),c0*1.18,emi);
+  vec4 w=m*vec4(q,1.);
+  #ifndef PAINT
+    #ifdef RUN
+      c0*=mix(vec3(1.),vec3(.7,.68,.84),ao*(1.-smoothstep(.02,.5,q.y)));
+    #else
+      { float h=length(w.xyz)-42.; c0*=mix(vec3(1.),vec3(.66,.64,.82),ao*(1.-smoothstep(-.05,1.05,h)))*(1.+.07*ao*smoothstep(1.,6.,h)); }
+    #endif
+  #endif
+  vC=mix(lit(c0,normalize(mat3(m)*n0),w.xyz,${rim.toFixed(2)}),c0*1.18,emi);
   #ifdef GLOW
     vC=mix(vC,hyp*(.45+.75*dot(vC,vec3(.3333))),.55)+hyp*vec3(.1,.16,.08);
   #endif
   gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `varying vec3 vC;
-  #ifdef FADE
-    varying float vG; float dots(vec2 p){ p=mod(floor(p),4.); vec2 a=mod(p,2.), b=floor(p/2.); return (4.*mod(2.*a.x+3.*a.y,4.)+mod(2.*b.x+3.*b.y,4.)+.5)/16.; }
-  #endif
-  void main(){
-  #ifdef FADE
-    if(vG>.01&&dots(gl_FragCoord.xy)<vG*.74) discard;
-  #endif
-    gl_FragColor=vec4(vC,1.); }`
+  fragmentShader: 'varying vec3 vC; void main(){ gl_FragColor=vec4(vC,1.); }'
 });
 
+const sheet = (w, l) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-w / 2, 0, -l / 2, w / 2, 0, -l / 2, w / 2, 0, l / 2, -w / 2, 0, l / 2]), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)); g.setIndex([0, 3, 2, 0, 2, 1]); return g; };      // one flat rectangle, facing up
 /* glue simple shapes into one, each with a colour; tint 1 means "take the team colour" */
 function glue(parts) {
   const P = [], N = [], C = [], Q = [], I = [], L = []; let at = 0; const EMIT = ['#ffe9a3', '#fff0a8'];
