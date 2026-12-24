@@ -9,3 +9,4 @@ hero_prev.jpg
 node_modules/
 package-lock.json
 test.log
+node_modules
