@@ -41,7 +41,7 @@ function drawSets(dt) {
     let n = crates.count++; stand(crates.instanceMatrix.array, n, x, y, z, 1, 0, 0, q.landed ? 0 : q.h, 1, 1); if (!q.landed) tip(crates.instanceMatrix.array, n, sw); crates.instanceColor.setXYZ(n, ...CRATEC[q.kind]);
     if (!q.landed && !sim.kit?.dropLook?.quiet) { n = chutes.count++; stand(chutes.instanceMatrix.array, n, x, y, z, 1, 0, 0, q.h, 1, 1); tip(chutes.instanceMatrix.array, n, sw); chutes.instanceColor.setXYZ(n, ...CHUTEC[q.kind]); }
     n = marks.count++; const k = 1 + Math.sin(clockT * 5) * .08; stand(marks.instanceMatrix.array, n, x, y, z, 1, 0, 0, 0, k, 1, k);
-    if (!sim.kit?.dropLook?.quiet) { n = redSmoke.count++; stand(redSmoke.instanceMatrix.array, n, x, y, z, 1, 0, 0, 0, 1, 1 + Math.sin(clockT * 2.3) * .06, 1); tip(redSmoke.instanceMatrix.array, n, Math.sin(clockT * 1.1) * .08); }
+    if (sim.kit?.dropLook?.smoke !== 0) { n = redSmoke.count++; stand(redSmoke.instanceMatrix.array, n, x, y, z, 1, 0, 0, 0, 1, 1 + Math.sin(clockT * 2.3) * .06, 1); tip(redSmoke.instanceMatrix.array, n, Math.sin(clockT * 1.1) * .08); }
   }
   for (const sp of sim.spots) { const n = beams.count++; stand(beams.instanceMatrix.array, n, ...sp.p, ...sp.v, -.05, 4.4, 17, 4.4); stand(pools.instanceMatrix.array, pools.count++, ...sp.p, ...sp.v, .07, 4.3, 1, 4.3); }
   if (beamT && sim.swarms[1].lead >= 0) { const l = sim.swarms[1].lead * 3, q = [sim.P[l], sim.P[l + 1], sim.P[l + 2]], k = 3.6 * Math.min(1, beamT / .5) * (1 + Math.sin(clockT * 20) * .05); stand(beams.instanceMatrix.array, beams.count++, ...q, q[1], q[2], q[0], -.05, k, 7, k); }

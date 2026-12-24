@@ -28,14 +28,32 @@
     tune: tune({ hydrant: [50, 0], lampM: [50, 0], cart: [70, 0], kiosk: [90, 2], car: [100, 2], ledcube: [160, 0], island: [160, 0], bus: [180, 5], tree: [200, 0], pine: [200, 0] },
       { humans: 1860, minHumans: 1640, spawnRate: 39, drop: { ...DROP, first: 12, gap: 13 }, cart: { ...CART, buggies: 9, trams: 3 }, spot: SPOT, rush: { time: 60, speed: 1.15, every: .22, groups: 44, size: [16, 28], people: 400, cap: 2000, clear: [16, 9] } }),
     kit: {
-      train: 1, spots: 1, carts: 1, drops: 1, lamp: 'lampM', launch: 'jumppad', cells: { cup: 1, train: 10, launch: 4, square: 6, set: 30, park: 10 }, square: [['ledcube', 1.35, 3], ['fountain', 1.4, 3]],
+      train: 1, spots: 1, carts: 1, drops: 1, games: 1, lamp: 'lampM', launch: 'jumppad', cells: { cup: 1, train: 10, launch: 4, square: 6, set: 30, park: 10 }, square: [['ledcube', 1.35, 3], ['fountain', 1.4, 3]],
       cup: ['megaspire', 2.7, 2.7, 15, 2.6], looks: { car: ['taxi', 'car', 'van', 'taxi', 'car'], bus: ['dbus'], tree: ['tree', 'treeB'] }, slides: 12, slide: 'belt', dense: .9, tree: ['tree', 'tree', 'pine'], trees: 420, ponds: .8, signs: ['flat', 'mediaT', 'towerB'],
       sets: { gherkin: [1.7, 1.7, 7.8, 1], twins: [1.5, 2.8, 9.6], halo: [1.3, 2.4, 5], works: [2.2, 3, 3.5], stadium: [3.1, 3.1, 1.75, 1], skytrees: [2.9, 2.9, 4.7, 1], biodome: [3, 3, 2.3, 1], bigeye: [1.2, 3.2, 6.5], mall: [2.8, 3.1, 2], grand: [2.4, 3, 3.7], museum: [2.6, 2.9, 2.1], ledglobe: [2.1, 2.1, 4.6, 1], needle: [1.5, 1.5, 11, 1], twist: [1.6, 1.6, 8.6] },
       setAt: (d, names, n) => { const s = DISTRICT[side(d)].sets; return s[n % s.length]; }, noDoor: ['megaspire', 'needle', 'ledglobe', 'skytrees', 'biodome', 'bigeye', 'halo', 'gherkin', 'stadium', 'twist', 'twins', 'pod', 'hexT'],
       front: ({ deep, main, lane, square, rnd, d }) => deep < 1.5 ? small(side(d), rnd) : block(side(d), rnd, !lane && rnd() < (main ? .82 : .4), square),
       gap: rnd => rnd() < .12 ? 1.5 : .08, fill: ({ z, rnd, d }) => z < 1.5 ? small(side(d), rnd) : block(side(d), rnd, z > 2 && rnd() < .45, true),
       people: 'mega', ride: { small: 'taxi', big: 'tramM', smallC: ['#ffffff'], bigC: ['#ff5a4a', '#5fd8ff', '#ffb21f'], size: .82 }, shield: 'Stop signs', tramText: 'Tram stop! More commuters hopping off',
-      dropLook: { crate: 'parcel', chute: 'drone', name: 'Parcel drone', near: 'Parcel drone landing nearby!', far: 'A parcel drone is on its way down', crowd: 'Commuters!', join: 'Commuters join you!', took: 'grabbed the parcel' }
+      dropLook: { smoke: 0, crate: 'parcel', chute: 'drone', name: 'Parcel drone', near: 'Parcel drone landing nearby!', far: 'A parcel drone is on its way down', crowd: 'Commuters!', join: 'Commuters join you!', took: 'grabbed the parcel' }
+    }
+  };
+
+  /* ---------- 10: Las Vegas ---------- */
+  const CASINOS = ['casA', 'casB', 'casC', 'casD'], hall = rnd => [of(rnd, CASINOS), 2.1 + rnd() * .7], tower = (rnd, square) => square && rnd() < .6 ? [rnd() < .5 ? 'hotelB' : 'hotelC', 4.4 + rnd() * 2.8] : ['hotelA', 4.2 + rnd() * 2.8];
+  const motel = rnd => ['motel', 1.5 + rnd() * .25], spot = rnd => of(rnd, [['diner', 1.55], ['bar', 2.2], ['chapel', 2.2], ['bar', 2.4], ['diner', 1.65]]);
+  P[10] = {
+    name: 'Las Vegas', boss: 'the Pit Boss', city: 1, racers: crews(['Ace', 'Queenie', 'Jackpot', 'Dealer', 'Joker', 'Big Slick']), grid: { cut: .3, bend: 1, bendMain: .4, jitter: 1.6, diag: 4 },
+    tune: tune({ hydrant: [50, 0], lampV: [50, 0], cart: [70, 0], cactus: [90, 0], car: [100, 2], palmV: [160, 0], island: [160, 0], bus: [180, 5], rockV: [200, 0], fountainV: [230, 0] }, { drop: DROP, cart: CART, spot: SPOT }),
+    kit: {
+      spots: 1, carts: 1, drops: 1, lamp: 'lampV', launch: 'rpad', cells: { cup: 1, launch: 4, square: 7, set: 26, park: 5 }, square: [['fountainV', 2, 3.6]], cup: ['welcomeV', 1.1, 2.9, 5.4],
+      looks: { car: ['caddy', 'car', 'taxi', 'caddy'], bus: ['dbus'], suit_h: ['suit_h', 'suit_c', 'suit_d', 'suit_s'] }, low: ['motel', 'poolclub', 'chapel', 'casA', 'casB', 'casC', 'casD', 'theatre'], stars: 'suit_h', avenue: 'palmV', tree: ['palmV'], wild: ['cactus', 'cactus', 'palmV', 'rockV'], trees: 420, ponds: 1, dense: .75, scatter: [['tuft', 420, .5, .7]], court: ['palmV', 'lampV'],
+      sets: { pyramidV: [3.6, 3.6, 4.9], slotsV: [1.6, 2.2, 5.2], diceV: [1.9, 1.9, 4.4], chipsV: [1.7, 1.7, 5.6, 1], cardsV: [1.3, 2.6, 4.6], rouletteV: [2.9, 2.9, 1.9, 1], castleV: [2.9, 3.1, 4.6], volcanoV: [3, 3, 3, 1], parisV: [1.8, 1.8, 8.8], stratV: [1.5, 1.5, 10.5, 1], circusV: [2.8, 2.8, 3, 1] },
+      noDoor: ['welcomeV', 'parisV', 'volcanoV', 'stratV', 'chipsV', 'cardsV', 'diceV', 'hotelB', 'hotelC', 'pyramidV', 'rouletteV', 'circusV', 'poolclub'],
+      front: ({ deep, main, lane, square, rnd }) => { const z = rnd(); if (deep < 1.5) return z < .75 ? ['shopV', 1.05 + rnd() * .2] : ['bar', 1.7]; if (main) return z < .5 ? hall(rnd) : z < .64 ? ['theatre', 2.6 + rnd() * .5] : z < .88 ? tower(rnd, square) : spot(rnd); if (lane) return z < .4 ? motel(rnd) : z < .75 ? spot(rnd) : ['shopV', 1.3]; return z < .24 ? motel(rnd) : z < .46 ? hall(rnd) : z < .7 ? tower(rnd, square) : z < .78 ? ['theatre', 2.4] : spot(rnd); },
+      gap: rnd => rnd() < .3 ? 1.2 + rnd() * .6 : .25, fill: ({ z, rnd }) => { const q = rnd(); return z < 1.5 ? (q < .3 ? ['shopV', 1.1] : null) : z < 2.2 ? (q < .5 ? ['poolclub', 1] : spot(rnd)) : q < .4 ? tower(rnd, true) : q < .75 ? ['poolclub', 1.05] : motel(rnd); },
+      people: 'vegas', ride: { small: 'limo', big: 'shuttle', smallC: ['#ffffff', '#3a2f5a', '#ff8fc0', '#ffd35a'], bigC: ['#d8203f', '#7a2fd8', '#1f9a8a'], size: .8 }, shield: 'Poker chip shields', tramText: 'Casino shuttle! Fresh high rollers hopping off',
+      dropLook: { smoke: 0, crate: 'jackpot', chute: 'goldchute', name: 'Jackpot', near: 'A jackpot is landing nearby!', far: 'A jackpot is on its way down', crowd: 'Winners!', join: 'Winners join you!', took: 'hit the jackpot' }
     }
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

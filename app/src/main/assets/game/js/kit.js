@@ -24,3 +24,22 @@ function newMap(n, { theme, dot, pal = {}, foes, people, food = {}, logo, cast =
   Object.assign(CAST, cast); Object.assign(LOOSE, loose); Object.assign(BLOB, blob); for (const k of marks) MARKS[k] = 1; Object.assign(VARIANTS, variants);
 }
 const FOODS = {};
+/* ---------- words and lights ---------- */
+const GLYPH = Object.fromEntries(Object.entries({ A: '0110 1001 1111 1001 1001', B: '1110 1001 1110 1001 1110', C: '0111 1000 1000 1000 0111', D: '1110 1001 1001 1001 1110', E: '1111 1000 1110 1000 1111', F: '1111 1000 1110 1000 1000', G: '0111 1000 1011 1001 0111', H: '1001 1001 1111 1001 1001', I: '111 010 010 010 111', J: '0011 0001 0001 1001 0110', K: '1001 1010 1100 1010 1001', L: '1000 1000 1000 1000 1111', M: '10001 11011 10101 10001 10001', N: '1001 1101 1011 1001 1001', O: '0110 1001 1001 1001 0110', P: '1110 1001 1110 1000 1000', Q: '0110 1001 1001 1011 0111', R: '1110 1001 1110 1010 1001', S: '0111 1000 0110 0001 1110', T: '11111 00100 00100 00100 00100', U: '1001 1001 1001 1001 0110', V: '10001 10001 01010 01010 00100', W: '10001 10001 10101 10101 01010', X: '10001 01010 00100 01010 10001', Y: '10001 01010 00100 00100 00100', Z: '1111 0001 0110 1000 1111', 1: '010 110 010 010 111', 2: '1110 0001 0110 1000 1111', 3: '1110 0001 0110 0001 1110', 4: '1001 1001 1111 0001 0001', 7: '1111 0001 0010 0100 0100', 8: '0110 1001 0110 1001 0110', 9: '0110 1001 0111 0001 0110', '!': '1 1 1 0 1', '&': '0100 1010 0100 1011 0111' }).map(([k, v]) => [k, v.split(' ')]));
+/* a word as one flat piece, w wide and h high, facing the street */
+function lettering(text, w, h, c, tint = 3, m = null) {
+  const wide = ch => ch === ' ' ? 2 : GLYPH[ch][0].length + 1, cols = [...text].reduce((s, ch) => s + wide(ch), -1), px = w / cols, py = h / 5, P = [], I = []; let x = -w / 2;
+  for (const ch of text) { if (ch !== ' ') GLYPH[ch].forEach((row, r) => { for (let a = 0; a < row.length;) { if (row[a] !== '1') { a++; continue; } let b = a; while (row[b] === '1') b++; const n = P.length / 3, y = h / 2 - r * py; P.push(x + a * px, y - py, 0, x + b * px, y - py, 0, x + b * px, y, 0, x + a * px, y, 0); I.push(n, n + 1, n + 2, n, n + 2, n + 3); a = b; } }); x += wide(ch) * px; }
+  return [geoOf(P, I), c, tint, m || M4(0, 0, 0)];
+}
+/* a tiny eight-sided lamp, and a run of them that light up one after another */
+const lampG = geoOf([[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, 1, 0], [0, 0, -1], [1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, 0, -1], [0, 1, 0], [0, 0, 1], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [1, 0, 0], [0, -1, 0], [1, 0, 0], [0, 0, -1], [0, -1, 0], [0, 0, -1], [-1, 0, 0], [0, -1, 0], [-1, 0, 0], [0, 0, 1]].flat());
+const chase = (pts, r = .04, ry = r, c = '#ffe14d', step = 3) => pts.map(([x, y, z], i) => [lampG, c, bulb((i % step) / step), M4(x, y, z, r, ry, r)]);
+const lineOf = (a, b, n) => Array.from({ length: n }, (_, i) => { const k = n < 2 ? 0 : i / (n - 1); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; });
+const frameOf = (w, h, cx, cy, z, nx, ny) => [...lineOf([cx - w / 2, cy + h / 2, z], [cx + w / 2, cy + h / 2, z], nx), ...lineOf([cx + w / 2, cy + h / 2 - h / (ny + 1), z], [cx + w / 2, cy - h / 2 + h / (ny + 1), z], ny), ...lineOf([cx + w / 2, cy - h / 2, z], [cx - w / 2, cy - h / 2, z], nx), ...lineOf([cx - w / 2, cy - h / 2 + h / (ny + 1), z], [cx - w / 2, cy + h / 2 - h / (ny + 1), z], ny)];
+/* the four suits, flat and facing the street. k: size, sy: how much to squash or stretch */
+const tri = (a, b, c) => geoOf([...a, ...b, ...c]);
+function suit(s, c, m, tint = 0) {
+  const O = (x, y, r = .27) => new T.CircleGeometry(r, 10).applyMatrix4(M4(x, y, 0)), g = { h: () => [O(-.22, .17), O(.22, .17), tri([-.47, .06, 0], [0, -.56, 0], [.47, .06, 0]), quad([-.4, .06, 0], [.4, .06, 0], [.2, .26, 0], [-.2, .26, 0])], d: () => [quad([0, -.56, 0], [.4, 0, 0], [0, .56, 0], [-.4, 0, 0])], s: () => [O(-.22, -.1), O(.22, -.1), tri([-.47, .02, 0], [.47, .02, 0], [0, .58, 0]), quad([-.4, -.2, 0], [.4, -.2, 0], [.3, .1, 0], [-.3, .1, 0]), tri([-.17, -.52, 0], [.17, -.52, 0], [0, -.05, 0])], c: () => [O(-.24, -.08), O(.24, -.08), O(0, .27), tri([-.17, -.52, 0], [.17, -.52, 0], [0, .2, 0])] }[s]();
+  return g.map(q => [q, c, tint, m]);
+}
