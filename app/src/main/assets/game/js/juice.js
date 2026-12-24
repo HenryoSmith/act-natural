@@ -7,8 +7,8 @@ function party(x, y, z, n, power = 1.3) { for (let i = 0; i < n; i += 3) burst(x
 
 /* ---------- rings that race out over the ground ---------- */
 const ringG = new T.CircleGeometry(1, 48); ringG.rotateX(-Math.PI / 2);
-const ringM = new T.InstancedMesh(ringG, new T.ShaderMaterial({ transparent: false, blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 205, ...FLAT, uniforms: { eye },
-  vertexShader: `uniform vec3 eye; attribute vec3 hue; varying vec2 u; varying float al; varying vec3 vC; void main(){ mat4 m=instanceMatrix; al=m[0][3]; m[0][3]=0.; vec3 o=m[3].xyz; ${HORIZON} u=position.xz; vC=hue; vec3 p=(m*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(normalize(p)*${R.toFixed(1)},1.); }`,
+const ringM = new T.InstancedMesh(ringG, new T.ShaderMaterial({ transparent: false, blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 205, ...FLAT, uniforms: { eye, rad: radU },
+  vertexShader: `uniform vec3 eye; uniform float rad; attribute vec3 hue; varying vec2 u; varying float al; varying vec3 vC; void main(){ mat4 m=instanceMatrix; al=m[0][3]; m[0][3]=0.; vec3 o=m[3].xyz; ${HORIZON} u=position.xz; vC=hue; vec3 p=(m*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(normalize(p)*rad,1.); }`,
   fragmentShader: 'varying vec2 u; varying float al; varying vec3 vC; void main(){ float r=length(u); gl_FragColor=vec4(vC,al*(smoothstep(.7,.93,r)*(1.-smoothstep(.95,1.,r))*.9+.14*(1.-smoothstep(.9,1.,r)))); }' }), 10);
 const ringHue = new T.InstancedBufferAttribute(new Float32Array(30), 3); ringG.setAttribute('hue', ringHue); ringM.count = 0; ringM.frustumCulled = false; ringM.renderOrder = -1; ringM.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(ringM);
 const rings = [];

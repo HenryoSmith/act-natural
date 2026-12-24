@@ -3,7 +3,9 @@ import { chromium } from 'playwright';
 import http from 'http';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
 const dir = fileURLToPath(new URL('../app/src/main/assets/game/', import.meta.url));
+const require = createRequire(import.meta.url); require(dir + 'sim.js'); require(dir + 'maps.js'); const PLANETS = Object.keys(globalThis.PlanetSim.PLANETS).map(Number);
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
 const server = http.createServer((q, r) => { const file = dir + (q.url.split('?')[0].slice(1) || 'index.html'); if (!fs.existsSync(file)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] || 'application/octet-stream' }); r.end(fs.readFileSync(file)); });
 await new Promise(ok => server.listen(0, ok));
@@ -47,8 +49,10 @@ await test('menus open and stay on screen', async page => {
   await page.evaluate(() => { document.getElementById('mset').click(); document.getElementById('howbtn').click(); document.getElementById('hoclose').click(); document.getElementById('setclose').click(); });
 });
 
-for (const planet of [1, 2, 3, 4, 5, 6, 7, 8]) await test(`map ${planet} plays through to the results`, async page => {
+for (const planet of PLANETS) await test(`map ${planet} plays through to the results`, async page => {
   await page.evaluate(p => { localStorage.setItem('an-tut', '1'); const G = window.game; G.halt(); G.choose(p); G.start(); }, planet);
+  const bare = await page.evaluate(() => [...new Set(window.game.sim.props.filter(p => !(p.look in shapes)).map(p => p.kind))]);
+  check(!bare.length, `nothing drawn for: ${bare.join(', ')}`);
   const mid = await play(page, 40);
   check(mid.mode === 'play', `expected to be playing, was ${mid.mode}`);
   check(mid.count > 2, `only ${mid.count} gathered in 40 seconds`);   // the balance itself is checked in rules.mjs
@@ -62,7 +66,7 @@ for (const planet of [1, 2, 3, 4, 5, 6, 7, 8]) await test(`map ${planet} plays t
 });
 
 await test('every locker item can be worn and played with', async page => {
-  await page.evaluate(() => { localStorage.setItem('an-cash', '999999'); localStorage.setItem('an-tut', '1'); localStorage.setItem('an-stars', JSON.stringify({ 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 3 })); document.getElementById('mlocker').click(); });
+  await page.evaluate(() => { localStorage.setItem('an-cash', '999999'); localStorage.setItem('an-tut', '1'); localStorage.setItem('an-stars', JSON.stringify({ 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 3, 9: 3 })); document.getElementById('mlocker').click(); });
   const wide = await page.evaluate(() => { for (const tab of document.querySelectorAll('#lktabs button')) { tab.click(); const ids = [...document.querySelectorAll('#lkgrid [data-id]')].map(b => b.dataset.id); for (const id of ids) { document.querySelector(`#lkgrid [data-id="${id}"]`).click(); document.getElementById('lkbuy').click(); if (!document.querySelector(`#lkgrid [data-id="${id}"]`).classList.contains('worn')) throw new Error('could not wear ' + tab.dataset.t + ' ' + id); } } return document.scrollingElement.scrollWidth; });
   check(wide <= 390, `locker is wider than the screen (${wide}px)`);
   await page.evaluate(() => { document.getElementById('lkclose').click(); const G = window.game; G.halt(); G.choose(1); G.start(); });

@@ -3,7 +3,7 @@
    so flat things can lie exactly on the ground without flickering: streets, then marks, then shadows. */
 const LAYER = { ground: -6, road: -5, mark: -4, cast: -3, blob: -2 };
 const waveU = { value: [0, 0, 0, -9] }, clockU = { value: 0 }, FLAT = { depthTest: false, depthWrite: false };
-const HORIZON = `if(!(dot(normalize(o),eye)>${(R + .25).toFixed(2)})){ gl_Position=vec4(2.,2.,2.,1.); return; }`;      // round the back of the planet
+const HORIZON = `if(!(dot(normalize(o),eye)>rad+.25)){ gl_Position=vec4(2.,2.,2.,1.); return; }`;      // round the back of the planet
 
 /* ---------- streets ---------- */
 /* what each stretch is: 0 paving slabs, 1 road, 2 water, 3 plain edge, 4 plaza, 5 glowing line, 6 cobbles */
@@ -54,11 +54,11 @@ function buildStreets(sim, theme) {
 /* a building's shadow is a plain box pushed flat onto the ground, away from the sun. The stencil makes sure no spot is darkened twice. */
 const SHADE = { transparent: false, blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 205, stencilWrite: true, stencilRef: 1, stencilFunc: 517, stencilFail: 7680, stencilZFail: 7680, ...FLAT };      // custom blend, "not equal 1"
 const shadeC = { value: [.1, .09, .34, .34] };
-const castMat = new T.ShaderMaterial({ ...SHADE, stencilZPass: 7681, side: 2, uniforms: { sun, eye, shade: shadeC },
-  vertexShader: `uniform vec3 sun; uniform vec3 eye; void main(){ vec3 o=instanceMatrix[3].xyz; ${HORIZON} vec3 p=(instanceMatrix*vec4(position,1.)).xyz; float r=length(p); vec3 u=p/r; p-=sun*(max(0.,r-${R.toFixed(1)})/max(dot(sun,u),.42)); gl_Position=projectionMatrix*viewMatrix*vec4(normalize(p)*${R.toFixed(1)},1.); }`,
+const castMat = new T.ShaderMaterial({ ...SHADE, stencilZPass: 7681, side: 2, uniforms: { sun, eye, rad: radU, shade: shadeC },
+  vertexShader: `uniform vec3 sun; uniform vec3 eye; uniform float rad; void main(){ vec3 o=instanceMatrix[3].xyz; ${HORIZON} vec3 p=(instanceMatrix*vec4(position,1.)).xyz; float r=length(p); vec3 u=p/r; p-=sun*(max(0.,r-rad)/max(dot(sun,u),.42)); gl_Position=projectionMatrix*viewMatrix*vec4(normalize(p)*rad,1.); }`,
   fragmentShader: 'uniform vec4 shade; void main(){ gl_FragColor=shade; }' });
-const blobMat = new T.ShaderMaterial({ ...SHADE, stencilZPass: 7680, uniforms: { sun, eye, shade: shadeC },
-  vertexShader: `uniform vec3 sun; uniform vec3 eye; varying vec2 u; void main(){ vec3 o=instanceMatrix[3].xyz; ${HORIZON} u=position.xz; vec3 n=normalize(o), t=sun-n*dot(sun,n); float s=length(instanceMatrix[0].xyz); gl_Position=projectionMatrix*viewMatrix*vec4((instanceMatrix*vec4(position,1.)).xyz-t*s*.42,1.); }`,
+const blobMat = new T.ShaderMaterial({ ...SHADE, stencilZPass: 7680, uniforms: { sun, eye, rad: radU, shade: shadeC },
+  vertexShader: `uniform vec3 sun; uniform vec3 eye; uniform float rad; varying vec2 u; void main(){ vec3 o=instanceMatrix[3].xyz; ${HORIZON} u=position.xz; vec3 n=normalize(o), t=sun-n*dot(sun,n); float s=length(instanceMatrix[0].xyz); gl_Position=projectionMatrix*viewMatrix*vec4((instanceMatrix*vec4(position,1.)).xyz-t*s*.42,1.); }`,
   fragmentShader: 'uniform vec4 shade; varying vec2 u; void main(){ gl_FragColor=vec4(shade.rgb,shade.a*1.05*smoothstep(1.,.5,length(u))); }' });
 const boxCast = new T.BoxGeometry(2, 1, 2); boxCast.translate(0, .5, 0);
 const discCast = new T.CircleGeometry(1, 9); discCast.rotateX(-Math.PI / 2); discCast.translate(0, 1, 0);
@@ -77,16 +77,20 @@ function castFor(p, f) {
   if (p.box) { const c = CAST[p.kind] || ['box', 1, 1, 1]; if (c[0] === 'disc') { const b = castShape('box', p.x, p.y, p.z, f, 0, p.sx, .12, .12), a = castShape('box', p.x, p.y, p.z, f, p.sy * .42, p.sx * .9, .1, .1); if (a) p.cast.push(a); if (b) p.cast.push(b); } else { const c0 = castShape(c[0], p.x, p.y, p.z, f, 0, p.sx * c[1], p.sy * c[2], p.sz * c[3]); if (c0) p.cast.push(c0); } }
   else if (LOOSE[p.kind]) for (const [shape, w, h, d = w] of LOOSE[p.kind]) { const c = castShape(shape, p.x, p.y, p.z, f, 0, w * (p.size || 1), h * (p.sy0 || p.size || 1), d * (p.size || 1)); if (c) p.cast.push(c); }
 }
-function castOff(p) { for (const [m, n] of p.cast || []) { m.instanceMatrix.array.fill(0, n * 16, n * 16 + 15); m.instanceMatrix.needsUpdate = true; } p.cast = null; if (p.shade !== undefined) { propBlobs.instanceMatrix.array.fill(0, p.shade * 16, (p.shade + (p.kind === 'wall' ? 3 : 1)) * 16 - 1); propBlobs.instanceMatrix.needsUpdate = true; } }
+function castOff(p) { for (const [m, n] of p.cast || []) { m.instanceMatrix.array.fill(0, n * 16, n * 16 + 15); m.instanceMatrix.needsUpdate = true; } p.cast = null; lightOff(p); if (p.shade !== undefined) { propBlobs.instanceMatrix.array.fill(0, p.shade * 16, (p.shade + (p.kind === 'wall' ? 3 : 1)) * 16 - 1); propBlobs.instanceMatrix.needsUpdate = true; } }
 function castDone() { for (const m of [boxCasts, discCasts, drumCasts, propBlobs]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; } }
 
 /* ---------- the sky ---------- */
-const skyU = { top: { value: new T.Vector3() }, low: { value: new T.Vector3() }, cloud: { value: [0, 0, 0, 0] }, aur: { value: [0, 0, 0, 0] }, clock: clockU, eye };
+const skyU = { top: { value: new T.Vector3() }, low: { value: new T.Vector3() }, cloud: { value: [0, 0, 0, 0] }, aur: { value: [0, 0, 0, 0] }, clock: clockU, eye, rad: radU, orb: { value: [0, 1, 0, 0] }, orbC: { value: [1, 1, 1, 0] }, orbM: { value: 0 }, orbB: { value: new T.Vector3() } };
 {
   const m = new T.Mesh(new T.IcosahedronGeometry(850, 3), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: skyU,
     vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*viewMatrix*vec4(position,1.); gl_Position=p.xyww; }',
-    fragmentShader: `uniform vec3 top; uniform vec3 low; uniform vec4 cloud; uniform vec4 aur; uniform float clock; uniform vec3 eye; varying vec3 d;
-    void main(){ vec3 n=normalize(d-eye), e=normalize(eye); float h=acos(clamp(-dot(n,e),-1.,1.))-asin(${R.toFixed(1)}/length(eye)); float k=smoothstep(0.,.95,h); vec3 c=mix(low,top,k);
+    fragmentShader: `uniform vec3 top; uniform vec3 low; uniform vec4 cloud; uniform vec4 aur; uniform float clock; uniform vec3 eye; uniform float rad; uniform vec4 orb; uniform vec4 orbC; uniform float orbM; uniform vec3 orbB; varying vec3 d;
+    void main(){ vec3 n=normalize(d-eye), e=normalize(eye); float h=acos(clamp(-dot(n,e),-1.,1.))-asin(rad/length(eye)); float k=smoothstep(0.,.95,h); vec3 c=mix(low,top,k);
+      if(orb.w>.001){ float o=acos(clamp(dot(n,orb.xyz),-1.,1.)), in1=smoothstep(orb.w,orb.w*.975,o); vec3 u=normalize(e-orb.xyz*dot(e,orb.xyz)), r=cross(u,orb.xyz); vec2 v=vec2(dot(n,r),dot(n,u))/sin(orb.w); vec3 oc=mix(orbB,orbC.rgb,smoothstep(-.9,.7,v.y));
+        if(orbM>.5&&orbM<1.5){ float m=smoothstep(.24,.2,length(v-vec2(.38,.34)))+smoothstep(.15,.12,length(v-vec2(-.1,.62)))+smoothstep(.31,.27,length(v-vec2(-.42,-.12)))+smoothstep(.13,.1,length(v-vec2(.16,-.1)))+smoothstep(.2,.16,length(v-vec2(.3,-.55)))+smoothstep(.1,.07,length(v-vec2(-.5,.42))); oc*=1.-.13*min(m,1.); oc*=.82+.18*smoothstep(1.,.4,length(v-vec2(.12,.12))); }
+        if(orbM>1.5) in1*=1.-step(v.y,.22)*step(fract(v.y*5.4+.05),.14+.42*clamp(.22-v.y,0.,1.));
+        c+=orbC.rgb*orbC.a*exp(-max(0.,o-orb.w)*5.5)*(1.-in1*.8); c=mix(c,oc,in1); }
       vec3 q=n*3.1; float a=sin(q.x*1.7+sin(q.y*2.1+clock*.02)*1.3)+sin(q.y*2.3+sin(q.z*1.9)*1.6)+sin(q.z*2.7+sin(q.x*2.9+clock*.015)*1.1), b=sin(q.x*7.+a*2.)*sin(q.y*6.1-a)*sin(q.z*6.7+a*1.3);
       c=mix(c,cloud.rgb,cloud.a*smoothstep(.35,1.9,a+b*.7)*(1.-.45*k));
       if(aur.a>0.){ float w=sin(q.x*2.2+sin(q.z*1.4+clock*.22)*1.8+clock*.1), v=exp(-pow((w)*2.6,2.))*(.55+.45*sin(q.y*21.+q.x*13.+clock*.8)); c+=aur.rgb*aur.a*v*smoothstep(.03,.22,h)*(1.-smoothstep(.45,1.05,h)); }
@@ -95,5 +99,10 @@ const skyU = { top: { value: new T.Vector3() }, low: { value: new T.Vector3() },
 function paintSky(theme) {
   const night = theme.night, set = (u, h) => u.value.set(...rgb(h)), base = theme.sky || '#17123f';
   set(skyU.top, theme.skyTop || base); set(skyU.low, theme.skyLow || base); const c = rgb(theme.cloud || (night ? '#5a2f9a' : '#4a3aa0')); skyU.cloud.value = [...c, theme.cloudy ?? .3]; const a = rgb(theme.aurora || '#000000'); skyU.aur.value = [...a, theme.aurora ? 1 : 0];
-  gl.setClearColor(new T.Color(base));
+  gl.setClearColor(new T.Color(base)); const o = theme.orb; if (o) { skyU.orbC.value = [...rgb(o.c), o.glow ?? .4]; skyU.orbB.value.set(...rgb(o.low || o.c)); skyU.orbM.value = { moon: 1, stripes: 2 }[o.look] || 0; }
+}
+/* a big sun or moon that always hangs over the horizon in front of you. orb: { c, low: colour at its bottom, size, up, side, glow, look } */
+function orbStep() {
+  const o = theme.orb, w = skyU.orb.value; if (!o) { w[3] = 0; return; } const e = pos.length(), n = [pos.x / e, pos.y / e, pos.z / e], k = F.x * n[0] + F.y * n[1] + F.z * n[2], f = vunit([F.x - n[0] * k, F.y - n[1] * k, F.z - n[2] * k]), r = vcross(f, n), a = Math.asin(Math.min(1, R / e)) + (o.up ?? .1), s = o.side ?? .2;
+  for (let q = 0; q < 3; q++) w[q] = -n[q] * Math.cos(a) + (f[q] * Math.cos(s) + r[q] * Math.sin(s)) * Math.sin(a); w[3] = (o.size ?? .16) * (1 - far);
 }

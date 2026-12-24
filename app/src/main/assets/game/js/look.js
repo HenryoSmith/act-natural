@@ -1,5 +1,5 @@
 // colours, themes, the renderer and the shader
-const $ = id => document.getElementById(id), T = THREE, { R, CHIEF, PLANETS } = PlanetSim, SW = CHIEF + 1;
+const $ = id => document.getElementById(id), T = THREE, { CHIEF, PLANETS } = PlanetSim, SW = CHIEF + 1; let R = PlanetSim.R;      // R: the size of the planet you are on
 T.ColorManagement.enabled = false;                       // plain screen colours, so what you type is what you see
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -34,7 +34,7 @@ const team = TEAM.map(rgb), soil = GROUND.map(rgb), LAND = soil.map((c, i) => mi
 const gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true, stencil: true, powerPreference: 'high-performance' });
 gl.setClearColor(new T.Color('#17123f'));
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .5, 900);
-const nightU = { value: 0 }, aoU = { value: 1 }, sun = { value: new T.Vector3(0, 1, 0) }, eye = { value: new T.Vector3() }, hypC = { value: new T.Vector3(.42, 1, .36) };
+const nightU = { value: 0 }, aoU = { value: 1 }, radU = { value: R }, sun = { value: new T.Vector3(0, 1, 0) }, eye = { value: new T.Vector3() }, hypC = { value: new T.Vector3(.42, 1, .36) };
 const SHARP = Math.min(devicePixelRatio || 1, 2.5);      // how sharp the picture is; the game drops it by itself on phones that can't keep up
 let ratio = SHARP, W = 1, H = 1, hfov = .6;
 function size() {
@@ -82,7 +82,7 @@ function lbShow(pl = lbTab) {
   }, () => { if (lbTab !== pl) return; rows.innerHTML = '<p>Leaderboard offline.<br>Check your connection.<button class="soft" id="lbretry">Try again</button></p>'; $('lbretry').onclick = () => lbShow(pl); });
 }
 function askName(after) { const nb = $('namebox'); nb.classList.remove('hide'); const inp = $('nameinput'); inp.value = store.get('an-name') || ''; $('namesave').onclick = () => { const v = inp.value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); return; } store.set('an-name', v); nb.classList.add('hide'); for (const n of Object.keys(PlanetSim.PLANETS)) { const b = bestOf(+n); if (b > 0) lbSubmit(+n, b).catch(() => {}); } after && after(); }; }
-const BUILD = 'v77', errLog = [], fps = [];
+const BUILD = 'v78', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 addEventListener('error', e => logErr('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => logErr('promise', e.reason && e.reason.message || e.reason, e.reason && e.reason.stack));
 function report() {
@@ -99,15 +99,19 @@ addEventListener('resize', size); size(); gl.domElement.addEventListener('webglc
 const LIT = `
   uniform vec3 sun; uniform vec3 eye; uniform vec3 hyp; uniform float night; varying vec3 vC; float NK;
   vec3 lit(vec3 c, vec3 n, vec3 p, float rim){ float d=smoothstep(-.35,.75,dot(n,sun)); vec3 s=mix(c*vec3(.53,.53,.82),c*vec3(1.05,1.02,.95),d); float f=pow(1.-max(dot(n,normalize(eye-p)),0.),3.); return s*mix(vec3(1.),vec3(.36,.36,.62),NK)+f*mix(rim,max(rim,.3),NK)*mix(vec3(.55,.75,.8),vec3(1.,.45,1.)*1.3,NK); }`;
-/* run: arms and legs swing. flat: painted on the ground, so no shading towards the feet. */
-const toon = (rim = .35, { run = 0, flat = 0, glow = 0, smash = 0 } = {}) => new T.ShaderMaterial({
-  uniforms: { sun, eye, hyp: hypC, night: nightU, ao: aoU }, ...(flat && { depthTest: false, depthWrite: false }), defines: { ...(run && { RUN: 1 }), ...(flat && { PAINT: 1 }), ...(glow && { GLOW: 1 }), ...(smash && { SMASH: 1 }) }, vertexShader: LIT + `
-  uniform float ao; attribute vec3 tone; attribute float tint; attribute vec2 limb;
+/* run: arms and legs swing. flat: painted on the ground, so no shading towards the feet.
+   live: parts that move or flash by themselves, all worked out by the graphics chip (js/life.js says how to mark them) */
+const toon = (rim = .35, { run = 0, flat = 0, glow = 0, smash = 0, live = 0 } = {}) => new T.ShaderMaterial({
+  uniforms: { sun, eye, hyp: hypC, night: nightU, ao: aoU, rad: radU, ...(live && { clock: clockU }) }, ...(flat && { depthTest: false, depthWrite: false }), defines: { ...(run && { RUN: 1 }), ...(flat && { PAINT: 1 }), ...(glow && { GLOW: 1 }), ...(smash && { SMASH: 1 }), ...(live && { LIVE: 1 }) }, vertexShader: LIT + `
+  uniform float ao; uniform float rad; attribute vec3 tone; attribute float tint; attribute vec2 limb;
   #ifdef RUN
     attribute vec2 gait;
   #endif
   #ifdef SMASH
     attribute vec2 smash;
+  #endif
+  #ifdef LIVE
+    uniform float clock;
   #endif
   void main(){ mat4 m=modelMatrix; vec3 q=position, n0=normal;
   #ifdef USE_INSTANCING
@@ -120,9 +124,24 @@ const toon = (rim = .35, { run = 0, flat = 0, glow = 0, smash = 0 } = {}) => new
     #endif
     float s=sin(a), c=cos(a); q.y-=limb.y; q.yz=vec2(q.y*c-q.z*s,q.y*s+q.z*c); q.y+=limb.y; n0.yz=vec2(n0.y*c-n0.z*s,n0.y*s+n0.z*c); }
   #endif
+  #ifdef LIVE
+    if(limb.x>9.){ float L=limb.x, sx=length(m[0].xyz), sy=length(m[1].xyz), sz=length(m[2].xyz);
+      if(L<20.){ float a=clock*(L-15.), s=sin(a), c=cos(a); vec2 v=vec2(q.x*sx,(q.y-limb.y)*sy); q.x=(v.x*c-v.y*s)/sx; q.y=limb.y+(v.x*s+v.y*c)/sy; n0.xy=vec2(n0.x*c-n0.y*s,n0.x*s+n0.y*c); }
+      else if(L<30.){ float a=clock*(L-25.), s=sin(a), c=cos(a), ox=floor(limb.y/1000.)/50.-1., oz=mod(limb.y,1000.)/50.-1.; vec2 v=vec2((q.x-ox)*sx,(q.z-oz)*sz); q.x=ox+(v.x*c+v.y*s)/sx; q.z=oz+(v.y*c-v.x*s)/sz; n0.xz=vec2(n0.x*c+n0.z*s,n0.z*c-n0.x*s); }
+      else if(L<40.){ float a=floor(limb.y)*.5236, b=a+clock*(L-35.); q.x+=.88*(cos(b)-cos(a)); q.y+=.44*(sin(b)-sin(a)); }
+      else if(L<50.){ q.y+=limb.y*sin(clock*1.6+L*6.2832); }
+      else if(L<60.){ float k=max(0.,sin(clock*1.4+(L-50.)*.62832)); q.y=limb.y+(q.y-limb.y)*(.16+.84*k); }
+      else if(L<70.){ q.z+=limb.y*sin(clock*5.-q.x*5.+L*3.); }
+      else { q.y+=limb.y*abs(q.x)*sin(clock*(L-70.)+fract(m[3].x)*6.); } }
+  #endif
   vec3 c0=tone; float emi=step(1.5,tint)*night;
   #ifdef USE_INSTANCING_COLOR
     c0=mix(tone,tone*instanceColor,tint>2.5?0.:min(tint,1.));
+  #endif
+  #ifdef LIVE
+    if(tint>3.5){ emi=max(emi,.86);
+      if(tint<4.95){ c0=tone*mix(.34,1.12,step(.5,fract(clock*.8+(tint-4.)))); }
+      else { float z=tint-5.+fract(dot(m[3].xyz,vec3(.131,.177,.113))); vec2 s=vec2(q.x+q.z*1.3,q.y*3.); float t=clock*.55+z*17., pick=floor(t*.3)*.37+z; vec3 a=.55+.45*cos(6.2832*(pick+vec3(0.,.33,.67))), b=.5+.5*cos(6.2832*(pick+.42+vec3(0.,.33,.67))); float w=sin(s.x*4.+t*3.)+sin(s.y*3.-t*2.2+s.x*1.7); c0=mix(a,b,smoothstep(-.5,.5,w)); c0=mix(c0,vec3(1.),.55*smoothstep(1.45,1.8,w)); } }
   #endif
   NK=night;
   #ifdef RUN
@@ -133,7 +152,7 @@ const toon = (rim = .35, { run = 0, flat = 0, glow = 0, smash = 0 } = {}) => new
     #ifdef RUN
       c0*=mix(vec3(1.),vec3(.7,.68,.84),ao*(1.-smoothstep(.02,.5,q.y)));
     #else
-      { float h=length(w.xyz)-42.; c0*=mix(vec3(1.),vec3(.66,.64,.82),ao*(1.-smoothstep(-.05,1.05,h)))*(1.+.07*ao*smoothstep(1.,6.,h)); }
+      { float h=length(w.xyz)-rad; c0*=mix(vec3(1.),vec3(.66,.64,.82),ao*(1.-smoothstep(-.05,1.05,h)))*(1.+.07*ao*smoothstep(1.,6.,h)); }
     #endif
   #endif
   vC=mix(lit(c0,normalize(mat3(m)*n0),w.xyz,${rim.toFixed(2)}),c0*1.18,emi);

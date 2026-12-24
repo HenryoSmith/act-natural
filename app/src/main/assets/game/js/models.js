@@ -42,9 +42,7 @@ const hardHat = c => [[ball(10, 6), c, 0, M4(0, .785, -.01, .225, .15, .225)], [
 const officer = i => person(i, null, '#3a3a48', [...hardHat('#f4f6fb'), ...hiVis]);
 const guard = i => person(i, null, '#2a2d3e', [...capOf(null), [new T.TorusGeometry(.19, .03, 5, 20), '#1d2030', 0, M4(0, .3, 0, 1, 1, 1, 1.5708)], [new T.BoxGeometry(.07, .12, .04), '#1d2030', 0, M4(-.13, .38, .15)], [cyl(.008, .008, .08, 4), '#1d2030', 0, M4(-.15, .47, .15)]]);
 const supervisorShape = () => person(0, null, '#2a2d3e', [...capOf(null, '#ffd100'), ...tache('#5a351e'), [new T.TorusGeometry(.19, .03, 5, 20), '#1d2030', 0, M4(0, .3, 0, 1, 1, 1, 1.5708)], [new T.ConeGeometry(.09, .22, 10, 1, true), '#ffffff', 0, M4(.22, .36, .16, 1, 1, 1, 1.4), -1, .45], [cyl(.03, .03, .1, 6), '#e5383b', 0, M4(.22, .3, .06, 1, 1, 1, 1.4), -1, .45]]);
-const ringmasterShape = () => person(0, '#d62839', '#f4f4f4', [...tache('#2b1a12', 1.7), [cyl(.17, .16, .34, 14), '#1a1424', 0, M4(0, 1.0, 0)], [cyl(.28, .28, .025, 16), '#1a1424', 0, M4(0, .84, 0)], [cyl(.172, .172, .06, 14), '#e5383b', 0, M4(0, .88, 0)], ...[.36, .27, .18].map(y => [ball(6, 4), GOLD, 0, M4(0, y, .19, .028)]), [new T.TorusGeometry(.17, .025, 5, 20), '#1a1424', 0, M4(0, .17, 0, 1, 1, 1, 1.5708)], [cyl(.015, .015, .55, 6), '#1a1424', 0, M4(.24, .2, .12), -1, .45], [ball(6, 4), GOLD, 0, M4(.24, .48, .12, .035), -1, .45]]);
 const sergeantShape = () => person(0, null, '#3a3a48', [...hardHat('#ffd100'), ...hiVis, ...tache('#5a351e'), [new T.BoxGeometry(.13, .17, .02), '#8a5a2b', 0, M4(.2, .3, .13), -1, .45], [new T.BoxGeometry(.105, .13, .006), '#ffffff', 0, M4(.2, .29, .142), -1, .45]]);
-const chiefShape = () => person(0, '#20264f', '#151a3a', [...tache('#e9e4dc', 1.5), [ball(8, 6), LINE, 0, M4(-.08, .655, .175, .075, .055, .035)], [ball(8, 6), LINE, 0, M4(.08, .655, .175, .075, .055, .035)], [new T.BoxGeometry(.1, .016, .02), '#ffd100', 0, M4(0, .67, .2)], [new T.TorusGeometry(.15, .022, 6, 22), '#ffd100', 0, M4(0, .42, .05, 1, 1, 1, 1.15)], [cyl(.055, .055, .02, 14), '#ffd100', 0, M4(0, .31, .19, 1, 1, 1, 1.5708)], [cyl(.06, .052, .11, 12), '#ffffff', 0, M4(.2, .26, .11), -1, .45], [cyl(.052, .052, .012, 12), '#8a5a2b', 0, M4(.2, .315, .11), -1, .45], [new T.TorusGeometry(.03, .01, 5, 10), '#ffffff', 0, M4(.26, .26, .11), -1, .45]]);
 /* three aliens, one coat, and a mask that fools nobody */
 const box = (x, y, z) => new T.BoxGeometry(x, y, z), green = TEAM[1], dark = '#1cb844', tan = '#d9b484', tan2 = '#c49b68', wrap = '#cdb38c';
 const tilt = new T.Matrix4().makeRotationZ(-.13).setPosition(.05, 2.12, .04), on = (g, c, m) => [g, c, 0, new T.Matrix4().multiplyMatrices(tilt, m)];
@@ -81,17 +79,6 @@ const shipShape = glue([
 ]);
 const prism = (len, r) => { const g = new T.CylinderGeometry(r, r, len, 3).toNonIndexed(); g.applyMatrix4(new T.Matrix4().makeRotationX(-1.5708).multiply(new T.Matrix4().makeRotationZ(1.5708))); g.computeVertexNormals(); return g; };
 /* after the first feed: one big alien, worse disguise */
-const bossShape = () => glue([
-  ...[-1, 1].flatMap(d => [limb_(d * .17, .3, .28, .11, .105, green, d * .7, 0, .03), foot(d * .17, .05, dark, d * .7, .3, .14)]),
-  [lathe([[.001, .18], [.43, .17], [.45, .34], [.38, .5], [.42, .68], [.28, .86], [.001, .88]], 16), tan, 0],
-  [new T.CylinderGeometry(.395, .4, .09, 16), '#5a351e', 0, M4(0, .5, 0)], [box(.15, .13, .05), '#ffd100', 0, M4(0, .5, .4)],
-  ...[-1, 1].flatMap(d => [[new T.ConeGeometry(.15, .38, 4), tan, 0, M4(d * .33, .9, .14, 1, 1, .45, .2, d * -1)], [new T.ConeGeometry(.1, .3, 4), tan2, 0, M4(d * .16, .72, .35, 1, 1, .35, 2.9, d * .3)],
-    [new T.TorusGeometry(.2, .07, 6, 10, 3.6), green, 0, new T.Matrix4().makeRotationZ(d > 0 ? -1.9 : 1.45).setPosition(d * .55, .66, .05)], [new T.TorusGeometry(.15, .055, 6, 9, 3.6), dark, 0, new T.Matrix4().makeRotationZ(d > 0 ? -2.3 : 1.85).setPosition(d * .52, .4, .08)],
-    [new T.CylinderGeometry(.02, .03, .3, 5), dark, 0, M4(d * .27, 1.46, 0, 1, 1, 1, 0, d * -.5)], [ball(7, 5), green, 0, M4(d * .35, 1.62, 0, .07)],
-    [ball(8, 6), '#3a2012', 0, M4(d * .11, .965, .385, .15, .06, .06, 0, d * -.35)]]),
-  [ball(18, 12), green, 0, M4(0, 1.1, 0, .44, .37, .39)], ...eyes(1.13, .33, .2, .125, -.35, .9), [ball(10, 8), '#ffffff', 0, M4(0, 1.29, .29, .135, .145, .09)], [ball(6, 5), LINE, 0, M4(.01, 1.29, .37, .045, .05, .03)],
-  [new T.CylinderGeometry(.3, .32, .04, 16), '#8a6238', 0, M4(0, 1.45, -.06, 1, 1, 1, -.12, .08)], [new T.CylinderGeometry(.16, .2, .2, 14), '#9c7143', 0, M4(0, 1.55, -.07, 1, 1, 1, -.12, .08)], [new T.CylinderGeometry(.205, .207, .05, 14), '#5a351e', 0, M4(0, 1.485, -.065, 1, 1, 1, -.12, .08)]
-]);
 const stationShape = glue([
   [box(3.1, 1.2, 2.3), '#f4ead6', 0, M4(0, .6, 0)], [box(3.26, .16, 2.46), '#d8c4a0', 0, M4(0, 1.28, 0)], [box(3.3, .12, 2.5), '#d8c4a0', 0, M4(0, .06, 0)],
   [cyl(.95, .95, 2.1, 3), '#f4ead6', 0, M4(0, 1.5, .85, 1, .34, 1, 0, 1.5708)], [box(2.2, .1, .5), '#eadfc8', 0, M4(0, 1.12, 1.33)], [box(2.3, .08, .62), '#cfc0a4', 0, M4(0, .04, 1.42)], [box(2.1, .08, .5), '#dcd0b8', 0, M4(0, .12, 1.38)],
@@ -111,11 +98,6 @@ const METAL = '#c9cfe6', JOINT = '#7d84a6', robo = (armour, lead) => glue([
   ...(lead ? [[cyl(.012, .012, .14, 5), JOINT, 0, M4(.08, .83, 0)], [ball(6, 5), '#ff2d4a', 3, M4(.08, .91, 0, .035)], ...[-1, 1].map(s => [new T.BoxGeometry(.12, .07, .2), '#ffd21f', 0, M4(s * .2, .53, 0)])] : []),
   ...(armour ? [...[-1, 1].map(s => [new T.BoxGeometry(.11, .1, .22), '#ffffff', 1, M4(s * .2, .52, 0)]), [new T.BoxGeometry(.46, .55, .05), '#8f97bd', 0, M4(0, .4, .36)], [new T.BoxGeometry(.46, .05, .06), '#ffffff', 2, M4(0, .5, .365)]] : [])
 ]);
-const mechShape = () => glue([
-  [new T.BoxGeometry(.5, .38, .36), '#3a3f5c', 0, M4(0, .42, 0)], [new T.BoxGeometry(.22, .14, .02), '#ff2d4a', 3, M4(0, .47, .185)], [new T.BoxGeometry(.54, .08, .38), '#ffd21f', 0, M4(0, .25, 0)],
-  ...[-1, 1].flatMap(s => [limb_(s * .12, .24, .22, .085, .08, '#2a2e45', s), foot(s * .12, .03, '#1d2033', s, .24, .1), [new T.BoxGeometry(.18, .16, .26), '#ffd21f', 0, M4(s * .33, .55, 0)], limb_(s * .33, .48, .24, .06, .055, '#2a2e45', -s), [cyl(.06, .06, .22, 8), '#1d2033', 0, M4(s * .33, .27, .07, 1, 1, 1, 1.5708), -s, .48], [ball(6, 5), '#ff2d4a', 3, M4(s * .33, .27, .19, .04), -s, .48]]),
-  [new T.BoxGeometry(.28, .18, .24), '#4a5070', 0, M4(0, .71, 0)], [new T.BoxGeometry(.24, .05, .03), '#ff2d4a', 3, M4(0, .73, .125)], [cyl(.015, .015, .2, 5), '#7d84a6', 0, M4(.1, .9, -.05)], [ball(6, 5), '#ff2d4a', 3, M4(.1, 1.01, -.05, .04)]
-]);
 const MAIL = '#9aa1ae', STEEL = '#cdd2dc', knight = (armour, lead) => glue([
   [new T.BoxGeometry(.32, .3, .22), '#ffffff', 1, M4(0, .38, 0)], [new T.BoxGeometry(.34, .05, .24), '#5a3a22', 0, M4(0, .25, 0)], [new T.BoxGeometry(.1, .1, .02), '#ffd21f', 0, M4(0, .42, .115)],
   ...[-1, 1].flatMap(s => [limb_(s * .085, .23, .2, .06, .055, MAIL, s), foot(s * .085, .03, '#3a3f4a', s, .23, .07), limb_(s * .2, .48, .21, .045, .04, MAIL, -s), [ball(6, 5), STEEL, 0, M4(s * .2, .26, .01, .05, .05, .05), -s, .48], [ball(7, 5), STEEL, 0, M4(s * .17, .5, 0, .08, .06, .08)]]),
@@ -123,13 +105,6 @@ const MAIL = '#9aa1ae', STEEL = '#cdd2dc', knight = (armour, lead) => glue([
   [ball(7, 5), '#ffffff', 1, M4(0, .83, -.03, .05, lead ? .14 : .09, lead ? .16 : .11)],
   ...(lead ? [[new T.BoxGeometry(.34, .44, .03), '#ffffff', 1, M4(0, .42, -.13, 1, 1, 1, .12)], [cyl(.14, .14, .04, 12), '#ffd21f', 0, M4(0, .74, 0)]] : []),
   ...(armour ? [[new T.BoxGeometry(.04, .34, .26), '#ffffff', 1, M4(-.27, .38, .07)], [new T.BoxGeometry(.045, .3, .05), '#ffffff', 0, M4(-.27, .38, .07)], [new T.BoxGeometry(.045, .05, .22), '#ffffff', 0, M4(-.27, .42, .07)]] : [])
-]);
-const kingShape = () => glue([
-  [cyl(.2, .3, .5, 14), '#b3242f', 0, M4(0, .3, 0)], [cyl(.31, .31, .06, 14), '#f4f1ea', 0, M4(0, .06, 0)], [new T.BoxGeometry(.06, .46, .02), '#f4f1ea', 0, M4(0, .3, .25)], [cyl(.22, .2, .07, 14), '#f4f1ea', 0, M4(0, .55, 0)],
-  ...[-1, 1].flatMap(s => [foot(s * .08, .02, '#3a2418', s, .12, .08), limb_(s * .22, .52, .22, .06, .05, '#b3242f', -s), [ball(6, 5), '#ffc3a6', 0, M4(s * .22, .29, .02, .05), -s, .52]]),
-  [ball(10, 8), '#ffc3a6', 0, M4(0, .7, 0, .14, .15, .14)], [ball(8, 6), '#f4f1ea', 0, M4(0, .6, .07, .13, .12, .08)], ...[-1, 1].map(s => [ball(5, 4), LINE, 0, M4(s * .05, .73, .13, .022)]), [ball(5, 4), '#e8907a', 0, M4(0, .69, .145, .03)],
-  [cyl(.13, .12, .08, 12), '#ffd21f', 0, M4(0, .86, 0)], ...Array.from({ length: 6 }, (_, k) => { const a = k / 6 * 6.283; return [cyl(.001, .03, .08, 4), '#ffd21f', 0, M4(Math.sin(a) * .11, .94, Math.cos(a) * .11)]; }), [ball(5, 4), '#e5383b', 0, M4(0, .88, .13, .025)],
-  [cyl(.012, .012, .62, 6), '#ffd21f', 0, M4(.24, .42, .08), 1, .52], [ball(6, 5), '#ffd21f', 0, M4(.24, .75, .08, .045), 1, .52], [new T.BoxGeometry(.5, .62, .03), '#7a1720', 0, M4(0, .36, -.2, 1, 1, 1, .1)]
 ]);
 const planeShape = () => glue([[cyl(.42, .42, 4.6, 14), '#f4f6fb', 0, M4(0, .95, 0, 1, 1, 1, 1.5708)], [ball(12, 8), '#f4f6fb', 0, M4(0, .95, 2.3, .42, .42, .65)], [cyl(.42, .12, 1.3, 12), '#f4f6fb', 0, M4(0, 1.02, -2.9, 1, 1, 1, 1.5708)], [new T.BoxGeometry(.08, 1.15, .95), '#ffffff', 1, M4(0, 1.62, -3.05, 1, 1, 1, -.35)],
   [new T.BoxGeometry(1.9, .06, .55), '#dfe3ec', 0, M4(0, 1.08, -3.15)], [new T.BoxGeometry(5.6, .09, 1.1), '#dfe3ec', 0, M4(0, .74, .25)], ...[-1, 1].flatMap(x => [[cyl(.2, .2, .75, 10), '#c9ced8', 0, M4(x * 1.3, .52, .55, 1, 1, 1, 1.5708)], [new T.BoxGeometry(.02, .1, 3.4), '#2a2f3a', 0, M4(x * .425, 1.05, .1)], [new T.BoxGeometry(.2, .1, .1), '#ffffff', 1, M4(x * 2.75, .74, .25)]]),
@@ -141,12 +116,6 @@ const NAVY = '#24304f', secu = (armour, lead) => glue([
   ...(lead ? [[new T.BoxGeometry(.07, .12, .04), '#1a1d26', 0, M4(.13, .45, .12)], [cyl(.006, .006, .08, 4), '#1a1d26', 0, M4(.15, .55, .12)], [new T.BoxGeometry(.22, .03, .11), '#ffd21f', 0, M4(0, .72, .12)]] : []),
   ...(armour ? [[new T.BoxGeometry(.04, .26, .34), '#9aa2b2', 0, M4(-.27, .38, .07)], [new T.BoxGeometry(.045, .2, .28), '#c9ced8', 0, M4(-.272, .38, .07)]] : [])
 ]);
-const hosShape = () => glue([
-  [new T.BoxGeometry(.4, .34, .26), NAVY, 0, M4(0, .4, 0)], [new T.BoxGeometry(.12, .26, .02), '#f4f6fb', 0, M4(0, .44, .131)], [new T.BoxGeometry(.04, .22, .02), '#e5383b', 0, M4(0, .43, .14)],
-  ...[-1, 1].flatMap(s => [limb_(s * .095, .24, .22, .07, .065, NAVY, s), foot(s * .095, .03, '#14161c', s, .24, .08), limb_(s * .24, .55, .24, .055, .05, NAVY, -s), [ball(6, 5), '#ffc3a6', 0, M4(s * .24, .3, .02, .055), -s, .55]]),
-  [ball(10, 8), '#ffc3a6', 0, M4(0, .72, 0, .15, .16, .15)], [new T.BoxGeometry(.24, .055, .03), '#14161c', 0, M4(0, .75, .13)], [ball(5, 4), '#14161c', 0, M4(.15, .72, 0, .025)], [cyl(.004, .004, .2, 4), '#14161c', 0, M4(.15, .6, -.02)],
-  [new T.BoxGeometry(.03, .26, .2), '#c9a36a', 0, M4(-.27, .32, .1), -1, .55], [new T.BoxGeometry(.02, .2, .14), '#f4f6fb', 0, M4(-.25, .32, .1), -1, .55]
-]);
 const trainShape = () => glue([
   [new T.BoxGeometry(.98, .78, 2.15), '#e9ecf7', 0, M4(0, .55, 0)], [new T.BoxGeometry(1.0, .22, 2.17), '#5ff2ff', 3, M4(0, .66, 0)], [new T.BoxGeometry(1.01, .06, 2.18), '#ff4fd8', 3, M4(0, .3, 0)], [new T.BoxGeometry(.9, .08, 2.05), '#2a2742', 0, M4(0, .98, 0)],
   ...[-1, 1].map(s => [new T.BoxGeometry(.7, .14, .05), '#1a1730', 0, M4(0, .2, s * 1.04)])
@@ -155,7 +124,6 @@ const railSeg = glue([[new T.BoxGeometry(1, .26, 1), '#2e2a48', 0, M4(0, -.13, 0
 const pylonShape = glue([[cyl(.16, .22, 1, 8), '#34304f', 0, M4(0, .5, 0)], [cyl(.17, .17, .04, 8), '#ff4fd8', 3, M4(0, .9, 0)]]);
 const trooper = (i, shield) => person(i, '#2a3050', '#1a1f38', [...swatKit, ...(shield ? riot : [])], 0);
 const captainShape = () => person(1, '#2a3050', '#1a1f38', [...swatKit, ...[-1, 1].map(s => [ball(8, 5), '#ffd100', 0, M4(s * .17, .47, 0, .075, .035, .085)]), [new T.BoxGeometry(.09, .07, .42), '#1a1f38', 0, M4(.2, .28, .2), -1, .45]], 0);
-const commanderShape = () => person(2, '#232840', '#151a3a', [[ball(12, 7), '#d3263c', 0, M4(.03, .84, -.02, .25, .085, .24, 0, .12)], [ball(6, 4), '#ffd100', 0, M4(-.1, .85, .19, .035, .04, .02)], ...tache('#2b2030', 1.5), [ball(8, 6), LINE, 0, M4(-.08, .655, .175, .075, .055, .035)], [ball(8, 6), LINE, 0, M4(.08, .655, .175, .075, .055, .035)], [new T.BoxGeometry(.1, .016, .02), '#ffd100', 0, M4(0, .67, .2)], [new T.BoxGeometry(.42, .25, .34), '#48507a', 0, M4(0, .34, 0)], ...[0, 1, 2].map(i => [ball(6, 4), ['#ffd100', '#ff007a', '#00f5d4'][i], 0, M4(-.1 + i * .045, .4, .185, .02, .03, .015)]), [cyl(.06, .045, .15, 12), '#ffffff', 0, M4(.2, .28, .12), -1, .45], [cyl(.064, .064, .03, 12), '#6b4126', 0, M4(.2, .365, .12), -1, .45]]);
 /* city blocks: one unit tall and two wide, stretched to fit each plot */
 const GLOW = '#ffe9a3', PANE = '#a9dcff', bands = (n, w, y0, y1) => Array.from({ length: n }, (_, i) => [new T.BoxGeometry(w, (y1 - y0) / n * .42, w), i * 7 % 3 ? PANE : GLOW, 0, M4(0, y0 + (i + .62) / n * (y1 - y0), 0)]), posts = (w, h, y, k) => [-1, 1].flatMap(x => [-1, 1].map(z => [new T.BoxGeometry(k, h, k), '#ffffff', 1, M4(x * (w / 2 - k * .36), y, z * (w / 2 - k * .36))]));
 const MY = (x, y, z, ry, sx = 1, sy = sx, sz = sx, rx = 0) => new T.Matrix4().makeRotationY(ry).multiply(new T.Matrix4().makeRotationX(rx)).scale(new T.Vector3(sx, sy, sz)).setPosition(x, y, z);

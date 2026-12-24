@@ -32,7 +32,8 @@ const PACKS = [
   { id: 'horror', name: 'Horror', maps: [7], soon: ['Halloween Land'] },
   { id: 'neon', name: 'Neon', maps: [4], soon: ['Arcade World'] },
   { id: 'time', name: 'Time Travel', maps: [5], soon: ['Jurassic Jungle'] },
-  { id: 'show', name: 'Showtime', maps: [8], soon: ['Festival Planet'] }
+  { id: 'show', name: 'Showtime', maps: [8], soon: ['Festival Planet'] },
+  { id: 'mega', name: 'Mega City', maps: [9], soon: [] }
 ];
 const OWNER = true;   // test build: every pack is unlocked. Set to false before release.
 const ownsPack = id => store.get('an-locked') !== '1' && (OWNER || jget('an-packs', []).includes(id));
@@ -74,7 +75,6 @@ function galaxyShow() {
   const section = (title, tag, on, rows) => `<h3 class="ghead"><span>${title}</span><em class="${on ? 'on' : ''}">${tag}</em></h3><ol>${rows}</ol>`;
   let html = section('Home Galaxy', 'Free', true, FREE.map((p, k) => k < n ? planetRow(p) : item('lock', '#fff', '?', 'Undiscovered', k === n ? `Win on ${PNAME(FREE[n - 1])} to discover` : 'Further out in the galaxy')).join(''));
   for (const k of PACKS) { const has = ownsPack(k.id); html += section(`${k.name} pack`, has ? 'Unlocked' : 'Locked', has, k.maps.map(p => has ? planetRow(p) : item('lock', '#fff', LOCK_SVG, PNAME(p), 'In this pack')).join('') + k.soon.map(t => item('lock soon', '#fff', '?', t, 'Coming soon')).join('')); }
-  html += section('Mega City', 'Coming soon', false, item('lock soon mega', '#ffd23f', '?', 'Mega City', 'A much bigger map, with extras'));
   $('galist').innerHTML = html;
   $('gasum').textContent = `${open.length} planet${open.length === 1 ? '' : 's'} in your tour · ${open.reduce((a, p) => a + (st[p] || 0), 0)} of ${open.length * 3} stars`;
 }

@@ -2,7 +2,7 @@
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 const require = createRequire(import.meta.url), game = fileURLToPath(new URL('../app/src/main/assets/game/', import.meta.url));
-require(game + 'sim.js');
+require(game + 'sim.js'); require(game + 'maps.js');
 const bot = require('./bot.js'), { PlanetSim } = globalThis;
 let failed = 0;
 for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) {
