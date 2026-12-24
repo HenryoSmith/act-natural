@@ -11,7 +11,7 @@ const MISSIONS = {
   games: { text: 'Play 3 games', need: 3, pay: 100, add: () => 1 },
   mega: { text: 'Go MEGA twice', need: 2, pay: 150, add: g => g.mega },
   feast: { text: 'Swallow 2 rival crews in one game', need: 2, pay: 200, add: g => g.crews, best: 1 },
-  score: { text: 'Score 500 in one game', need: 500, pay: 150, add: g => g.score, best: 1 }
+  score: { text: 'Score 700 in one game', need: 700, pay: 150, add: g => g.score, best: 1 }
 };
 function missions() {
   const day = new Date().toDateString(), m = jget('an-mis', null); if (m && m.day === day) { for (const q of m.list) if (!MISSIONS[q.id]) q.id = 'feast'; return m; }      // a mission saved by an older version
@@ -22,8 +22,8 @@ function missions() {
 
 const AWARDS = [
   { id: 'first', name: 'First contact', text: 'Win a game', need: 1, pay: 100, have: () => num('an-wins') },
-  { id: 'crowd', name: 'Crowd pleaser', text: 'Hypnotise 150 humans in one game', need: 150, pay: 200, have: s => s.bestHyp },
-  { id: 'stadium', name: 'Stadium filler', text: 'Hypnotise 350 humans in one game', need: 350, pay: 500, have: s => s.bestHyp },
+  { id: 'crowd', name: 'Crowd pleaser', text: 'Hypnotise 200 humans in one game', need: 200, pay: 200, have: s => s.bestHyp },
+  { id: 'stadium', name: 'Stadium filler', text: 'Hypnotise 500 humans in one game', need: 500, pay: 500, have: s => s.bestHyp },
   { id: 'hungry', name: 'Big appetite', text: 'Swallow 3 rival crews in one game', need: 3, pay: 300, have: s => s.bestCrews },
   { id: 'land', name: 'Landlord', text: 'Take every town hall in one game', need: 1, pay: 200, have: s => s.sweeps },
   { id: 'gotcha', name: 'Gotcha!', text: 'Swallow 10 rival crews altogether', need: 10, pay: 300, have: s => s.crews },

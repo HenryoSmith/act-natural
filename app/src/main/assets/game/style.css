@@ -119,7 +119,7 @@ body button.soft{background:linear-gradient(var(--p1),var(--p2) 60%,var(--p3));b
 #megabar{background:linear-gradient(#ff7ccb,#ff2ea6 55%,#c4107a);border-width:4px;border-radius:18px;padding:6px 14px 4px;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;box-shadow:inset 0 3px 0 #ffffff60,0 5px 0 var(--ink),0 0 22px #ff2ea688}
 #megabar i{height:14px;background:#5a0b3b}#megabar u{background:linear-gradient(#fff6a8,#ffd100)}
 @media(orientation:landscape){#ranks{width:170px}}
-@media(max-width:360px){#timer{font-size:36px}#clock svg{display:none}#ranks{width:124px}#ranks li span{font-size:12px}#load{width:76px}}
+@media(max-width:360px){#timer{font-size:36px}#clock svg{display:none}#ranks{width:140px}#ranks li span{font-size:12px}#load{width:76px}}
 
 #howto{position:fixed;inset:0;z-index:45;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;background:radial-gradient(circle at 20% 30%,#fff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 30%,#4a24a8,#140d3f 72%);animation:lbin .3s cubic-bezier(.3,1.3,.5,1)}#howto.hide{display:none}
 #hoin{display:flex;flex-direction:column;gap:12px;width:min(100%,460px);margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px);color:#fff;text-align:left}
@@ -531,3 +531,6 @@ svg.cash{width:30px;height:19px;flex:none;display:inline-block;vertical-align:-3
 #prize small{display:block;font-size:19px;color:#ffd21f;-webkit-text-stroke:5px #110d2e;paint-order:stroke fill}#prize b{display:block;margin-top:8px;font-weight:400;font-size:24px;line-height:1.15}#prize span{display:block;margin-top:6px;font:600 14px/1.3 system-ui,sans-serif;opacity:.8}#prize span:empty{display:none}
 #prize em{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-style:normal;font-size:52px;line-height:1;color:#7dff9f;-webkit-text-stroke:7px #110d2e;paint-order:stroke fill;animation:prizecash .5s .45s cubic-bezier(.3,2,.5,1) both}#prize em svg{width:48px;height:30px;flex:none}
 @keyframes prizein{from{scale:.2;opacity:0;rotate:-8deg}}@keyframes prizebadge{from{scale:0;rotate:-40deg}}@keyframes prizecash{from{scale:0;opacity:0}}@keyframes prizespin{to{rotate:360deg}}
+/* the last minute: the carry meter turns into a plain, glowing counter */
+#clock.rush{background:#ff8a1f}#clock.rush.low{background:var(--red)}
+#mine.rush{background:linear-gradient(#ffb02e,#ff7a1f)}#mine.rush #held{font-size:22px}#mine.rush #load{position:relative}#mine.rush #load i{display:none}#mine.rush #load::after{content:'';position:absolute;inset:0;border-radius:3px;background:repeating-linear-gradient(110deg,#fff 0 8px,#ffe9a8 8px 16px);background-size:200% 100%;animation:rushbar .8s linear infinite}@keyframes rushbar{to{background-position:-34px 0}}

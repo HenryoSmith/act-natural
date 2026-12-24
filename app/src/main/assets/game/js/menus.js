@@ -132,7 +132,7 @@ const COACH = [
   { text: () => 'Now run them back to your ship. Swallowing them makes you stronger', done: C => C.gulped, min: 2.6 },
   { text: () => 'Your number is your strength. Eat smaller crowds, avoid bigger ones', wait: 7 },
   { text: () => `Reach ${sim.TUNE.stations[0]} to take over a town hall. Glowing orbs make you huge`, wait: 8 },
-  { text: () => 'Have the most aliens when the clock hits zero!', wait: 5 }
+  { text: () => 'In the last minute you can carry as many as you like. Have the most when the clock hits zero!', wait: 5 }
 ];
 let coach = null;
 function coachPaint() {
