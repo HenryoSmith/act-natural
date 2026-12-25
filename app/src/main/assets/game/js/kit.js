@@ -17,6 +17,11 @@ const spread = (n, a, b) => Array.from({ length: n }, (_, i) => n < 2 ? (a + b) 
 const ringOf = (n, r, f, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * 6.283185; return f(Math.cos(a) * r, Math.sin(a) * r, a, i); }).flat();
 const dome = (r, c, x, y, z, sy = 1, tint = 0, n = 16) => [new T.SphereGeometry(r, n, 6, 0, 6.2832, 0, 1.5708), c, tint, M4(x, y, z, 1, sy, 1)];
 const shifted = (parts, x, y, z, s = 1, ry = 0, sy = s) => { const m = new T.Matrix4().makeTranslation(x, y, z).multiply(new T.Matrix4().makeRotationY(ry)).multiply(new T.Matrix4().makeScale(s, sy, s)); return parts.map(([g, c, t, q, ...more]) => [g, c, t, q ? m.clone().multiply(q) : m.clone(), ...more]); };
+/* move a whole group of parts */
+const place = (m, parts) => parts.map(([g, c, t, q, ...more]) => [g, c, t, q ? m.clone().multiply(q) : m, ...more]);
+const at = (x, y, z, parts, ry = 0, s = 1) => place(new T.Matrix4().makeTranslation(x, y, z).multiply(new T.Matrix4().makeRotationY(ry)).multiply(new T.Matrix4().makeScale(s, s, s)), parts);
+/* model something in real sizes, then squash it into the unit box that the game stretches back out */
+const fit = (g, tall, h, parts) => glue(place(new T.Matrix4().makeScale(1 / g, 1 / tall, 1 / h), parts));
 const only = names => Object.fromEntries(names.map(k => [k, 1]));
 /* one call sets up a new map: its look, its colours, its rivals, what things are called and how they cast shadows */
 function newMap(n, { theme, dot, pal = {}, foes, people, food = {}, logo, cast = {}, loose = {}, blob = {}, marks = [], variants = {} }) {
@@ -43,3 +48,6 @@ function suit(s, c, m, tint = 0) {
   const O = (x, y, r = .27) => new T.CircleGeometry(r, 10).applyMatrix4(M4(x, y, 0)), g = { h: () => [O(-.22, .17), O(.22, .17), tri([-.47, .06, 0], [0, -.56, 0], [.47, .06, 0]), quad([-.4, .06, 0], [.4, .06, 0], [.2, .26, 0], [-.2, .26, 0])], d: () => [quad([0, -.56, 0], [.4, 0, 0], [0, .56, 0], [-.4, 0, 0])], s: () => [O(-.22, -.1), O(.22, -.1), tri([-.47, .02, 0], [.47, .02, 0], [0, .58, 0]), quad([-.4, -.2, 0], [.4, -.2, 0], [.3, .1, 0], [-.3, .1, 0]), tri([-.17, -.52, 0], [.17, -.52, 0], [0, -.05, 0])], c: () => [O(-.24, -.08), O(.24, -.08), O(0, .27), tri([-.17, -.52, 0], [.17, -.52, 0], [0, .2, 0])] }[s]();
   return g.map(q => [q, c, tint, m]);
 }
+/* a pitched roof, and the triangles of wall under its two ends */
+const gable = (len, half, y, rise, c, x = 0, z = 0, ry = 0, tint = 0) => { const q = [[quad([-len / 2, y, half], [len / 2, y, half], [len / 2, y + rise, 0], [-len / 2, y + rise, 0]), c, tint], [quad([len / 2, y, -half], [-len / 2, y, -half], [-len / 2, y + rise, 0], [len / 2, y + rise, 0]), c, tint]]; return place(new T.Matrix4().makeTranslation(x, 0, z).multiply(new T.Matrix4().makeRotationY(ry)), q); };
+const gableEnd = (len, half, y, rise, c, x = 0, z = 0, ry = 0, tint = 0) => place(new T.Matrix4().makeTranslation(x, 0, z).multiply(new T.Matrix4().makeRotationY(ry)), [[tri([len / 2, y, half], [len / 2, y, -half], [len / 2, y + rise, 0]), c, tint], [tri([-len / 2, y, -half], [-len / 2, y, half], [-len / 2, y + rise, 0]), c, tint]]);

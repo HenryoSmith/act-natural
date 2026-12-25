@@ -29,10 +29,11 @@ const PNAME = p => PlanetSim.PLANETS[p].name;
 /* four free maps make up the Home Galaxy (won one at a time); every other map lives in a pack */
 const FREE = [1, 2, 3, 6];
 const PACKS = [
-  { id: 'horror', name: 'Horror', maps: [7], soon: ['Halloween Land'] },
+  { id: 'horror', name: 'Horror', maps: [7, 13], soon: [] },
   { id: 'neon', name: 'Neon', maps: [4, 10], soon: ['Arcade World'] },
   { id: 'time', name: 'Time Travel', maps: [5, 11], soon: ['Jurassic Jungle'] },
   { id: 'show', name: 'Showtime', maps: [8], soon: ['Festival Planet'] },
+  { id: 'snow', name: 'Sugar and Snow', maps: [12], soon: ['Candyland'] },
   { id: 'mega', name: 'Mega City', maps: [9], soon: [] }
 ];
 const OWNER = true;   // test build: every pack is unlocked. Set to false before release.

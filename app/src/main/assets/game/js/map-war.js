@@ -1,10 +1,6 @@
 // World War 2 (planet 11): a village on the home front at dusk, with an airfield, army camps and searchlights
 {
   const ARMY = '#74844c', ARMY2 = '#5f6e40', MUDDY = '#8f7a52', CANVAS = '#cbbd8c', SAND = ['#d8c290', '#c9b07c', '#e0cda0'], WOOD = '#8f6a44', OAK = '#6b4a30', IRON = '#4d535e', STONE = '#e9d3a6', TILE = '#978a74', SLATE = '#737b8c', THATCH = '#d2ae60', BRICKW = '#b0644c', LAWN = '#8fb45a', TURF = '#dbfb74', HEDGE = ['#5f8f45', '#6fa04f', '#4f8040'], CREAMY = '#fff2d8', TAPE = '#fff8e6';
-  const place = (m, parts) => parts.map(([g, c, t, q, ...more]) => [g, c, t, q ? m.clone().multiply(q) : m, ...more]);
-  /* model it in real sizes, then squash it into the unit box the game stretches back out */
-  const fit = (g, tall, h, parts) => glue(place(new T.Matrix4().makeScale(1 / g, 1 / tall, 1 / h), parts));
-  const at = (x, y, z, parts, ry = 0, s = 1) => place(new T.Matrix4().makeTranslation(x, y, z).multiply(new T.Matrix4().makeRotationY(ry)).multiply(new T.Matrix4().makeScale(s, s, s)), parts);
   const flatUp = (parts, x, y, z, s = 1, ry = 0) => place(new T.Matrix4().makeTranslation(x, y, z).multiply(new T.Matrix4().makeRotationY(ry)).multiply(new T.Matrix4().makeRotationX(-1.5708)).multiply(new T.Matrix4().makeScale(s, s, s)), parts);
   /* our side's badge: a green ring */
   const badge = [[new T.CircleGeometry(1, 16), '#2f9a4c', 0], [new T.CircleGeometry(.7, 16), CREAMY, 0, M4(0, 0, .01)], [new T.CircleGeometry(.36, 12), '#3ddc6a', 0, M4(0, 0, .02)]];
@@ -13,8 +9,6 @@
   const bagWall = (x0, z0, x1, z1, rows, y0 = 0) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / .34)), ry = -Math.atan2(z1 - z0, x1 - x0); return Array.from({ length: rows }, (_, j) => Array.from({ length: n - (j % 2 ? 1 : 0) }, (_, i) => { const k = (i + .5 + (j % 2) * .5) / n; return bag(x0 + (x1 - x0) * k, y0 + .065 + j * .125, z0 + (z1 - z0) * k, ry, i + j); })).flat(); };
   const patch = (x, y, z, r, c, k = 1) => [new T.CircleGeometry(r, 7).applyMatrix4(new T.Matrix4().makeRotationX(-1.5708)), c, 0, M4(x, y, z, 1, 1, k)];
   const taped = (x, y, z, w, h, k = 0, lit = 1) => [[pane(w, h), lit ? GLOW : '#8fb8d0', 0, turnY(k).multiply(M4(x, y, z))], strip(x - w / 2 + .01, y - h / 2, x + w / 2 - .01, y + h / 2, w * .12, TAPE, 0, k, z + .004), strip(x + w / 2 - .01, y - h / 2, x - w / 2 + .01, y + h / 2, w * .12, TAPE, 0, k, z + .005)];
-  const gable = (len, half, y, rise, c, x = 0, z = 0, ry = 0, tint = 0) => { const q = [[quad([-len / 2, y, half], [len / 2, y, half], [len / 2, y + rise, 0], [-len / 2, y + rise, 0]), c, tint], [quad([len / 2, y, -half], [-len / 2, y, -half], [-len / 2, y + rise, 0], [len / 2, y + rise, 0]), c, tint]]; return place(new T.Matrix4().makeTranslation(x, 0, z).multiply(new T.Matrix4().makeRotationY(ry)), q); };
-  const gableEnd = (len, half, y, rise, c, x = 0, z = 0, ry = 0, tint = 0) => place(new T.Matrix4().makeTranslation(x, 0, z).multiply(new T.Matrix4().makeRotationY(ry)), [[tri([len / 2, y, half], [len / 2, y, -half], [len / 2, y + rise, 0]), c, tint], [tri([-len / 2, y, -half], [-len / 2, y, half], [-len / 2, y + rise, 0]), c, tint]]);
   const roofed = (len, half, y, rise, tile, wallC, x = 0, z = 0, ry = 0, tint = 0, over = .08) => [...gable(len + over * 2, half + over, y - rise * over / half, rise * (1 + over / half), tile, x, z, ry), ...gable(len + over * 2, half + over, y - rise * over / half - .001, rise * (1 + over / half) - .001, OAK, x, z, ry).map(([g, c, t, m]) => { const f = g.clone(); f.setIndex([0, 2, 1, 0, 3, 2]); return [f, c, t, m]; }), ...gableEnd(len, half, y, rise, wallC, x, z, ry, tint)];
   /* rows of tiles along both slopes, a shade darker */
   const DARKER = { [TILE]: '#877a65', [SLATE]: '#666e7f', '#8a5a40': '#794d36', '#7a5a48': '#6a4d3d', [THATCH]: '#bd9950', '#b8664c': '#a35741', '#8f7f9a': '#7f708a' };

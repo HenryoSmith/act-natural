@@ -65,7 +65,7 @@ const flakes = (() => {
 })();
 function airSetup() {
   const w = theme.weather; flakes.visible = !!w && !calm; if (!w) return; flakes.geometry.setDrawRange(0, Math.min(900, w.n || 420)); flakeU.c.value.set(...rgb(w.c || '#ffffff')); flakeU.c2.value.set(...rgb(w.c2 || w.c || '#ffffff')); flakeU.look.value = [w.size || .13, w.drift ?? .4, w.glow ? 1 : 0, w.a ?? .9];
-  const blend = w.glow ? T.AdditiveBlending : T.NormalBlending; if (flakes.material.blending !== blend) { flakes.material.blending = blend; flakes.material.needsUpdate = true; }
+  const blend = w.glow ? T.AdditiveBlending : 1; if (flakes.material.blending !== blend) { flakes.material.blending = blend; flakes.material.needsUpdate = true; }
 }
 function airStep(dt) {
   const w = theme.weather; if (!w || calm) return; flakes.visible = far < .4; const f = (w.fall ?? 2) * dt; flakeU.off.value.addScaledVector(C, -f).addScaledVector(Rt, (w.wind || 0) * dt); for (const k of ['x', 'y', 'z']) { const q = flakeU.off.value; q[k] = ((q[k] % AIR_BOX) + AIR_BOX) % AIR_BOX; }

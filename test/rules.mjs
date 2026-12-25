@@ -1,6 +1,7 @@
 /* the rules on their own, no browser: every planet builds, has people and streets, and survives a minute of play */
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
+import { readdirSync, readFileSync } from 'fs';
 const require = createRequire(import.meta.url), game = fileURLToPath(new URL('../app/src/main/assets/game/', import.meta.url));
 require(game + 'sim.js'); require(game + 'maps.js');
 const bot = require('./bot.js'), { PlanetSim } = globalThis;
@@ -25,4 +26,10 @@ for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) {
     console.log(`ok   ${S.place.name}: ${me.count} gathered, last minute and finish`);
   } catch (e) { failed++; console.log(`FAIL planet ${p}: ${e.message}`); }
 }
+/* the drawing library is cut down to what the game uses, so check that every part of it the code asks for is really there */
+try {
+  const T = new Function('window', 'self', 'document', 'navigator', readFileSync(game + 'three-lite.js', 'utf8') + ';return typeof THREE !== "undefined" ? THREE : self.THREE;')({}, {}, { createElementNS: () => ({}) }, {});
+  const asked = new Set(readdirSync(game + 'js').flatMap(f => [...readFileSync(game + 'js/' + f, 'utf8').matchAll(/\bT\.([A-Z]\w*)/g)].map(m => m[1]))), missing = [...asked].filter(k => T[k] === undefined);
+  if (missing.length) throw new Error('missing from three-lite.js: ' + missing.join(', ')); console.log(`ok   all ${asked.size} parts of the drawing library are there`);
+} catch (e) { failed++; console.log('FAIL drawing library: ' + e.message); }
 process.exit(failed ? 1 : 0);

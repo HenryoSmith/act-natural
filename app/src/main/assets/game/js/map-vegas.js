@@ -5,7 +5,6 @@
   const bushV = (x, y, z, r, hy, i = 0) => [new T.IcosahedronGeometry(1, 0), LEAF[i % 3], 0, M4(x, y, z, r, hy, r)];
   /* turn something without it going lopsided on a building that is taller than it is wide */
   const fair = (sx, sy, sz, r) => new T.Matrix4().makeScale(1 / sx, 1 / sy, 1 / sz).multiply(r).multiply(new T.Matrix4().makeScale(sx, sy, sz));
-  const place = (m, parts) => parts.map(([g, c, t, q, ...more]) => [g, c, t, q ? m.clone().multiply(q) : m, ...more]);
   const palmTop = (x, y, z, k, ky) => [[cyl(.02 * k, .03 * k, .3 * ky, 5), '#a07450', 0, M4(x, y + .15 * ky, z)], ...ringOf(6, .11 * k, (a, b, r) => [[new T.ConeGeometry(.05 * k, .3 * k, 3), '#3f9c56', 0, new T.Matrix4().makeTranslation(x + a, y + .29 * ky, z + b).multiply(new T.Matrix4().makeScale(1, ky / k, 1)).multiply(new T.Matrix4().makeRotationY(-r)).multiply(new T.Matrix4().makeRotationZ(-1.9)).multiply(new T.Matrix4().makeScale(1, 1, .4))]])];
   /* a casino hall. Each one has something enormous on its roof */
   const casino = (word, colour, roof) => glue([slab(2, .62, 2, '#ffffff', 0, .31, 0, 1), slab(2.08, .04, 2.08, AMBER, 0, .635, 0), top(.66, '#4a3560', 1.98), ...roofRim(.67, AMBER, 2.08), [pane(1.7, .34), GLOW, 0, M4(0, .19, 1.004)], ...[-.62, -.21, .21, .62].map(x => [cyl(.05, .05, .38, 8), AMBER, 0, M4(x, .19, 1.1)]), slab(1.6, .05, .42, RED, 0, .4, 1.14), ...chase(lineOf([-.78, .372, 1.36], [.78, .372, 1.36], 11), .03, .022, BULB),

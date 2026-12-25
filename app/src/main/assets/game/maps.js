@@ -83,4 +83,46 @@
       planeLook: { shape: 'dakota', text: 'A transport plane is landing! Be there when the doors open', out: 'Recruits!', name: 'Landing' }, dropLook: { name: 'Supply drop', near: 'Supply drop landing nearby!', far: 'A supply drop is on its way down', crowd: 'Recruits!', join: 'Recruits join you!', took: 'grabbed the supplies' }
     }
   };
+
+  /* ---------- 12: Ice Town ---------- */
+  /* a snowy town at Christmas. The cable cars are the sky train from the other maps, hanging from a wire */
+  const SHOPS = ['toyI', 'cocoaI', 'bakeI'], HOMES = ['nordA', 'nordB', 'nordC'], ICY = { nordA: 1.95, nordB: 2.1, nordC: 1.9, cabinI: 1.6, lodgeI: 2.35, toyI: 1.9, cocoaI: 1.95, bakeI: 1.95, stallI: 1.25, iglooI: 1.3, spaI: 1.05 };
+  const icy = (rnd, k) => [k, ICY[k] * (.94 + rnd() * .16)];
+  P[12] = {
+    name: 'Ice Town', boss: 'the Abominable One', city: 1, racers: crews(['Snowball', 'Icicle', 'Slush', 'Carrot', 'Blizzard', 'Mitten']), grid: { cut: .36, bend: 2.4, bendMain: 1.3, jitter: 2.3 },
+    tune: tune({ giftsI: [40, 0], snowmanS: [40, 0], lampI: [50, 0], benchI: [60, 0], carI: [90, 2], pineI: [160, 0], island: [160, 0], icefount: [200, 0], ploughI: [180, 5] }, { drop: { ...DROP, gap: 15 }, cart: CART }),
+    kit: {
+      train: 1, carts: 1, drops: 1, lift: { car: 'gondolaI', cable: 'cableI', pylon: 'pylonI', hues: ['#ff5a4a', '#ffd23f', '#4fc3ff', '#58d08a', '#ff8fc0'], text: 'Step into a ski lift station to ride over the rooftops' },
+      lamp: 'lampI', cart: 'giftsI', hydrant: 'snowmanS', launch: 'snowgun', car: 'carI', bus: 'ploughI', cells: { cup: 1, train: 6, launch: 4, square: 5, set: 25, park: 8 }, square: [['icefount', 1.35, 2.6]], cup: ['bigtreeI', 2.8, 2.8, 10, 2.6], court: ['pineL', 'lampI'],
+      looks: { platform: ['liftstop'], island: ['islandI'] }, low: ['bigtreeI', 'spaI', 'iglooI', 'stallI'], tree: ['pineI', 'pineI', 'pineI', 'pineL'], wild: ['pineI', 'pineI', 'pineI', 'pineI', 'snowmanS'], wildGap: 1, trees: 1100, treeGap: .7, ponds: .9, plain: 1, dense: .5, slides: 16, slide: 'icelane',
+      arch: ({ rnd, main }) => rnd() < (main ? .8 : .34) ? 'lightsI' : null, kerbGap: 4.4, kerb: ({ rnd }) => { const q = rnd(); return q < .2 ? ['benchI', .32] : q < .38 ? ['giftsI', .34] : q < .5 ? ['snowmanS', .3] : q < .78 ? ['pineL', .34, .55] : null; },
+      sets: { icecastle: [3, 3, 5.8], churchI: [3, 2.4, 7], snowmanI: [1.8, 1.8, 5, 1], rinkI: [3, 3, 1.5, 1], geyserI: [2.4, 2.4, 5, 1], lighthouseI: [1.5, 1.5, 6.4, 1], longshipI: [1.6, 3.4, 3.6], santaI: [2.6, 3.2, 3.6], skijumpI: [3.1, 1.5, 6], icehotelI: [2.8, 3, 2.6] },
+      noDoor: ['bigtreeI', 'snowmanI', 'rinkI', 'geyserI', 'longshipI', 'skijumpI', 'spaI', 'stallI', 'icecastle', 'lighthouseI'],
+      front: ({ deep, main, lane, square, rnd }) => { const z = rnd(); return icy(rnd, deep < 1.5 ? (z < .5 ? 'stallI' : 'cabinI') : main ? (z < .56 ? of(rnd, SHOPS) : z < .74 ? 'lodgeI' : of(rnd, HOMES)) : square && z < .3 ? 'iglooI' : lane ? (z < .7 ? 'cabinI' : of(rnd, HOMES)) : z < .7 ? of(rnd, HOMES) : z < .86 ? 'cabinI' : 'lodgeI'); },
+      gap: rnd => .3 + rnd() * .8, fill: ({ z, rnd }) => icy(rnd, z < 1.5 ? 'stallI' : rnd() < .3 ? 'spaI' : rnd() < .5 ? 'cabinI' : of(rnd, HOMES)),
+      people: 'ice', ride: { small: 'skidooI', big: 'toytrainI', smallC: ['#ff5a4a', '#ffd23f', '#4fc3ff', '#58d08a'], bigC: ['#d8303f', '#2f8f55', '#3a6fd0'], size: .9 }, shield: 'Ice blocks', tramText: 'Toy train! More carol singers hopping off',
+      dropLook: { crate: 'giftdrop', name: 'Present', near: 'A giant present is landing nearby!', far: 'A giant present is on its way down', crowd: 'Carol singers!', join: 'Carol singers join you!', took: 'unwrapped the present' }
+    }
+  };
+
+  /* ---------- 13: Halloween Land ---------- */
+  /* crooked houses, ghosts that nibble at small crowds (they work like the zombies in Apocalypse City) and cauldrons that blast you across town */
+  const CROOKED = ['crookA', 'crookB', 'crookC'], EERIE = { crookA: 1.75, crookB: 1.95, crookC: 1.7, pumpHouse: 1.75, potionH: 1.75, sweetH: 1.7, batH: 1.7, cryptH: 1.35 };
+  const eerie = (rnd, k) => [k, EERIE[k] * (.94 + rnd() * .18)];
+  P[13] = {
+    name: 'Halloween Land', boss: 'the Count', city: 1, racers: crews(['Fang', 'Coffin', 'Cobweb', 'Garlic', 'Midnight', 'Batwing']), grid: { cut: .38, bend: 3.2, bendMain: 1.7, jitter: 2.7 },
+    tune: tune({ pumpS: [40, 0], tombA: [40, 0], lampH: [50, 0], fenceH: [60, 0], cartH: [80, 0], carH: [100, 2], island: [160, 0], treeH: [180, 0], treeG: [180, 0] }, { drop: { ...DROP, gap: 16 }, cart: CART, zed: { hordes: 7, size: 8, speed: 3.1, smell: 15, tough: 150, bite: .8, down: 7 } }),
+    kit: {
+      hordes: 1, carts: 1, drops: 1, ghost: 'ghosty', ghostHues: ['#ffffff', '#dff6ff', '#ece2ff', '#dcffe6'], ghostText: 'Ghosts nibble at small crowds. Grow big enough and you scare them flat!', ghostDown: 'Your crowd is big enough to scare the ghosts!',
+      lamp: 'lampH', cart: 'cartH', hydrant: 'pumpS', launch: 'potpad', car: 'carH', bus: 'carH', cells: { cup: 1, launch: 5, square: 6, set: 25, park: 9 }, square: [['pumpT', 1, 2.4]], cup: ['pumpking', 2.7, 2.7, 4.6, 2.6], court: ['treeG', 'lampH'],
+      looks: { island: ['islandH'], tombA: ['tombA', 'tombB', 'tombA'], pumpS: ['pumpS', 'pumpT', 'pumpS'], treeH: ['treeH', 'treeG', 'treeH'] }, low: ['pumpking', 'cryptH', 'pumpHouse'], tree: ['treeH', 'treeH', 'pine'], wild: ['treeH', 'treeG', 'pumpS', 'tombA', 'pine', 'tombA'], wildGap: .8, trees: 1000, treeGap: .7, ponds: .8, plain: 1, dense: .42, scatter: [['tuft', 420, .4, .7]],
+      arch: ({ rnd, main }) => rnd() < (main ? .74 : .3) ? 'webline' : null, kerbGap: 4.2, kerb: ({ rnd }) => { const q = rnd(); return q < .3 ? ['pumpS', .32] : q < .52 ? ['fenceH', .5] : q < .64 ? ['tombA', .3, .8] : q < .74 ? ['cartH', .4] : null; },
+      sets: { castleH: [2.8, 3.1, 7.4], manorH: [2.7, 2.9, 5.4], cauldronH: [2.2, 2.2, 3.4, 1], graveyard: [2.8, 3, 1.9], witchtower: [1.7, 1.7, 7.4, 1], skullH: [2.4, 2.4, 3.6, 1], spiderH: [2.7, 2.7, 2.9], mazeH: [3, 3, 1.3] },
+      noDoor: ['pumpking', 'cauldronH', 'graveyard', 'skullH', 'mazeH', 'spiderH'],
+      front: ({ deep, main, lane, square, rnd }) => { const z = rnd(); return eerie(rnd, deep < 1.5 ? (z < .5 ? 'cryptH' : 'crookC') : main ? (z < .2 ? 'potionH' : z < .4 ? 'sweetH' : z < .56 ? 'batH' : of(rnd, CROOKED)) : square && z < .34 ? 'pumpHouse' : lane ? (z < .3 ? 'cryptH' : of(rnd, CROOKED)) : of(rnd, CROOKED)); },
+      gap: rnd => .4 + rnd() * .9, fill: ({ z, rnd }) => eerie(rnd, z < 1.5 ? 'cryptH' : rnd() < .35 ? 'pumpHouse' : of(rnd, CROOKED)),
+      people: 'spook', ride: { small: 'coffinH', big: 'ghosttrain', smallC: ['#8a5a44', '#6a4a8a', '#4a6a5a', '#8a3f4a'], bigC: ['#7a2f8a', '#c9501f', '#2f6a5a'], size: .9 }, shield: 'Coffin lids', tramText: 'Ghost train! More trick or treaters hopping off',
+      dropLook: { smoke: 0, crate: 'treatbag', chute: 'batchute', name: 'Bag of treats', near: 'A bat is dropping off treats nearby!', far: 'A bat is flying in with treats', crowd: 'Trick or treaters!', join: 'Trick or treaters join you!', took: 'grabbed the treats' }
+    }
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
