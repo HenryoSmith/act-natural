@@ -2,15 +2,18 @@
 mkdir -p check
 APP=ios/build/sim/Build/Products/Debug-iphonesimulator/ActNatural.app
 xcrun simctl list devices available | grep -E "iPhone" | head -20
-ID=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max|iPhone 17 Pro|iPhone 16" | head -1 | grep -oE "[0-9A-F-]{36}")
+ID=$(xcrun simctl list devices available | grep -E "iPhone 17 Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}"); [ -n "$ID" ] || ID=$(xcrun simctl list devices available | grep -E "iPhone" | tail -1 | grep -oE "[0-9A-F-]{36}")
 xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
 xcrun simctl install "$ID" "$APP"
 SIMCTL_CHILD_SELF_CHECK=1 xcrun simctl launch "$ID" com.actnatural.game
 sleep 12; xcrun simctl io "$ID" screenshot check/1-open.png
 DATA=$(xcrun simctl get_app_container "$ID" com.actnatural.game data)
-for i in $(seq 1 60); do sleep 5; xcrun simctl io "$ID" screenshot "check/run-$(printf %02d $i).png" >/dev/null 2>&1; [ -f "$DATA/Documents/check.json" ] && break; done
+for i in $(seq 1 90); do sleep 5; [ $((i % 6)) = 0 ] && xcrun simctl io "$ID" screenshot "check/run-$(printf %02d $i).png" >/dev/null 2>&1; [ -f "$DATA/Documents/check.json" ] && break; done; xcrun simctl io "$ID" screenshot check/last.png >/dev/null 2>&1
+echo "--- steps"; cat "$DATA/Documents/steps.txt"
+# small copies go in the log, so they can be looked at without downloading anything
+for f in check/1-open.png check/run-12.png check/last.png; do [ -f "$f" ] || continue; sips -Z 560 -s format jpeg -s formatOptions 55 "$f" --out /tmp/small.jpg >/dev/null; echo "PIC $f $(base64 -i /tmp/small.jpg | tr -d "\n")"; done
 cp "$DATA/Documents/check.json" check/ 2>/dev/null
-xcrun simctl spawn "$ID" log show --last 6m --predicate 'process == "ActNatural"' --style compact 2>/dev/null | tail -200 > check/log.txt
+xcrun simctl spawn "$ID" log show --last 6m --predicate 'process == "ActNatural"' --style compact 2>/dev/null | tail -200 > check/log.txt; grep -iE "error|fault|webkit|jetsam" check/log.txt | tail -15 | cut -c1-240
 cat check/check.json || { echo "::error::The self-check never finished"; exit 1; }
 python3 - <<'PY'
 import json, sys

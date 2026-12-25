@@ -78,6 +78,9 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         case "adPrivacy": ads.privacy()
         case "rate": if let s = view.window?.windowScene { AppStore.requestReview(in: s) }      // Apple decides whether it really appears
         case "share": share(id)
+        #if DEBUG
+        case "note": SelfCheck.note(id)
+        #endif
         default: break
         }
     }
