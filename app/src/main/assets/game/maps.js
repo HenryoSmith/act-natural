@@ -125,4 +125,24 @@
       dropLook: { smoke: 0, crate: 'treatbag', chute: 'batchute', name: 'Bag of treats', near: 'A bat is dropping off treats nearby!', far: 'A bat is flying in with treats', crowd: 'Trick or treaters!', join: 'Trick or treaters join you!', took: 'grabbed the treats' }
     }
   };
+
+  /* ---------- 14: Candyland ---------- */
+  /* the ground changes flavour on each side of the planet: strawberry, mint, lemon, blueberry, peach and parma violet */
+  const TREATS = ['donutS', 'iceS', 'sweetS'], GINGER = ['gingA', 'gingB', 'gingC'], SUGARY = { gingA: 1.75, gingB: 1.85, gingC: 1.7, donutS: 1.8, iceS: 1.9, sweetS: 1.8, cupH: 1.75, jellyH: 1.55, chocB: 3, cakeT: 2.7, macT: 2.7, popK: 1.45 };
+  const sugary = (rnd, k) => [k, SUGARY[k] * (.93 + rnd() * .2)];
+  P[14] = {
+    name: 'Candyland', boss: 'the Sugar King', city: 1, racers: crews(['Crumble', 'Nutmeg', 'Toffee', 'Fudge', 'Truffle', 'Sprinkle']), grid: { cut: .34, bend: 2.8, bendMain: 1.5, jitter: 2.4 },
+    tune: tune({ gumS: [40, 0], caneS: [40, 0], sweetW: [50, 0], lampC: [50, 0], icevanC: [90, 2], flossA: [160, 0], island: [160, 0], rollC: [180, 5], milkF: [200, 0] }, { drop: { ...DROP, gap: 14 }, cart: CART }),
+    kit: {
+      carts: 1, drops: 1, lamp: 'lampC', cart: 'sweetW', hydrant: 'gumS', launch: 'jellypad', car: 'icevanC', bus: 'rollC', cells: { cup: 1, launch: 5, square: 5, set: 26, park: 8 }, square: [['milkF', 1.2, 2.8]], cup: ['bigcake', 3, 3, 8.6, 2.8], court: ['flossA', 'lampC'],
+      looks: { lampC: ['lampC', 'lampCb', 'lampCc'], flossA: ['flossA', 'flossB', 'flossA', 'flossC'], island: ['islandC'] }, low: ['bigcake', 'jellyH', 'macT', 'cupH', 'popK'], tree: ['flossA'], wild: ['flossA', 'flossA', 'flossA', 'gumS', 'sweetW'], wildGap: .9, trees: 900, treeGap: .75, ponds: .9, plain: 1, dense: .46, slides: 16, slide: 'fizz',
+      arch: ({ rnd, main }) => rnd() < (main ? .34 : .14) ? 'rainbowS' : null, kerbGap: 3.6, kerb: ({ rnd }) => { const q = rnd(); return q < .36 ? ['caneS', .16] : q < .62 ? ['gumS', .32] : q < .74 ? ['sweetW', .4] : null; },
+      sets: { candyC: [2.9, 3.1, 7.4], gumball: [1.9, 1.9, 5.8, 1], chocfall: [2.6, 2.6, 4.9, 1], jbear: [1.8, 2, 4.6, 1], lollywood: [2.9, 2.9, 5.8, 1], sweetfac: [2.7, 3.2, 5.2], carousC: [2.6, 2.6, 4, 1], sundae: [1.8, 1.8, 5.6, 1], allsort: [2.4, 2.4, 3.6, 1], rainbowB: [1.4, 3.4, 4] },
+      noDoor: ['bigcake', 'gumball', 'chocfall', 'jbear', 'lollywood', 'carousC', 'sundae', 'allsort', 'rainbowB', 'popK'],
+      front: ({ deep, main, lane, square, rnd }) => { const z = rnd(); return sugary(rnd, deep < 1.5 ? (z < .6 ? 'popK' : of(rnd, GINGER)) : main ? (z < .42 ? of(rnd, TREATS) : z < .6 ? 'chocB' : z < .78 ? 'cakeT' : of(rnd, GINGER)) : square && z < .5 ? of(rnd, ['cupH', 'jellyH', 'macT', 'cupH']) : lane ? of(rnd, GINGER) : z < .72 ? of(rnd, GINGER) : z < .86 ? 'cakeT' : of(rnd, TREATS)); },
+      gap: rnd => .35 + rnd() * .8, fill: ({ z, rnd }) => sugary(rnd, z < 1.5 ? 'popK' : rnd() < .5 ? of(rnd, ['cupH', 'jellyH', 'macT']) : of(rnd, GINGER)),
+      people: 'candy', ride: { small: 'biscooter', big: 'liqtrain', smallC: ['#e0a45c', '#ff9ccb', '#9fe8d0', '#ffe08a'], bigC: ['#ff8fc4', '#7fd0ff', '#ffe05a'], size: .9 }, shield: 'Giant biscuits', tramText: 'Liquorice train! More sweet tooths hopping off',
+      dropLook: { smoke: 0, crate: 'bigsweet', chute: 'brolly', name: 'Giant sweet', near: 'A giant sweet is landing nearby!', far: 'A giant sweet is floating down', crowd: 'Sweet tooths!', join: 'Sweet tooths join you!', took: 'unwrapped the sweet' }
+    }
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

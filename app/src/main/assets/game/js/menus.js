@@ -33,7 +33,7 @@ const PACKS = [
   { id: 'neon', name: 'Neon', maps: [4, 10], soon: ['Arcade World'] },
   { id: 'time', name: 'Time Travel', maps: [5, 11], soon: ['Jurassic Jungle'] },
   { id: 'show', name: 'Showtime', maps: [8], soon: ['Festival Planet'] },
-  { id: 'snow', name: 'Sugar and Snow', maps: [12], soon: ['Candyland'] },
+  { id: 'snow', name: 'Sugar and Snow', maps: [12, 14], soon: [] },
   { id: 'mega', name: 'Mega City', maps: [9], soon: [] }
 ];
 const OWNER = true;   // test build: every pack is unlocked. Set to false before release.
