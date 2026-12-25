@@ -146,6 +146,46 @@
     }
   };
 
+  /* ---------- 15: Jurassic Jungle ---------- */
+  /* raptors work like the zombies in Apocalypse City. The biggest dinosaurs are landmarks, the smaller ones give rides */
+  const BAZAAR = ['fruitJ', 'boneS', 'drumJ'], WILDS = { hutJ: 1.8, longJ: 1.65, caveJ: 1.5, eggJ: 1.75, stoneJ: 2.7, fruitJ: 1.75, boneS: 1.7, drumJ: 1.75 };
+  const wildly = (rnd, k) => [k, WILDS[k] * (.92 + rnd() * .2)];
+  P[15] = {
+    name: 'Jurassic Jungle', boss: 'the Chief', city: 1, racers: crews(['Ogg', 'Tusk', 'Clubber', 'Mudpie', 'Grunt', 'Bonehead']), grid: { cut: .42, bend: 4, bendMain: 2.3, jitter: 3 },
+    tune: tune({ eggsJ: [40, 0], skullS: [40, 0], torchJ: [50, 0], mushJ: [60, 0], fernJ: [80, 0], jeepJ: [90, 2], island: [160, 0], palmJ: [170, 0], cycadJ: [170, 0], truckJ: [180, 5], totemJ: [200, 0], kapokJ: [220, 0] }, { drop: { ...DROP, gap: 16 }, cart: CART, zed: { hordes: 7, size: 8, speed: 3.1, smell: 15, tough: 150, bite: .8, down: 7 } }),
+    kit: {
+      hordes: 1, carts: 1, drops: 1, ghost: 'raptorJ', ghostHues: ['#7ac850', '#f0a04a', '#58b8b0', '#e07a5a'], ghostText: 'Raptors snap at small crowds. Grow big enough and you knock them flat!', ghostDown: 'Your crowd is big enough to flatten raptors!',
+      lamp: 'torchJ', cart: 'eggsJ', hydrant: 'skullS', launch: 'geyserP', car: 'jeepJ', bus: 'truckJ', cells: { cup: 1, launch: 5, square: 5, set: 28, park: 14 }, square: [['totemJ', 1.05, 3]], cup: ['volcanoJ', 3.3, 3.3, 7.2, 3], court: ['palmJ', 'torchJ'],
+      looks: { island: ['islandJ'] }, low: ['volcanoJ', 'caveJ', 'eggJ', 'hutJ', 'longJ'], tree: ['palmJ', 'palmJ', 'cycadJ', 'fernJ'], wild: ['palmJ', 'palmJ', 'kapokJ', 'palmJ', 'cycadJ', 'fernJ', 'fernJ', 'mushJ'], wildGap: .75, trees: 3200, treeGap: .4, ponds: .8, plain: 1, dense: .14, slides: 16, slide: 'riverJ', scatter: [['tuft', 700, .3, .7], ['flower', 380, .35, .7]],
+      arch: ({ rnd, main }) => { const q = rnd(); return main ? (q < .3 ? 'ribsA' : q < .62 ? 'vinesJ' : null) : q < .3 ? 'vinesJ' : null; }, kerbGap: 3.8, kerb: ({ rnd }) => { const q = rnd(); return q < .3 ? ['fernJ', .5, .8] : q < .46 ? ['mushJ', .36] : q < .6 ? ['eggsJ', .36] : q < .7 ? ['skullS', .32] : null; },
+      sets: { brachioJ: [4.2, 2.1, 6.4], rexJ: [3.5, 1.8, 4.3], trikeJ: [2.8, 2.4, 2.7], stegoJ: [3.2, 1.6, 3.2], digJ: [2.6, 3, 3.6], fallsJ: [2.7, 2.7, 4.8], nestJ: [2.2, 2.2, 2.6, 1], templeJ: [3, 3, 5] },
+      noDoor: ['volcanoJ', 'brachioJ', 'rexJ', 'trikeJ', 'stegoJ', 'digJ', 'fallsJ', 'nestJ'],
+      front: ({ deep, main, lane, square, rnd }) => { const z = rnd(); return wildly(rnd, deep < 1.5 ? (z < .5 ? of(rnd, BAZAAR) : 'longJ') : main ? (z < .46 ? of(rnd, BAZAAR) : z < .64 ? 'stoneJ' : 'longJ') : square && z < .6 ? of(rnd, ['hutJ', 'eggJ', 'caveJ', 'hutJ']) : lane ? (z < .5 ? 'longJ' : 'caveJ') : z < .5 ? 'longJ' : z < .74 ? 'hutJ' : z < .88 ? 'caveJ' : 'stoneJ'); },
+      gap: rnd => 1 + rnd() * 2.2, fill: ({ z, rnd }) => wildly(rnd, z < 1.5 ? 'caveJ' : of(rnd, ['hutJ', 'hutJ', 'eggJ', 'caveJ'])),
+      people: 'dino', ride: { small: 'trikeR', big: 'longR', smallC: ['#e8985a', '#7ab0d8', '#a8c84a', '#c88ad0'], bigC: ['#6fb8a0', '#d8905a', '#8a90d8'], size: .95 }, shield: 'Stone slabs', tramText: 'Dino bus! More explorers hopping off',
+      dropLook: { smoke: 0, crate: 'eggdropJ', chute: 'pteroJ', name: 'Dinosaur egg', near: 'A pterodactyl is dropping an egg nearby!', far: 'A pterodactyl is flying in with an egg', crowd: 'Explorers!', join: 'Explorers join you!', took: 'grabbed the egg' }
+    }
+  };
+
+  /* ---------- 16: Festival Planet ---------- */
+  const TRUCKS = ['tacoF', 'pizzaF', 'chipsF', 'icesF'], CAMP = ['domeF', 'bellF', 'ridgeF', 'domeF', 'bellF'], SITE = { domeF: 1.15, bellF: 1.75, ridgeF: 1.2, camperF: 1.65, tacoF: 1.65, pizzaF: 1.65, chipsF: 1.65, icesF: 1.65, merchF: 1.65, barF: 1.65, looF: 1.5, towerF: 3.5 };
+  const pitch = (rnd, k) => [k, SITE[k] * (.92 + rnd() * .2)];
+  P[16] = {
+    name: 'Festival Planet', boss: 'the Headliner', city: 1, racers: crews(['Moshpit', 'Encore', 'Reverb', 'Feedback', 'Roadie', 'Soundcheck']), grid: { cut: .4, bend: 3.4, bendMain: 1.8, jitter: 2.7 },
+    tune: tune({ binF: [40, 0], flagA: [40, 0], hayF: [50, 0], caseF: [50, 0], lampF: [60, 0], buggyF: [90, 2], island: [160, 0], treeF: [170, 0], vanF: [180, 5], danceF: [200, 0] }, { drop: { ...DROP, gap: 15 }, cart: CART, spot: SPOT }),
+    kit: {
+      spots: 1, carts: 1, drops: 1, lamp: 'lampF', cart: 'caseF', hydrant: 'binF', launch: 'bassbin', car: 'buggyF', bus: 'vanF', cells: { cup: 1, launch: 5, square: 6, set: 28, park: 8 }, square: [['danceF', 1.35, 2.6]], cup: ['mainstage', 2.8, 3.5, 7.4], court: ['treeF', 'lampF'],
+      looks: { island: ['islandF'], flagA: ['flagA', 'flagB', 'flagC'], tree: ['tree', 'treeB'] }, low: ['mainstage', 'domeF', 'bellF', 'ridgeF', 'merchF', 'barF', 'looF', 'towerF', 'camperF', 'tacoF', 'pizzaF', 'chipsF', 'icesF'], tree: ['treeF', 'tree', 'treeF'], wild: ['treeF', 'tree', 'tree', 'hayF', 'flagA'], wildGap: .9, trees: 800, treeGap: .6, ponds: .7, plain: 1, dense: .7, slides: 14, slide: 'slipF', scatter: [['tuft', 460, .35, .7], ['flower', 340, .35, .7]],
+      arch: ({ rnd, main }) => rnd() < (main ? .8 : .4) ? 'festoon' : null, kerbGap: 3.8, kerb: ({ rnd }) => { const q = rnd(); return q < .26 ? ['flagA', .14] : q < .42 ? ['hayF', .5] : q < .54 ? ['caseF', .34] : q < .64 ? ['binF', .28] : q < .76 ? ['treeF', .3, .8] : null; },
+      sets: { raveF: [2.8, 2.9, 4.6, 1], discoF: [2, 2, 6.2, 1], guitarF: [1.5, 1.9, 7.2], flamingoF: [2.8, 2.6, 5.6, 1], campF: [2.4, 2.4, 2.6, 1], busstage: [1.7, 2.8, 4.8], octoF: [2.7, 2.7, 4.8, 1], wheel: [1.1, 2.6, 5.2], helter: [1.7, 1.7, 4.8, 1] },
+      noDoor: ['mainstage', 'discoF', 'guitarF', 'flamingoF', 'campF', 'busstage', 'octoF', 'wheel', 'helter', 'towerF', 'looF'],
+      front: ({ deep, main, lane, rnd }) => { const z = rnd(); return pitch(rnd, deep < 1.5 ? (z < .36 ? of(rnd, ['merchF', 'barF']) : z < .9 ? of(rnd, CAMP) : 'looF') : main ? (z < .46 ? of(rnd, TRUCKS) : z < .58 ? 'merchF' : z < .7 ? 'barF' : z < .86 ? 'towerF' : 'camperF') : lane ? (z < .8 ? of(rnd, CAMP) : 'camperF') : z < .54 ? of(rnd, CAMP) : z < .7 ? 'camperF' : z < .75 ? 'looF' : z < .82 ? 'towerF' : of(rnd, TRUCKS)); },
+      gap: rnd => .3 + rnd() * .9, fill: ({ rnd }) => pitch(rnd, of(rnd, CAMP)),
+      people: 'fest', ride: { small: 'buggyF', big: 'tourbus', smallC: ['#ff4f8b', '#ffb52e', '#3fc8f0', '#8ad84a'], bigC: ['#a86bff', '#ff7a3a', '#2fb8a0'], size: .9 }, shield: 'Big drums', tramText: 'Tour bus! More festival goers hopping off', spotText: 'The spotlight is on! Everyone is running over to dance',
+      dropLook: { smoke: 0, crate: 'boomF', name: 'Boombox', near: 'A boombox is landing nearby!', far: 'A boombox is on its way down', crowd: 'Festival goers!', join: 'Festival goers join you!', took: 'grabbed the boombox' }
+    }
+  };
+
   /* ---------- 1 to 8: landmarks for the first planets ---------- */
   /* show: the centrepiece, in a square near your ship (left out, the planet's own main landmark goes there). sets: [half depth, half width, height, round?],
      n of them dotted about. arch: what is strung across the streets */

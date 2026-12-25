@@ -26,6 +26,21 @@ for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) {
     console.log(`ok   ${S.place.name}: ${me.count} gathered, last minute and finish`);
   } catch (e) { failed++; console.log(`FAIL planet ${p}: ${e.message}`); }
 }
+/* stand on every launch pad and ride every train on every planet: each must carry you to where it says, and none may be left that does nothing */
+{
+  let fired = 0; const bad = [];
+  for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) for (const seed of [2, 3]) try {
+    const S = PlanetSim.create(seed, { planet: p }), me = S.swarms[1], l = me.lead * 3, kind = S.cannons[0]?.prop.kind, name = `${S.place.name} (layout ${seed})`;
+    if (kind && S.props.filter(o => o.kind === kind).length !== S.cannons.length) bad.push(`${name}: a pad that does nothing`);
+    for (const c of [...S.cannons, ...S.trains.filter(t => !t.dead)]) {
+      const to = S.cannons.includes(c) ? c.to : S.trains[c.to]; if (!to || to === c) { bad.push(`${name}: a pad with nowhere to go`); continue; }
+      S.fly = null; for (const o of [...S.cannons, ...S.trains]) o.armed = true; for (let k = 0; k < 3; k++) S.P[l + k] = me.c[k] = c.p[k];
+      let went = 0; for (let i = 0; i < 60 * 9 && !(went && !S.fly); i++) { S.step(1 / 60); if (S.fly) went = 1; S.events.length = 0; }
+      const off = Math.hypot(...[0, 1, 2].map(k => S.P[l + k] - to.p[k])); if (!went || off > 3) bad.push(`${name}: landed ${off.toFixed(1)} away`); fired++;
+    }
+  } catch (e) { bad.push(`planet ${p}: ${e.message}`); }
+  if (bad.length) { failed++; console.log('FAIL launch pads and trains: ' + bad.join('; ')); } else console.log(`ok   ${fired} launch pads and stations all work`);
+}
 /* the drawing library is cut down to what the game uses, so check that every part of it the code asks for is really there */
 try {
   const T = new Function('window', 'self', 'document', 'navigator', readFileSync(game + 'three-lite.js', 'utf8') + ';return typeof THREE !== "undefined" ? THREE : self.THREE;')({}, {}, { createElementNS: () => ({}) }, {});

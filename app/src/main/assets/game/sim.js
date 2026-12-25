@@ -150,7 +150,9 @@
     const add = (kind, d, r, size, pad, spin = rnd() * 6.28) => { if (!clear(d, r, pad)) return false; const o = { kind, d, r, size, spin }; obs.push(o); props.push(o); return true; };
     obs.push({ kind: 'ship', base: 1, d: home, r: 1.8 }); bases.forEach(d => obs.push({ kind: 'station', base: 1, d, r: 2 }));
     if (CITY) buildCity(); else buildEarth();
-    { const left = S.cannons.map((c, i) => i); while (left.length > 1) { const a = left.shift(); let b = 0, bd = -1; left.forEach((q, n) => { const g = gapTo(S.cannons[a].d, S.cannons[q].d); if (g > bd && g < R * 2.6) { bd = g; b = n; } }); const q = left.splice(b, 1)[0]; S.cannons[a].to = q; S.cannons[q].to = a; } S.cannons = S.cannons.filter(c => c.to !== undefined); }
+    { const left = S.cannons.map((c, i) => i); while (left.length > 1) { const a = left.shift(); let b = 0, bd = -1; left.forEach((q, n) => { const g = gapTo(S.cannons[a].d, S.cannons[q].d); if (g > bd && g < R * 2.6) { bd = g; b = n; } }); const q = left.splice(b, 1)[0]; S.cannons[a].to = S.cannons[q]; S.cannons[q].to = S.cannons[a]; }
+      /* an odd one out fires you at whichever pad is furthest away, one way only. A pad on its own is taken away */
+      for (const i of left) { const c = S.cannons[i], far1 = S.cannons.filter(o => o !== c && gapTo(o.d, c.d) < R * 2.6).sort((x, y) => gapTo(y.d, c.d) - gapTo(x.d, c.d))[0]; if (far1) c.to = far1; else { S.cannons = S.cannons.filter(o => o !== c); props.splice(props.indexOf(c.prop), 1); } } }
     function buildEarth() {
     for (let i = 0; i < 900 && towns.length < 13; i++) { const d = randDir(); if (towns.every(v => gapTo(v, d) > 20) && keep.every(s => gapTo(s, d) > 13)) towns.push(d); }
     const stops = [...towns, ...bases, home];
@@ -764,7 +766,7 @@
         place(u, q.d, 0); pop[u] = 0; D.set(q.u, u * 3); timer[u] = 1.5; S.inside--; }
     }
     function launch(from) {
-      const to = S.cannons[from.to], ax = (() => { const v = [from.d[1] * to.d[2] - from.d[2] * to.d[1], from.d[2] * to.d[0] - from.d[0] * to.d[2], from.d[0] * to.d[1] - from.d[1] * to.d[0]]; return Math.hypot(...v) < 1e-3 ? flatDir(from.d) : unit(v); })(), ang = Math.acos(Math.max(-1, Math.min(1, from.d[0] * to.d[0] + from.d[1] * to.d[1] + from.d[2] * to.d[2]))), l = me.lead * 3, back = [0, 1, 2].map(k => from.p[k] - P[l + k]), units = [];
+      const to = from.to, ax = (() => { const v = [from.d[1] * to.d[2] - from.d[2] * to.d[1], from.d[2] * to.d[0] - from.d[0] * to.d[2], from.d[0] * to.d[1] - from.d[1] * to.d[0]]; return Math.hypot(...v) < 1e-3 ? flatDir(from.d) : unit(v); })(), ang = Math.acos(Math.max(-1, Math.min(1, from.d[0] * to.d[0] + from.d[1] * to.d[1] + from.d[2] * to.d[2]))), l = me.lead * 3, back = [0, 1, 2].map(k => from.p[k] - P[l + k]), units = [];
       for (let i = 0; i < MAX; i++) if (owner[i] === 1) units.push([i, P[i * 3] + back[0] * (i === me.lead ? 1 : .6), P[i * 3 + 1] + back[1] * (i === me.lead ? 1 : .6), P[i * 3 + 2] + back[2] * (i === me.lead ? 1 : .6)]);
       S.fly = { t: 0, T: 2.2 + ang * .35, ax, ang, H: 6 + ang * 3, units, to, h0: me.h.slice() }; from.armed = false; to.armed = false;
       S.events.push({ type: 'launch', x: from.p[0], y: from.p[1], z: from.p[2] });
