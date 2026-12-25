@@ -1,0 +1,22 @@
+name: Safari test
+
+# plays every planet in the engine iPhones use
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/src/main/assets/game/**', 'test/safari.mjs', '.github/workflows/safari.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps webkit
+      - run: node test/safari.mjs

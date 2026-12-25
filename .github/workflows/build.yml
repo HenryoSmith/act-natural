@@ -3,6 +3,7 @@ name: Build APK
 on:
   push:
     branches: [main]
+    paths-ignore: ['ios/**', 'app/src/store/**', '.github/workflows/store-*.yml', '.github/try-*.sh', '.github/workflows/safari.yml', 'test/safari.mjs', '**.md']      # changes that only matter to the store versions don't need a new test version
   workflow_dispatch:
 
 permissions:
