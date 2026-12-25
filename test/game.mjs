@@ -51,7 +51,7 @@ await test('sound works from the first touch, and comes back after leaving the g
   await page.evaluate(() => ac.suspend()); await page.waitForTimeout(1200); check(await loud(), 'no sound after it was cut off during play');
 });
 await test('every sound opens, every name the game asks for exists, and each map has its own background', async page => {
-  const names = fs.readdirSync(dir + 'js').filter(f => f !== 'sounds.js').flatMap(f => [...fs.readFileSync(dir + 'js/' + f, 'utf8').matchAll(/(?:sfx|tune)\('(\w+)'[,)]/g)].map(m => m[1]));
+  const names = fs.readdirSync(dir + 'js').filter(f => f !== 'sounds.js').flatMap(f => [...fs.readFileSync(dir + 'js/' + f, 'utf8').matchAll(/(?:(?:sfx|tune)\(|keep\('\w+', )'(\w+)'[,)]/g)].map(m => m[1]));
   const bad = await page.evaluate(async names => {
     const ok = n => HOW[n] ? Array.from({ length: HOW[n] }, (_, i) => n + (i + 1)).every(k => SND[k]) : !!SND[n], bad = [...new Set(names)].filter(n => !ok(n));
     for (const v of Object.values(FLYBY)) for (const n of [v[0], v[2]]) if (n && n !== 'whooshing' && !ok(n)) bad.push('overhead ' + n); for (const n of Object.keys(PLACES)) if (!ok(n)) bad.push('place ' + n); for (const l of Object.values(AFAR)) for (const [n] of l) if (!ok(n)) bad.push('afar ' + n);

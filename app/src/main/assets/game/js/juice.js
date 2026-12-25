@@ -30,13 +30,13 @@ function sweepAdd(at) {
   SWEEP.style.setProperty('--z', (1 + Math.min(.75, swept / 80)).toFixed(2)); SWEEP.dataset.heat = swept >= 60 ? 3 : swept >= 30 ? 2 : swept >= 12 ? 1 : 0; pulse(b, 1.28, 130);
   const cheer = CHEERS.find(c => c[0] === swept);
   if (cheer) { say(SWEEP.lastChild, cheer[1]); pulse(SWEEP.lastChild, .4, 240); const p = myPos(); groundRing(p, swept >= 60 ? '#ff5fae' : '#ffd23f', 6 + swept / 14, .6); party(...p, swept >= 60 ? 36 : 24, 1.5); shake = Math.max(shake, .12); tune('mallet', [523, 659, 784, 1047], .05, 0); if (swept >= 60) sfx('cheer', { v: -7 }); buzz([25, 25, 45]); }
-  else if (swept % 10 === 0) { party(...myPos(), 9, 1.1); tune('mallet', [196], 0, -4, { line: 'you' }); buzz(14); }
+  else if (swept % 10 === 0) { party(...myPos(), 9, 1.1); sfx('steal', { rate: .84, exact: 1, v: -2, gap: .3 }); buzz(14); }
 }
 function sweepStep(dt) {
   if (!swept) return; if (sweepUp) SWEEP.style.transform = `translate(${spot[0].toFixed(0)}px,${(spot[1] - 40).toFixed(0)}px)`;
   if ((sweepT -= dt) > 0) return; const n = swept; swept = 0; if (!sweepUp) return; sweepUp = 0;
   try { SWEEP.animate([{ transform: 'translateY(0) scale(1)', opacity: 1 }, { transform: 'translateY(-8px) scale(1.12)', opacity: 1, offset: .35 }, { transform: 'translateY(44px) scale(.25)', opacity: 0 }], { duration: 340, easing: 'ease-in', composite: 'add' }).onfinish = () => { if (!sweepUp) { SWEEP.className = ''; say(SWEEP.lastChild, ''); } }; } catch { SWEEP.className = ''; }
-  if (n >= 12) setTimeout(() => { pulse(tags[1], 1.4, 220); tune('bell', [784, 1175], .07, -8); }, 300);
+  if (n >= 12) setTimeout(() => { pulse(tags[1], 1.4, 220); tune('mallet', [523, 784], .08, -9); }, 300);
 }
 /* +1 over someone's head, for the odd one or two */
 const ones = [];
@@ -58,7 +58,7 @@ function winsStep(dt) {
   /* your biggest crowd ever */
   if (n > win1.peak) win1.peak = n; if (!win1.bestShown && sim.t > 25) { const best = num('an-peak'); if (best < 60) win1.bestShown = 1; else if (n > best) { win1.bestShown = 1; feed('Your biggest crowd ever!', 2400); goldTag(); party(...myPos(), 30, 1.6); tune('bell', [523, 659, 784, 1047], .08, -2); } }
   /* people safely aboard */
-  if (win1.bank && (win1.bankT -= dt) <= 0) { const b = win1.bank; win1.bank = 0; if (b >= 8) { const pad = sim.pads.slice().sort((a, c) => dist3(a.p, myPos()) - dist3(c.p, myPos()))[0]; groundRing(pad.p, '#7dff9f', 5.4, .6); shout(b + ' on board!'); tune('bell', [659, 988], .07, -3); buzz(22); } }
+  if (win1.bank && (win1.bankT -= dt) <= 0) { const b = win1.bank; win1.bank = 0; if (b >= 8) { const pad = sim.pads.slice().sort((a, c) => dist3(a.p, myPos()) - dist3(c.p, myPos()))[0]; groundRing(pad.p, '#7dff9f', 5.4, .6); shout(b + ' on board!'); boarded(b); buzz(22); } }
   /* a mission finished mid-game */
   if ((win1.goalT -= dt) <= 0) { win1.goalT = .5; liveGoals(); }
 }

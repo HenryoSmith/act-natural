@@ -74,6 +74,17 @@ def _():
     for a in rnd(0, d, 120): addwrap(out, lp(bp(white(.05), 260, rnd(1100, 2600)), 3000) * dec(.05, .007, .0015), a, rnd(.25, 1))
     return out
 
+@lp_('stream')          # the whoosh under a big sweep: air rolling round you, over and over, with a warm note in it
+def _():
+    d = 4.; out = np.zeros(N(d)); k = 1.3
+    for i, a in enumerate(ticks(d, .4)): x = sweep(coloured(k, -3), curve(k, (0, 380), (k * .45, 1500 + 260 * (i % 3)), (k, 420)), .9) * np.sin(np.pi * T(k) / k) ** 2; addwrap(out, x, a, 1 if i % 2 else .8)
+    return lp(out, 3200, 1) + hum(d, 220, [(1, .05), (1.5, .045), (2, .04), (3, .02)], .3, .5) * (.75 + .25 * np.sin(2 * np.pi * .5 * T(d)))
+@lp_('lift')            # the ship drawing everybody up: air that never stops rising
+def _():
+    d = 4.; out = np.zeros(N(d)); k = 1.6; t = T(k); w = np.sin(np.pi * t / k) ** 2
+    for a in ticks(d, .4): addwrap(out, sweep(coloured(k, -3), curve(k, (0, 300), (k, 3000)), 1.1) * w, a, 1); addwrap(out, tone(curve(k, (0, 165), (k, 660))) * w ** 1.5, a, .10); addwrap(out, tone(curve(k, (0, 247.5), (k, 990))) * w ** 1.5, a, .05)
+    return lp(out, 3600, 1)
+
 # ================= places you walk past =================
 @lp_('water')
 def _():

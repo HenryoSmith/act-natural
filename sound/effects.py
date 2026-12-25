@@ -11,25 +11,33 @@ def phone(x):
     low = lp(x, 170, 2); m = np.abs(low).max() + 1e-9; buzz = np.tanh(low / m * 5); up = bp(buzz + .6 * np.abs(buzz), 190, 900, 1) * m; return x - low * .35 + up * .75
 
 # ================= collecting =================
-def _pop(f0, d=.3):
-    """a soft bubble landing on a wooden bar, in tune so a run of them climbs the scale"""
-    f = f0 * (1 - .32 * np.exp(-T(d) / .011)); body = tone(f) * dec(d, .055, .0015) + .32 * tone(f * 2.0) * dec(d, .022) + .16 * tone(f * 3.93) * dec(d, .012, .0005)
-    drop = tone(curve(d, (0, f0 * .9), (.05, f0 * 1.9), (d, f0 * 2))) * dec(d, .016, .004) * .28; tick = bp(white(d), 2500, 7000) * dec(d, .0025, .0004) * .9
-    return fades(room(body + drop + tick, .25, .10, 6000), .0005, .03)
-@snd('pop1')
-def _(): return _pop(392.)
-@snd('pop2')
-def _(): return _pop(784., .26)
-@snd('pop3')
-def _(): return _pop(1568., .22)
-@snd('steal', 1)
+def soft(d, a, r):
+    """a rounded swell: no hard edge at the start, no hard stop"""
+    t = T(d); return np.where(t < a, .5 - .5 * np.cos(np.pi * np.minimum(1, t / a)), 1) * np.exp(-np.maximum(0, t - a) / r) * np.clip((d - t) / (d * .3), 0, 1)
+def swish(d, lo, hi, end, a, r, q=.8):
+    """a breath of air going past"""
+    return lp(sweep(coloured(d, -3), curve(d, (0, lo), (a * 1.6, hi), (d, end)), q), 3600, 1) * soft(d, a, r)
+def _pop(k):
+    """picking somebody up: a round, soft bubble carried on a little whoosh. In tune (330 Hz), so a run of them climbs"""
+    d = .42; f0 = 330.; f = f0 * (1 - .42 * np.exp(-T(d) / .022)); bub = (tone(f) + .16 * tone(f * 2) + .04 * tone(f * 3)) * soft(d, .013, .062); lift = tone(curve(d, (0, f0 * .8), (.07, f0 * 1.5), (d, f0 * 1.55))) * soft(d, .02, .022) * .22
+    air = swish(d, 380 + 40 * k, 1750 + 180 * k, 620, .045, .085); return fades(room(bub * .8 + lift + air * 2.5, .5, .22, 2600), .002, .12)
+for k in range(3): snd(f'pop{k + 1}', 0)(lambda k=k: _pop(k))
+@snd('steal', 0)
 def _():
-    d = .42; z = sweep(white(d), curve(d, (0, 900), (.09, 5200), (d, 6000)), 2.2) * dec(d, .05, .02) * 1.2
-    return fades(room(mix(d, (_pop(784), 0, 1), (z, 0, .5), (modal(2093, .4, [(1, .12, 1), (2.76, .05, .4)]), .05, .28), (modal(3136, .3, [(1, .10, 1), (2.76, .04, .3)]), .095, .22)), .4, .16), 0, .05)
-@snd('gulp')
+    """scooping somebody out of a rival's crowd: a bigger whoosh with a rounder, deeper pop in it"""
+    d = .6; f0 = 247.; f = f0 * (1 - .45 * np.exp(-T(d) / .03)); bub = (tone(f) + .22 * tone(f * 2) + .06 * tone(f * 3)) * soft(d, .012, .1); fifth = tone(f0 * 1.5, d) * soft(d, .05, .1) * .3
+    return fades(room(bub * .8 + fifth + swish(d, 300, 2300, 520, .09, .13) * 2.4, .6, .25, 2600), .003, .15)
+def _sip(k):
+    """one alien whooshing up into the ship, with a small pop as it goes in"""
+    d = .4; f = curve(d, (0, 175), (.13, 330), (d, 332)); up = tone(f) * soft(d, .075, .05) * .5; bub = pad(np.concatenate([np.zeros(N(.115)), (tone(curve(.25, (0, 235), (.03, 330), (.25, 334))) + .14 * tone(curve(.25, (0, 470), (.03, 660), (.25, 668)))) * soft(.25, .009, .05)]), N(d))
+    air = swish(d, 330, 2100 + 200 * k, 1300, .12, .06); return fades(room(up + bub * .62 + air * 3.0, .5, .22, 2800), .003, .1)
+for k in range(3): snd(f'gulp{k + 1}', 0)(lambda k=k: _sip(k))
+@snd('aboard', 3)
 def _():
-    d = .24; s = sweep(white(d), curve(d, (0, 480), (.11, 3600), (d, 4200)), 3) * bell_env(d, .06, .14) * 1.6; g = tone(curve(d, (0, 240), (.10, 760), (.13, 980), (d, 1000))) * bell_env(d, .05, .12) * .55
-    return fades(mix(d, (s, 0, .55), (g, 0, 1), (_pop(1175, .12), .105, .5)), .002, .03)
+    """everybody is in: one long breath out, and a warm chord opening up underneath"""
+    d = 1.9; out = swish(d, 420, 2600, 380, .16, .34) * 2.6 + tone(curve(d, (0, 130), (.2, 98), (d, 92))) * soft(d, .02, .16) * .5
+    for i, (q, g) in enumerate(((261.63, .8), (392., .7), (523.25, .7), (659.25, .55), (783.99, .35))): add(out, (tone(q, d) + .14 * tone(q * 2, d) + .05 * tone(q * 3, d)) * soft(d, .045, .42), .05 + i * .055, g * .42)
+    return fades(phone(lp(room(out, 1.4, .32, 3000, tail=False)[:N(d)], 5200, 1)), .004, .5)
 @snd('stray')
 def _():
     d = .26; return fades(tone(curve(d, (0, 520), (.05, 470), (d, 210))) * dec(d, .09, .008) + .25 * tone(curve(d, (0, 1040), (d, 430))) * dec(d, .05, .006), .002, .04)
