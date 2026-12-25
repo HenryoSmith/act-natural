@@ -17,13 +17,13 @@ for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) {
     }
     if (S.props.length < 500) throw new Error(`only ${S.props.length} things on the planet`);
     if (me.count < 10) throw new Error(`the test player only gathered ${me.count} in a minute, three times running`);
-    /* skip to the end: the last minute lifts the carry limit and brings extra groups, then the round finishes there and then */
+    /* skip to the end: the last 45 seconds lift the carry limit and bring extra groups, then the round finishes there and then */
     S.t = S.TUNE.time - S.TUNE.rush.time; const before = S.humans; let most = 0;
     for (let i = 0; i < 60 * 70 && !S.over; i++) { S.step(1 / 60); most = Math.max(most, S.humans); S.events.length = 0; }
-    if (me.limit < 1000) throw new Error('there is still a carry limit in the last minute');
-    if (most < before + 100) throw new Error(`no extra groups in the last minute (${before} then ${most})`);
+    if (me.limit < 1000) throw new Error('there is still a carry limit in the last 45 seconds');
+    if (most < before + 100) throw new Error(`no extra groups in the last 45 seconds (${before} then ${most})`);
     if (!S.over || S.t > S.TUNE.time + 1) throw new Error('the round did not end at the buzzer');
-    console.log(`ok   ${S.place.name}: ${me.count} gathered, last minute and finish`);
+    console.log(`ok   ${S.place.name}: ${me.count} gathered, last stretch and finish`);
   } catch (e) { failed++; console.log(`FAIL planet ${p}: ${e.message}`); }
 }
 /* stand on every launch pad and ride every train on every planet: each must carry you to where it says, and none may be left that does nothing */

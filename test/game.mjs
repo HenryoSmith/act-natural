@@ -61,10 +61,10 @@ for (const planet of PLANETS) await test(`map ${planet} plays through to the res
   const mid = await play(page, 40);
   check(mid.mode === 'play', `expected to be playing, was ${mid.mode}`);
   check(mid.count > 2, `only ${mid.count} gathered in 40 seconds`);   // the balance itself is checked in rules.mjs
-  check(await page.evaluate(() => window.game.sim.TUNE.time) === 180, 'a game should be three minutes');
+  check(await page.evaluate(() => window.game.sim.TUNE.time) === 240, 'a game should be four minutes');
   await page.evaluate(() => { const S = window.game.sim; S.t = S.TUNE.time - S.TUNE.rush.time; });
   await play(page, 4);
-  check(await page.evaluate(() => /^\d+$/.test(document.getElementById('held').textContent)), 'the last minute should have no carry limit');
+  check(await page.evaluate(() => /^\d+$/.test(document.getElementById('held').textContent)), 'the last 45 seconds should have no carry limit');
   await page.evaluate(() => { const S = window.game.sim; S.swarms[1].stored += 2500; S.t = S.TUNE.time - .1; });
   await play(page, 5);
   await page.waitForFunction(() => !document.getElementById('end').classList.contains('hide'), null, { timeout: 45000 }).catch(() => { throw new Error('the results screen never appeared'); });
