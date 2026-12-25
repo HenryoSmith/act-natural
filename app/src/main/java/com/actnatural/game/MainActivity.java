@@ -38,6 +38,8 @@ import androidx.webkit.WebViewAssetLoader;
 /** A full-screen WebView that plays the game from the files packed inside the app. */
 public class MainActivity extends Activity {
     private WebView web;
+    private final Handler later = new Handler(Looper.getMainLooper());
+    private int waits;
     private Extras extras;
     private final StringBuilder log = new StringBuilder();
     private LinearLayout diag;
@@ -139,19 +141,26 @@ public class MainActivity extends Activity {
         setContentView(root);
         note("app " + BuildConfig.VERSION_NAME + ", Android " + Build.VERSION.RELEASE + " (" + Build.MODEL + ")");
         try { note("WebView " + android.webkit.WebView.getCurrentWebViewPackage().versionName); } catch (Throwable t) { }
-        // if the game hasn't started after a few seconds, show what happened
-        new Handler(Looper.getMainLooper()).postDelayed(() -> web.evaluateJavascript(
-                "(function(){var c=document.createElement('canvas'),g=null,e='';try{g=c.getContext('webgl')}catch(x){e=String(x)}"
-                + "return JSON.stringify({ready:document.readyState,game:typeof window.game,mode:window.game&&game.mode,"
-                + "menu:!!document.getElementById('menu'),webgl:!!g,webglError:e,size:innerWidth+'x'+innerHeight,"
-                + "report:(typeof report==='function'?report():'')})})()",
-                r -> { note("page state: " + r); if (r == null || r.equals("null") || !r.contains("\\\"game\\\":\\\"object\\\"")) showDiag("The game didn't start."); }), 6000);
+        later.postDelayed(this::checkStarted, 5000);
         web.addJavascriptInterface(new Phone(this), "AndroidPhone");
         extras = new Extras(this, web);
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);      // newer phones don't call onBackPressed
         hideBars();
         if (saved != null) web.restoreState(saved);
         else web.loadUrl("https://appassets.androidplatform.net/assets/game/index.html");
+    }
+
+    /** older phones can take a while, so the game gets 45 seconds before anything is said. If it starts after all, the message goes away by itself */
+    private void checkStarted() {
+        web.evaluateJavascript("window.game?1:0", r -> {
+            if ("1".equals(r)) { diag.setVisibility(View.GONE); return; }
+            later.postDelayed(this::checkStarted, 5000);
+            if (++waits != 9) return;
+            web.evaluateJavascript(
+                    "(function(){var c=document.createElement('canvas'),g=null,e='',t='';try{g=c.getContext('webgl')}catch(x){e=String(x)}try{t=report()}catch(x){}"
+                    + "return JSON.stringify({ready:document.readyState,game:typeof window.game,webgl:!!g,webglError:e,size:innerWidth+'x'+innerHeight,report:t})})()",
+                    s -> { note("page state: " + s); showDiag("The game couldn't start. Updating Android System WebView and Chrome in the Play Store usually fixes this."); });
+        });
     }
 
     private void showDiag(String title) {

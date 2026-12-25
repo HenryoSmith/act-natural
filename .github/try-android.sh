@@ -15,6 +15,7 @@ adb exec-out screencap -p > check/3-again.png
 adb logcat -d > check/log.txt
 grep -E "chromium|FATAL|AndroidRuntime|BillingClient|Ads" check/log.txt | tail -60 > check/short.txt
 cat check/after-back.txt; tail -30 check/short.txt
+adb shell input tap 5 5
 if grep -q "FATAL EXCEPTION" check/log.txt; then grep -A12 "FATAL EXCEPTION" check/log.txt | head -30; echo "::error::The app crashed on Android 16"; exit 1; fi
 adb shell pidof com.actnatural.game || { echo "::error::The app closed by itself"; exit 1; }
 # small copies go in the log, so they can be looked at without downloading anything
