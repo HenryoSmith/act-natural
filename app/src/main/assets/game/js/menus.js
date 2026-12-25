@@ -242,7 +242,7 @@ function prizeShow(w) {
   });
 }
 const Cap = t => t[0].toUpperCase() + t.slice(1);
-function finish(win, by, why = '') { coachOff(!!coach && coach.i >= 3);
+function finish(win, by, why = '') { snapCrowd(); coachOff(!!coach && coach.i >= 3);
   
   const me = sim.swarms[1], t = sim.endT, allHalls = sim.fell >= sim.stations.length;
   if (win) { sfx('win'); buzz([40, 40, 90]); confetti(120, .5); }
@@ -254,7 +254,7 @@ function finish(win, by, why = '') { coachOff(!!coach && coach.i >= 3);
   if (record) store.set(key, String(normal)); store.set('an-games', games); store.set('an-wins', wins); store.set('an-streak', streak); store.set('an-peak', String(Math.max(num('an-peak'), win1.peak)));
   { const g = goalsAfter({ win, hyp: RS.caught + RS.stolen, crews: RS.crews, halls: sim.fell, sweep: allHalls, score, secs: t, mega: RS.mega, streak, planet }); rw.won = g.won; }
   const cnt = {}; for (const [q, c] of lastStand) cnt[q] = c; cnt[1] = me.count; if (!win) for (let q = 2; q < CHIEF; q++) if (sim.swarms[q].alive) cnt[q] = sim.swarms[q].count; const order = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a]); const place = order.indexOf(1) + 1, first = order[0] === 1 ? order[1] : order[0];
-  const had = lastFight, round = sim;
+  const had = lastFight, round = sim; shareReady(win, cnt[1], score);
   if (win) { const h = $('haul'); h.classList.remove('hide'); $('hud').classList.add('beaming'); $('feed').replaceChildren(); countUp(h.firstElementChild, me.count, 1900, k => sfx('count', { rate: .8 + k * .7, exact: 1 }), '+'); sfx('beamup', { line: 'big', v: -5, after: .2 }); }
   setTimeout(async () => {
     $('haul').classList.add('hide'); mode = 'end'; const end = $('end'); end.classList.toggle('won', win); end.classList.toggle('lost', !win);
@@ -275,7 +275,7 @@ function finish(win, by, why = '') { coachOff(!!coach && coach.i >= 3);
     if (record) { $('newbest').className = 'on'; $('bestline').textContent = prev ? `Old best ${prev}` : 'First score on ' + sim.place.name; tune('horn', [392, 494, 587, 784], .1, -3); tune('bell', [784, 988, 1175, 1568], .1, -4, { after: .1 }); buzz([30, 30, 30, 30, 80]); confetti(win ? 140 : 70, .25); }
     else { $('bestline').textContent = prev ? `Best ${prev} · ${prev - normal} short` : 'Catch some humans to set a score'; }
     { const cr = $('cashrow'); cr.classList.remove('hide'); $('cashwhy').textContent = rw.why.join(' · '); const coin = () => sfx('coin', { gap: .06, v: -2 }); await countUp($('cashgot'), rw.c, Math.min(900, 300 + rw.c * 3), coin, '+'); tune('bell', [1047], 0, -3);
-      let cash = rw.c, bonus = 0; for (const w of rw.won) { await wait(250); if (sim !== round || mode !== 'end') return; await prizeShow(w); if (sim !== round || mode !== 'end') return; bonus += w.pay; $('cashwhy').textContent = [...rw.why, `Goals +${bonus}`].join(' · '); await countUp($('cashgot'), cash + w.pay, 500, coin, '+', cash); cash += w.pay; } if (rw.found) { await wait(250); $('discover').classList.remove('hide'); tune('bell', [523, 659, 784, 1047, 1319], .08, 0); confetti(90, .3); buzz([30, 30, 30, 80]); } if (sim === round && mode === 'end') offerDouble(cash); }
+      let cash = rw.c, bonus = 0; for (const w of rw.won) { await wait(250); if (sim !== round || mode !== 'end') return; await prizeShow(w); if (sim !== round || mode !== 'end') return; bonus += w.pay; $('cashwhy').textContent = [...rw.why, `Goals +${bonus}`].join(' · '); await countUp($('cashgot'), cash + w.pay, 500, coin, '+', cash); cash += w.pay; } if (rw.found) { await wait(250); $('discover').classList.remove('hide'); tune('bell', [523, 659, 784, 1047, 1319], .08, 0); confetti(90, .3); buzz([30, 30, 30, 80]); } if (sim === round && mode === 'end') { offerDouble(cash); askRating(win, wins); } }
     if (!win) $('again').classList.add('nudge');
     { const pl = planet, sc = normal, lbl = $('lbline'); lbTab = pl; const send = () => { lbl.textContent = 'Saving to the leaderboard…'; lbSubmit(pl, sc).then(r => lbl.textContent = `You're #${r} on ${sim.place.name}` + (RS.par == null ? '' : ` (${sc} at 4:00)`), () => lbl.textContent = 'Leaderboard offline'); };
       if (sc > 0) { if (store.get('an-name')) send(); else askName(send); } }

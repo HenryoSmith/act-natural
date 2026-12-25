@@ -26,7 +26,7 @@ def pack(x, kbps):
 EDGE = .12                                                     # loops carry a little of themselves before and after, so the join is never at the edge of the file
 files, size, table = {}, 0, []
 for name, (x, level) in S.items():
-    x = own(name) if own(name) is not None else x; at = loud(x, .12); x = limit(x * db(-19 + level - at)); b = pack(x, 36); files[name] = [round(len(x) / SR, 3), 0, base64.b64encode(b).decode()]; size += len(b); table.append((name, at, np.abs(x).max(), len(b)))
+    x = own(name) if own(name) is not None else x; at = loud(x, .12); x = limit(x * db(-19 + level - at)); b = pack(x, 44); files[name] = [round(len(x) / SR, 3), 0, base64.b64encode(b).decode()]; size += len(b); table.append((name, at, np.abs(x).max(), len(b)))
 for name, (x, level) in L.items():
     x = own(name) if own(name) is not None else x; at = loud(x, 1.5 if len(x) / SR > 2.5 else 1.); x = limit(x * db(-21 + level - at)); n = N(EDGE); y = np.concatenate([x[-n:], x, x[:n]]); b = pack(y, 30 if x.ndim == 2 else 30); files[name] = [round(len(x) / SR, 5), 1, base64.b64encode(b).decode()]; size += len(b); table.append((name, at, np.abs(x).max(), len(b)))
 out = here + '/../app/src/main/assets/game/js/sounds.js'

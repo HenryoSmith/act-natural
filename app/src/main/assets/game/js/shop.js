@@ -1,6 +1,6 @@
 // map packs and Space Cash for real money, and the small print. The phone's own store takes the payment: this file only asks for it and listens for the answer
 /* ---------- where people can reach you ---------- */
-const CONTACT = { email: '', policy: 'https://henryosmith.github.io/act-natural/privacy.html' };      // the email shows in Settings once it is filled in
+const CONTACT = { email: '', policy: 'https://henryosmith.github.io/act-natural/privacy.html', link: '' };      // link: your store page, added to what people share. The email shows in Settings once it is filled in
 
 /* ---------- what is for sale. The prices come from the store, so they are always in the player's own money ---------- */
 const SKU = id => 'pack_' + id, CASHPACKS = [{ id: 'cash_small', n: 5000 }, { id: 'cash_medium', n: 15000 }, { id: 'cash_large', n: 40000 }];
@@ -19,6 +19,7 @@ function pretend(what, id) {
   else if (what === 'buy') say(id.startsWith('cash_') ? { type: 'cash', id, token: 'test' + Date.now() } : { type: 'bought', id }, 900);
   else if (what === 'restore') say({ type: 'owned', ids: packsOwned().map(SKU) });
   else if (what === 'ad') { const d = document.createElement('div'); d.id = 'fakead'; d.innerHTML = '<b>Pretend ad</b><span>In the store version a real advert plays here</span><i>3</i>'; document.body.append(d); let n = 3; const t = setInterval(() => { if (--n) return d.lastChild.textContent = n; clearInterval(t); d.remove(); window.appEvent({ type: 'adDone', got: true }); say({ type: 'adReady', ready: true }, 200); }, 1000); }
+  else if (what === 'rate') { const d = document.createElement('div'); d.id = 'fakead'; d.className = 'rate'; d.innerHTML = '<div><b>Pretend rating box</b><span>In the store version, Google or Apple asks for a star rating here</span><button>Close</button></div>'; d.querySelector('button').onclick = () => d.remove(); document.body.append(d); }
   return true;
 }
 const packsOwned = () => jget('an-packs', []);

@@ -166,6 +166,16 @@ await test('watching an ad doubles the cash, and gives two more minutes once', a
   check(was[2] === was[3], 'the best score should be the one from four minutes'); await page.click('#dbl'); await page.waitForFunction(n => prog.cash === n, was[0] + was[1], { timeout: 15000 });
 });
 
+await test('a win can be shared as a picture, and asks for a rating only now and then', async page => {
+  await page.evaluate(() => { store.set('an-tut', '1'); store.set('an-name', 'Tester'); store.set('an-games', '20'); store.set('an-wins', '9'); ADS.ready = false; const G = window.game; G.halt(); G.choose(1); G.start(); }); await play(page, 15);
+  await page.evaluate(() => { sim.swarms[1].stored += 2500; sim.t = sim.limit - .1; }); await play(page, 5); await page.waitForSelector('.rate', { timeout: 60000 }).catch(() => { throw new Error('the rating box never came'); }); await page.click('.rate button');
+  await page.click('#share'); await page.waitForSelector('#sharebox img', { timeout: 10000 }); check(await page.evaluate(async () => { const i = document.querySelector('#sharebox img'); await i.decode(); return i.naturalWidth === 1080 && i.naturalHeight === 1350; }), 'the picture is the wrong size'); await page.click('#sharebox button');
+  check(await page.evaluate(() => { askRating(true, 11); return num('an-asked') === 1; }), 'it should not ask again straight away');
+});
+await test('the first two games are gentler, and later ones are not', async page => {
+  const got = await page.evaluate(() => [0, 1, 2, 30].map(n => { store.set('an-games', String(n)); game.halt(); setup(5, 1, []); return Math.max(...sim.wits); })); check(got[0] < got[1] && got[1] < got[2] && got[2] === got[3] && got[3] === 1, 'rivals: ' + got.join(', '));
+});
+
 await test('pause and resume', async page => {
   await page.evaluate(() => { localStorage.setItem('an-tut', '1'); const G = window.game; G.halt(); G.choose(1); G.start(); });
   await play(page, 10);

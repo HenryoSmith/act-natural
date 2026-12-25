@@ -71,19 +71,17 @@ def _(): d = 2.; return hum(d, 236, [(1, .4), (2, .2), (3, .09)], .5, 3) + hum(d
 @lp_('feet')            # your crowd's little footsteps
 def _():
     d = 3.; out = np.zeros(N(d))
-    for a in rnd(0, d, 120): addwrap(out, lp(bp(white(.05), 260, rnd(1100, 2600)), 3000) * dec(.05, .007, .0015), a, rnd(.25, 1))
+    for a in rnd(0, d, 120): addwrap(out, lp(bp(white(.05), 200, rnd(600, 1100)), 1300) * dec(.05, .009, .004), a, rnd(.25, 1))
     return out
 
-@lp_('stream')          # the whoosh under a big sweep: air rolling round you, over and over, with a warm note in it
+@lp_('stream')          # the swell under a big sweep: warm notes that breathe in and out. No air in it at all
 def _():
-    d = 4.; out = np.zeros(N(d)); k = 1.3
-    for i, a in enumerate(ticks(d, .4)): x = sweep(coloured(k, -3), curve(k, (0, 380), (k * .45, 1500 + 260 * (i % 3)), (k, 420)), .9) * np.sin(np.pi * T(k) / k) ** 2; addwrap(out, x, a, 1 if i % 2 else .8)
-    return lp(out, 3200, 1) + hum(d, 220, [(1, .05), (1.5, .045), (2, .04), (3, .02)], .3, .5) * (.75 + .25 * np.sin(2 * np.pi * .5 * T(d)))
-@lp_('lift')            # the ship drawing everybody up: air that never stops rising
+    d = 4.; t = T(d); return lp(sum(tone(np.round(f * d) / d, d) * g * (.62 + .38 * np.sin(2 * np.pi * (.25 * (1 + i % 3) * t + i * .23))) for i, (f, g) in enumerate(((220., .5), (330., .8), (440., .35), (495., .5), (660., .22)))) * .3, 1300)
+@lp_('lift')            # the ship drawing everybody up: warm notes that never stop rising
 def _():
-    d = 4.; out = np.zeros(N(d)); k = 1.6; t = T(k); w = np.sin(np.pi * t / k) ** 2
-    for a in ticks(d, .4): addwrap(out, sweep(coloured(k, -3), curve(k, (0, 300), (k, 3000)), 1.1) * w, a, 1); addwrap(out, tone(curve(k, (0, 165), (k, 660))) * w ** 1.5, a, .10); addwrap(out, tone(curve(k, (0, 247.5), (k, 990))) * w ** 1.5, a, .05)
-    return lp(out, 3600, 1)
+    d = 4.; out = np.zeros(N(d)); k = 2.; w = np.sin(np.pi * T(k) / k) ** 2
+    for a in ticks(d, .5): addwrap(out, tone(curve(k, (0, 165), (k, 495))) * w, a, .30); addwrap(out, tone(curve(k, (0, 247.5), (k, 742))) * w, a, .15)
+    return lp(out, 1500)
 
 # ================= places you walk past =================
 @lp_('water')

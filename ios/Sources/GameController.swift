@@ -1,3 +1,4 @@
+import StoreKit
 import UIKit
 import WebKit
 
@@ -75,8 +76,19 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         case "spent": shop.spent(id)
         case "ad": ads.show()
         case "adPrivacy": ads.privacy()
+        case "rate": if let s = view.window?.windowScene { AppStore.requestReview(in: s) }      // Apple decides whether it really appears
+        case "share": share(id)
         default: break
         }
+    }
+
+    /// the phone's own share menu, with the picture the game made (js/share.js)
+    private func share(_ json: String) {
+        guard let o = try? JSONDecoder().decode([String: String].self, from: Data(json.utf8)), let pic = o["pic"], let comma = pic.firstIndex(of: ","),
+              let data = Data(base64Encoded: String(pic[pic.index(after: comma)...])), let image = UIImage(data: data) else { return }
+        let sheet = UIActivityViewController(activityItems: [image, o["say"] ?? ""], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = view
+        present(sheet, animated: true)
     }
 
     @objc private func away() {

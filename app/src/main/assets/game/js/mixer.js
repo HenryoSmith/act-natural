@@ -34,7 +34,7 @@ function unpack(name) {
 }
 
 /* ---------- playing one ---------- */
-const HOW = { pop: 3, gulp: 3, smash: 3, wood: 2, metal: 2, leaf: 2, soft: 2, small: 3, stomp: 2, scream: 4, wee: 3, groan: 2, cackle: 2, screech: 2, honk: 2 }, lastOf = {}, lastAt = {}; let live = [];
+const HOW = { pop: 4, gulp: 3, smash: 3, wood: 2, metal: 2, leaf: 2, soft: 2, small: 3, stomp: 2, scream: 4, wee: 3, groan: 2, cackle: 2, screech: 2, honk: 2 }, lastOf = {}, lastAt = {}; let live = [];
 const REST = { cheer: 7, wee: .8, siren: 6, scream: .1 };        // these wear thin if they come too often
 const LINESnd = { boom: 'big', swallow: 'big', mega: 'big', win: 'big', lose: 'big', launch: 'big', danger: 'warn', spotted: 'warn', tap: 'menu', count: 'menu', coin: 'menu' };
 /* sfx('smash', { v: decibels up or down, rate, at: [x, y, z], after: seconds, line, gap: least seconds between two of them }) */
@@ -50,14 +50,15 @@ function sfx(name, o = {}) {
 /* little tunes, played on the mallet, bell or horn: tune('mallet', [523, 659, 784], .07) */
 const KEYS = { mallet: 523.25, bell: 1046.5, horn: 261.63 };
 const tune = (inst, notes, step = .07, v = 0, o = {}) => notes.forEach((f, i) => f && sfx(inst, { rate: f / KEYS[inst], after: (o.after || 0) + i * step, v, exact: 1, gap: 0, line: o.line || 'big' }));
-/* collecting people: soft pops that climb a scale, on top of one whoosh that swells the more people you scoop up. The pops thin out in a big sweep so it flows instead of rattling */
-const CLIMB = [0, 2, 4, 7, 9, 12, 14, 16], climbTo = n => n < 8 ? CLIMB[n] : [14, 12, 16, 14, 19, 16][(n - 8) % 6]; let lastPop = 0, chain = 0, flow = 0, rise = 0, risen = 0;
+/* collecting people: soft bubbles over a warm swell that grows the more you scoop up. climb: how many steps up the scale a run goes. gap: how far apart they stay in a big sweep. swell: how loud the notes underneath are. All from the last three numbers of the tuner's line */
+const BUBBLE = { climb: 6, gap: 10, swell: 0 }, CLIMB = [0, 2, 4, 7, 9, 12, 14, 16]; let lastPop = 0, chain = 0, flow = 0, rise = 0, risen = 0;
+function climbTo(n) { const top = Math.min(7, Math.round(BUBBLE.climb * .8)); if (top <= 0) return 0; return CLIMB[n <= top ? n : Math.max(0, top - [1, 0, 2, 0][(n - top) % 4])]; }
 function popSound(won) {
-  const n = performance.now(); busySnd = Math.min(1, busySnd + .05); flow = Math.min(1, flow + (won ? .09 : .06)); if (n - lastPop < 78 + Math.min(40, chain * 3)) return; chain = n - lastPop < 700 ? chain + 1 : 0; lastPop = n;
-  if (won && sfx('steal', { v: -2 - Math.min(5, chain * .3), rate: 2 ** (CLIMB[Math.min(4, chain)] / 12), exact: 1, gap: .2 })) return; sfx('pop', { rate: 2 ** (climbTo(chain) / 12), exact: 1, gap: .02, v: -Math.min(7, chain * .5) }); if (chain % 4 === 0) buzz(6);
+  const n = performance.now(); busySnd = Math.min(1, busySnd + .05); flow = Math.min(1, flow + (won ? .075 : .05)); if (n - lastPop < 70 + BUBBLE.gap * 11 + Math.min(50, chain * 4)) return; chain = n - lastPop < 750 ? chain + 1 : 0; lastPop = n;
+  if (won && sfx('steal', { v: -2 - Math.min(5, chain * .3), rate: 2 ** (climbTo(Math.min(4, chain)) / 12), exact: 1, gap: .2 })) return; sfx('pop', { rate: 2 ** (climbTo(chain) / 12), exact: 1, gap: .02, v: -Math.min(7, chain * .45) + Math.random() * 1.4 - .7 }); if (chain % 4 === 0) buzz(6);
 }
-/* dropping people off: the ship draws them up in one long rising whoosh, with a soft pop for each few that go in */
-function boardSound(n) { rise = Math.min(1, rise + .09); risen = n; sfx('gulp', { rate: 2 ** (CLIMB[Math.min(7, n / 7 | 0)] / 12), exact: 1, gap: .115, v: -2 - Math.min(3, n * .05) }); if (n === 1) hush(4, .8); }
+/* dropping them off: each one floats up into the ship a little higher than the last */
+function boardSound(n) { rise = Math.min(1, rise + .1); risen = n; sfx('gulp', { rate: 2 ** (climbTo(Math.min(7, n / 7 | 0)) / 12), exact: 1, gap: .118, v: -2 - Math.min(3, n * .06) }); if (n === 1) hush(4, .8); }
 function boarded(n) { rise = 0; sfx('aboard', { line: 'big', v: -2 + Math.min(4, n / 25), rate: .97 + Math.min(.12, n / 900), exact: 1 }); hush(4, .9); }
 
 /* ---------- where things are ---------- */
@@ -132,8 +133,8 @@ let soundT = 0; function soundStep(step) {
   if (sim.fly?.train) set(keep('riding', 'train', 'you'), dB(-9), null, .9 + Math.sin(Math.min(1, sim.fly.t / sim.fly.T) * Math.PI) * .3); else drop('riding', .4);
   /* the whooshes under a sweep and a drop-off: louder, brighter and a little higher the more is going on */
   flow = Math.max(0, flow - dt * (.55 + flow * .9)); rise = Math.max(0, rise - dt * 1.5);
-  if (flow > .05) set(keep('stream', 'stream', 'you'), dB(-15 + 15 * Math.sqrt(flow)), { cut: 700 + 3600 * flow, pan: 0 }, .85 + flow * .4); else drop('stream', .6);
-  if (rise > .03) set(keep('lift', 'lift', 'you'), dB(-10 + 11 * Math.sqrt(rise)), { cut: 900 + 3600 * rise, pan: 0 }, .85 + Math.min(.4, risen / 200)); else drop('lift', .5);
+  if (flow > .12 && BUBBLE.swell) set(keep('stream', 'stream', 'you'), dB(-24 + BUBBLE.swell * 1.6 + 7 * flow), { cut: 6000, pan: 0 }, 1); else drop('stream', .6);
+  if (rise > .05 && BUBBLE.swell) set(keep('lift', 'lift', 'you'), dB(-23 + BUBBLE.swell * 1.6 + 7 * rise), { cut: 6000, pan: 0 }, 1); else drop('lift', .5);
   /* your crowd's feet: more of them, more patter */
   { const n = me.carry, go = Math.min(1, (me.go || 0) / 6); if (n > 3 && !sim.fly) set(keep('feet', 'feet', 'you'), dB(-31 + 13 * Math.min(1, Math.sqrt(n / 150))) * go, null, .95 + go * .15); else drop('feet', .3); }
   if (me.mega > 0 && (me.go || 0) > 2 && (S.step -= dt) < 0) { S.step = .4; sfx('stomp', { v: -11, gap: .2 }); }

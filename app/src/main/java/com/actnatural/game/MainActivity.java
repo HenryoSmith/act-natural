@@ -146,6 +146,7 @@ public class MainActivity extends Activity {
                 + "menu:!!document.getElementById('menu'),webgl:!!g,webglError:e,size:innerWidth+'x'+innerHeight,"
                 + "report:(typeof report==='function'?report():'')})})()",
                 r -> { note("page state: " + r); if (r == null || r.equals("null") || !r.contains("\\\"game\\\":\\\"object\\\"")) showDiag("The game didn't start."); }), 6000);
+        web.addJavascriptInterface(new Phone(this), "AndroidPhone");
         extras = new Extras(this, web);
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);      // newer phones don't call onBackPressed
         hideBars();

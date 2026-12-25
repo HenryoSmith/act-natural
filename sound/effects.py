@@ -1,4 +1,5 @@
 """The short sounds: what you do, the big moments, menus, and one-off calls from the world."""
+import json, os, subprocess
 from dsp import *
 S = {}
 def snd(name, level=0., deep=0):
@@ -14,30 +15,19 @@ def phone(x):
 def soft(d, a, r):
     """a rounded swell: no hard edge at the start, no hard stop"""
     t = T(d); return np.where(t < a, .5 - .5 * np.cos(np.pi * np.minimum(1, t / a)), 1) * np.exp(-np.maximum(0, t - a) / r) * np.clip((d - t) / (d * .3), 0, 1)
-def swish(d, lo, hi, end, a, r, q=.8):
-    """a breath of air going past"""
-    return lp(sweep(coloured(d, -3), curve(d, (0, lo), (a * 1.6, hi), (d, end)), q), 3600, 1) * soft(d, a, r)
-def _pop(k):
-    """picking somebody up: a round, soft bubble carried on a little whoosh. In tune (330 Hz), so a run of them climbs"""
-    d = .42; f0 = 330.; f = f0 * (1 - .42 * np.exp(-T(d) / .022)); bub = (tone(f) + .16 * tone(f * 2) + .04 * tone(f * 3)) * soft(d, .013, .062); lift = tone(curve(d, (0, f0 * .8), (.07, f0 * 1.5), (d, f0 * 1.55))) * soft(d, .02, .022) * .22
-    air = swish(d, 380 + 40 * k, 1750 + 180 * k, 620, .045, .085); return fades(room(bub * .8 + lift + air * 2.5, .5, .22, 2600), .002, .12)
-for k in range(3): snd(f'pop{k + 1}', 0)(lambda k=k: _pop(k))
-@snd('steal', 0)
-def _():
-    """scooping somebody out of a rival's crowd: a bigger whoosh with a rounder, deeper pop in it"""
-    d = .6; f0 = 247.; f = f0 * (1 - .45 * np.exp(-T(d) / .03)); bub = (tone(f) + .22 * tone(f * 2) + .06 * tone(f * 3)) * soft(d, .012, .1); fifth = tone(f0 * 1.5, d) * soft(d, .05, .1) * .3
-    return fades(room(bub * .8 + fifth + swish(d, 300, 2300, 520, .09, .13) * 2.4, .6, .25, 2600), .003, .15)
-def _sip(k):
-    """one alien whooshing up into the ship, with a small pop as it goes in"""
-    d = .4; f = curve(d, (0, 175), (.13, 330), (d, 332)); up = tone(f) * soft(d, .075, .05) * .5; bub = pad(np.concatenate([np.zeros(N(.115)), (tone(curve(.25, (0, 235), (.03, 330), (.25, 334))) + .14 * tone(curve(.25, (0, 470), (.03, 660), (.25, 668)))) * soft(.25, .009, .05)]), N(d))
-    air = swish(d, 330, 2100 + 200 * k, 1300, .12, .06); return fades(room(up + bub * .62 + air * 3.0, .5, .22, 2800), .003, .1)
-for k in range(3): snd(f'gulp{k + 1}', 0)(lambda k=k: _sip(k))
-@snd('aboard', 3)
-def _():
-    """everybody is in: one long breath out, and a warm chord opening up underneath"""
-    d = 1.9; out = swish(d, 420, 2600, 380, .16, .34) * 2.6 + tone(curve(d, (0, 130), (.2, 98), (d, 92))) * soft(d, .02, .16) * .5
-    for i, (q, g) in enumerate(((261.63, .8), (392., .7), (523.25, .7), (659.25, .55), (783.99, .35))): add(out, (tone(q, d) + .14 * tone(q * 2, d) + .05 * tone(q * 3, d)) * soft(d, .045, .42), .05 + i * .055, g * .42)
-    return fades(phone(lp(room(out, 1.4, .32, 3000, tail=False)[:N(d)], 5200, 1)), .004, .5)
+# the bubble comes from bubble.js, which the sound tuner page uses too. Pitch, softness, length, bounce, echo: paste the line from the tuner here
+BUBBLE = 'BUBBLE 5-10-3-8-5-6-10-0'
+def bub(what, **o):
+    p = dict(zip(('pitch', 'soft', 'length', 'bounce', 'echo'), map(int, BUBBLE.split()[1].split('-')))); js = f"const B=require({json.dumps(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bubble.js'))});const x=B.{what}({json.dumps(p)},{json.dumps(o)});process.stdout.write(Buffer.from(x.buffer,x.byteOffset,x.byteLength))"
+    return np.frombuffer(subprocess.run(['node', '-e', js], capture_output=True, check=True).stdout, np.float32).astype(float)
+for k in range(4): snd(f'pop{k + 1}', 0)(lambda k=k: bub('make', k=k))      # picking somebody up
+for k in range(3): snd(f'gulp{k + 1}', -1)(lambda k=k: bub('make', k=k, up=1))      # one alien floating up into the ship
+snd('steal', 1.5)(lambda: bub('steal'))      # scooping somebody out of a rival's crowd: a deeper bubble with a second one in it
+snd('aboard', 2.5)(lambda: bub('end'))       # everybody is in: a run of bubbles opening into a warm chord
+def glide(d, pts, notes, a=.45, low=700, breath=.5):
+    """a smooth whoosh with no hiss in it: warm notes that rise and fall, over a dark breath of very low noise"""
+    f = curve(d, *pts); w = np.sin(np.pi * np.clip(T(d) / d, 0, 1) ** (np.log(.5) / np.log(a))) ** 2
+    return lp(sum(tone(f * r, ph=i * .21) * g for i, (r, g) in enumerate(notes)) * .4 + sweep(coloured(d, -6), np.minimum(f * 1.8, low), .7, 'lp') * breath, 2200) * w
 @snd('stray')
 def _():
     d = .26; return fades(tone(curve(d, (0, 520), (.05, 470), (d, 210))) * dec(d, .09, .008) + .25 * tone(curve(d, (0, 1040), (d, 430))) * dec(d, .05, .006), .002, .04)
@@ -114,10 +104,9 @@ def _():
 def _():
     d = .95; f = curve(d, (0, 392), (.2, 300), (d, 74)); s = sum(saw(f * r, top=4000) for r in (1, 1.007, .5)) * .35; return fades(sweep(s, curve(d, (0, 2800), (d, 180)), 1.3, 'lp') * bell_env(d, .01, .8) * wob(d, 11, .18), .004, .1)
 @snd('whoosh', -2)
-def _(): d = .5; return fades(sweep(pink(d) * 2, curve(d, (0, 350), (.2, 3300), (d, 900)), 1.3) * bell_env(d, .17, .3), .005, .06)
+def _(): return fades(glide(.7, ((0, 262), (.3, 440), (.7, 294)), ((1, 1), (1.5, .4))), .01, .1)
 @snd('faster', 0)
-def _():
-    d = .9; return fades(room(sweep(pink(d) * 2, curve(d, (0, 500), (.45, 5200), (d, 6500)), 1.6) * bell_env(d, .35, .5) * .8 + tone(curve(d, (0, 330), (.42, 1320), (d, 1320))) * bell_env(d, .2, .5) * .32 + .16 * tone(curve(d, (0, 660), (.42, 2640), (d, 2640))) * bell_env(d, .25, .4), .5, .2, tail=False)[:N(d)], .005, .15)
+def _(): return fades(room(glide(1., ((0, 262), (.5, 587), (1., 659)), ((1, 1), (1.5, .45), (2, .2)), .5, 900), .7, .25, 2400, tail=False)[:N(1.)], .01, .2)
 # instruments: the game plays its little tunes on these, at whatever pitch it likes
 @snd('mallet')
 def _(): d = 1.1; return fades(room(modal(523.25, d, [(1, .30, 1), (3.93, .06, .34), (9.4, .02, .14)], .0015) + modal(1046.5, d, [(1, .42, .20), (2.76, .12, .05)]) + bp(white(d), 700, 2600) * dec(d, .005, .0005) * .5, .6, .14, 5000, tail=False)[:N(d)], .0005, .2)
@@ -168,10 +157,10 @@ def _(): d = .6; return fades(drive(tone(curve(d, (0, 150), (d, 48))) * dec(d, .
 @snd('boing', -1)
 def _(): d = .75; t = T(d); f = 190 * (1 + .55 * np.exp(-t / .22) * np.sin(2 * np.pi * (15 - 6 * t) * t)) * curve(d, (0, 1), (d, 1.5)); return fades((tone(f) + .4 * tone(f * 2.02) + .2 * tone(f * 3.05)) * dec(d, .2, .003), .001, .12)
 @snd('warp', 0)
-def _():
-    d = 3.0; w = sweep(pink(d) * 2, curve(d, (0, 220), (1.1, 2900), (2.0, 3300), (d, 500)), 1.2) * bell_env(d, 1.0, 1.4); s = sum(tone(curve(d, (0, 110 * r), (1.2, 440 * r), (d, 330 * r))) for r in (1, 1.5, 2.01)) * bell_env(d, .8, 1.6) * wob(d, 7, .3) * .2; return fades(w + s, .02, .3)
+def _():      # flying off to the next planet: one long smooth rise and fall
+    d = 3.; return fades(phone(room(glide(d, ((0, 131), (1.4, 440), (2.1, 494), (d, 196)), ((1, 1), (1.5, .5), (2, .25), (.5, .5)), .5, 1000, .7), 1.2, .3, 2200, tail=False)[:N(d)]), .02, .5)
 @snd('beamup', 0)
-def _(): d = 2.2; f = curve(d, (0, 180), (d, 1050)); return fades(room((tone(f) * .4 + tone(f * 1.5) * .25 + tone(f * 2) * .15) * wob(d, 13, .4) * bell_env(d, .3, .7) + sweep(white(d), curve(d, (0, 700), (d, 6500)), 2.5) * bell_env(d, .7, .8) * .5 + bits(d, 40, (1800, 5200), (.03, .09), 9) * .07, .8, .2, tail=False)[:N(d)], .02, .3)
+def _(): d = 2.2; return fades(room(glide(d, ((0, 196), (1.5, 659), (d, 784)), ((1, 1), (1.5, .5), (2, .3)), .55, 900, .35), .8, .25, 2600, tail=False)[:N(d)], .02, .3)
 # ================= pads, trains, drops =================
 @snd('launch', 4, 1)
 def _(): d = 1.35; return fades(drive(tone(curve(d, (0, 175), (.06, 82), (d, 40))) * dec(d, .14, .001) * 1.4 + bp(white(d), 180, 1400) * dec(d, .05, .001) * 2, 1.7) + tone(curve(d, (0, 380), (.95, 1650), (d, 1700))) * bell_env(d, .12, .5) * .32 * wob(d, 6, .1) + sweep(pink(d), curve(d, (0, 900), (.5, 3200), (d, 900)), 1.5) * bell_env(d, .1, .9) * .7, .0005, .15)
