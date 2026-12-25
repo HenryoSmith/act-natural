@@ -12,12 +12,14 @@ permissions:
 
 jobs:
   iphone:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Get the tools
-        run: brew install --quiet xcodegen ffmpeg
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version      # Apple only takes apps built with Xcode 26 or newer
+          brew install --quiet xcodegen ffmpeg
       - name: Put the game in the app
         run: ./ios/prepare.sh && cd ios && xcodegen generate
       - name: Build for the pretend iPhone
