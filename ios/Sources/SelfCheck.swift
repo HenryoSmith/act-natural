@@ -28,8 +28,13 @@ enum SelfCheck {
         out.buyable = canShop(); out.tools = !!document.getElementById('testing');
         try { const r = await fetch(LB.url + 'leaderboard_v2', { method: 'POST', headers: { apikey: LB.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_planet: 1, p_player: lbId() }) }); out.online = r.status; } catch (e) { out.online = String(e); }
         store.set('an-tut', '1'); out.maps = {}; out.broken = [];
-        const glue0 = window.glue; window.glue = parts => { [...parts].forEach((q, i) => { if (!Array.isArray(q)) note('odd part ' + i + ' of ' + parts.length + ': ' + typeof q + ' ' + (q && q.constructor && q.constructor.name) + ' ' + new Error().stack.replace(/game:\\/\\/app\\//g, '')); }); return glue0(parts); };
-        for (const p of [1, 9]) { note('map ' + p); try { game.halt(); game.choose(p); game.start(); await until(() => mode === 'play', 60); const t0 = performance.now(); let n = 0; const count = () => { n++; if (performance.now() - t0 < 4000) requestAnimationFrame(count); }; requestAnimationFrame(count); await new Promise(r => setTimeout(r, 4300)); out.maps[p] = { mode, frames: Math.round(n / 4) }; } catch (e) { out.broken.push(p); note('FAILED map ' + p + ': ' + e.message + ' ' + String(e.stack).replace(/game:\\/\\/app\\//g, '')); } }
+        const maps = Object.keys(PlanetSim.PLANETS).map(Number);
+        for (const p of maps) {
+          try {
+            start(p); const ok = await until(() => mode === 'play', 45); let n = 0; const t0 = performance.now(), count = () => { n++; if (performance.now() - t0 < 2500) requestAnimationFrame(count); }; requestAnimationFrame(count); game.steer([0, 1]); await new Promise(r => setTimeout(r, 2700));
+            out.maps[p] = ok ? Math.round(n / 2.5) : mode; note('map ' + p + ' ' + (ok ? out.maps[p] + ' frames a second' : 'stuck in ' + mode)); if (!ok) out.broken.push(p); if (p === 2) await new Promise(r => setTimeout(r, 6000));
+          } catch (e) { out.broken.push(p); note('FAILED map ' + p + ': ' + e.message + ' ' + e.stack); }
+        }
         note('done'); out.errors = errLog.map(e => e.msg); return JSON.stringify(out);
         """
         web.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { r in

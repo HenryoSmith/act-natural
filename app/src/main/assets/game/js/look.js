@@ -84,7 +84,7 @@ function lbShow(pl = lbTab) {
   }, () => { if (lbTab !== pl) return; rows.innerHTML = '<p>Leaderboard offline.<br>Check your connection.<button class="soft" id="lbretry">Try again</button></p>'; $('lbretry').onclick = () => lbShow(pl); });
 }
 function askName(after) { const nb = $('namebox'); nb.classList.remove('hide'); const inp = $('nameinput'); inp.value = store.get('an-name') || ''; $('namesave').onclick = () => { const v = inp.value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); return; } vet(v, inp, () => { store.set('an-name', v); nb.classList.add('hide'); for (const n of Object.keys(PlanetSim.PLANETS)) { const b = bestOf(+n); if (b > 0) lbSubmit(+n, b).catch(() => {}); } after && after(); }); }; }
-const BUILD = 'v92', errLog = [], fps = [];
+const BUILD = 'v93', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 addEventListener('error', e => logErr('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => logErr('promise', e.reason && e.reason.message || e.reason, e.reason && e.reason.stack));
 function report() {
@@ -169,7 +169,7 @@ const sheet = (w, l) => { const g = new T.BufferGeometry(); g.setAttribute('posi
 /* glue simple shapes into one, each with a colour; tint 1 means "take the team colour" */
 function glue(parts) {
   const P = [], N = [], C = [], Q = [], I = [], L = []; let at = 0; const EMIT = ['#ffe9a3', '#fff0a8'];
-  for (let [g, color, tint, m, swing = 0, pivot = 0] of parts) { if (!tint && EMIT.includes(color)) tint = 3;
+  for (let k = 0; k < parts.length; k++) { const q = parts[k], color = q[1], m = q[3], swing = q[4] || 0, pivot = q[5] || 0; let g = q[0], tint = q[2]; if (!tint && EMIT.includes(color)) tint = 3;      // read one by one on purpose: iPhones once tripped over unpacking them all in one go
     if (m) g = g.clone().applyMatrix4(m); const p = g.attributes.position, n = g.attributes.normal, c = rgb(color);
     for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(...c); Q.push(tint); L.push(swing, pivot); }
     if (g.index) for (let i = 0; i < g.index.count; i++) I.push(at + g.index.getX(i)); else for (let i = 0; i < p.count; i++) I.push(at + i);

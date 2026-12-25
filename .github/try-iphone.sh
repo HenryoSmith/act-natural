@@ -8,10 +8,10 @@ xcrun simctl install "$ID" "$APP"
 SIMCTL_CHILD_SELF_CHECK=1 xcrun simctl launch "$ID" com.actnatural.game
 sleep 12; xcrun simctl io "$ID" screenshot check/1-open.png
 DATA=$(xcrun simctl get_app_container "$ID" com.actnatural.game data)
-for i in $(seq 1 90); do sleep 5; [ $((i % 6)) = 0 ] && xcrun simctl io "$ID" screenshot "check/run-$(printf %02d $i).png" >/dev/null 2>&1; [ -f "$DATA/Documents/check.json" ] && break; done; xcrun simctl io "$ID" screenshot check/last.png >/dev/null 2>&1
+for i in $(seq 1 150); do sleep 5; [ $((i % 6)) = 0 ] && xcrun simctl io "$ID" screenshot "check/run-$(printf %02d $i).png" >/dev/null 2>&1; [ -f "$DATA/Documents/check.json" ] && break; done; xcrun simctl io "$ID" screenshot check/last.png >/dev/null 2>&1
 echo "--- steps"; cat "$DATA/Documents/steps.txt"
 # small copies go in the log, so they can be looked at without downloading anything
-for f in check/1-open.png check/run-12.png check/last.png; do [ -f "$f" ] || continue; sips -Z 560 -s format jpeg -s formatOptions 55 "$f" --out /tmp/small.jpg >/dev/null; echo "PIC $f $(base64 -i /tmp/small.jpg | tr -d "\n")"; done
+for f in check/1-open.png check/run-18.png check/run-30.png check/run-48.png check/last.png; do [ -f "$f" ] || continue; sips -Z 560 -s format jpeg -s formatOptions 55 "$f" --out /tmp/small.jpg >/dev/null; echo "PIC $f $(base64 -i /tmp/small.jpg | tr -d "\n")"; done
 cp "$DATA/Documents/check.json" check/ 2>/dev/null
 xcrun simctl spawn "$ID" log show --last 6m --predicate 'process == "ActNatural"' --style compact 2>/dev/null | tail -200 > check/log.txt; grep -iE "error|fault|webkit|jetsam" check/log.txt | tail -15 | cut -c1-240
 cat check/check.json || { echo "::error::The self-check never finished"; exit 1; }
@@ -27,6 +27,6 @@ if not r.get('webgl'): bad.append('no 3D')
 if r.get('broken'): bad.append(f"maps that failed: {r['broken']}")
 if r.get('errors'): bad.append('errors: ' + ' | '.join(r['errors'][:5]))
 if r.get('tools'): bad.append('the testing tools are in it')
-if any(m['mode'] != 'play' for m in r.get('maps', {0: {'mode': ''}}).values()): bad.append('a map did not start')
+if len(r.get('maps', {})) < 16: bad.append('not every map was tried')
 print(('::error::' + '; '.join(bad)) if bad else '::notice title=The iPhone version works::' + json.dumps(r)[:900]); sys.exit(bool(bad))
 PY
