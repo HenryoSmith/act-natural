@@ -18,7 +18,6 @@ addEventListener('resize', menuLayout);
 const show = id => { if (id === 'menu') { menuLayout(); paintNext(); paintCash(); } else $('menu').classList.remove('intro'); if (id === 'levels') $('levels').classList.remove('warp'); for (const s of ['menu', 'levels', 'rest', 'end', 'crew']) $(s).classList.toggle('hide', s !== id); $('hud').classList.toggle('hide', outside()); if (id !== 'end') $('end').classList.remove('on'); };
 const clock = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const held = () => { try { return JSON.parse(store.get('planet-held') || '[]'); } catch { return []; } }, perkOf = () => [];
-const wakeSound = () => { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} };
 function choose(p) { planet = p; setup(20261217 + p, p); C.set(.3, .35, 1).normalize(); frameUp(true); }
 
 let intro = null, introHide = false;
@@ -172,7 +171,7 @@ function journey(dt) {                                    // up, through the sta
 }
 $('liftoff').onclick = () => takeOff(null);
 function pause() { $('reportbox').classList.add('hide'); $('report').textContent = errLog.length ? `Copy error report (${errLog.length})` : 'Copy error report'; if (mode !== 'play') return; mode = 'rest'; stick = null; $('stick').style.opacity = 0; show('rest'); }
-function resume() { mode = 'play'; last = 0; show(''); }
+function resume() { wakeSound(); mode = 'play'; last = 0; show(''); }
 $('again').onclick = () => start(planet);
 const hyper = (() => {
   const cv = $('warpfx'), g = cv.getContext('2d'), N = 340, st = []; let job = null;
@@ -218,7 +217,7 @@ $('endmenu').onclick = goMenu;
 $('setnamesave').onclick = () => { const c = $('setname').value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (c.length < 2) { $('setname').focus(); return; } store.set('an-name', c); $('setname').value = c; const b = $('setnamesave'); b.textContent = 'Saved!'; setTimeout(() => b.textContent = 'Save', 1400); for (const n of Object.keys(PlanetSim.PLANETS)) { const v = bestOf(+n); if (v > 0) lbSubmit(+n, v).catch(() => {}); } };
 $('resetall').onclick = () => armTap($('resetall'), 'Sure?', () => { try { for (const k of Object.keys(localStorage)) if (/^(planet-best|planet-held|an-best-|an-games|an-wins|an-streak|an-bosses|an-cash|an-own|an-wear|an-tut|an-tour|an-free|an-locked|an-packs|an-stars|an-played|an-fresh|an-next|an-last|an-day|an-stats|an-mis|an-ach|an-new|an-code|an-peak)/.test(k)) localStorage.removeItem(k); } catch {} applyLook(); paintCash(); paintNext(); const b = $('resetall'); b.textContent = 'Done'; setTimeout(() => b.textContent = 'Reset', 1600); });
 $('report').onclick = () => { const txt = report(), box = $('reportbox'), b = $('report'); box.value = txt; const done = () => { b.textContent = 'Copied! Paste it into the chat'; }; const fall = () => { box.classList.remove('hide'); box.focus(); box.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} b.textContent = ok ? 'Copied! Paste it into the chat' : 'Press and hold the text to copy it'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fall); else fall(); };
-document.addEventListener('visibilitychange', () => document.hidden && pause());
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); restSound(); } else wakeSound(); });
 function feed(t, ms = 1700) { const box = $('feed'); if (box.lastElementChild && box.lastElementChild.textContent === t) return; const d = document.createElement('div'); d.textContent = t; box.append(d); while (box.children.length > 2) box.firstElementChild.remove(); requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 300); }, Math.max(1800, ms + 600)); }
 let toastT = 0; function toast(t, ms = 1700) { if (t === "You're in the lead!") return; if (t !== "You're in the lead!") return feed(t, ms); const el = $('toast'); el.textContent = t; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); }
 let lastFight = 0;

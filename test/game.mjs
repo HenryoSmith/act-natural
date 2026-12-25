@@ -38,6 +38,18 @@ const play = (page, seconds) => page.evaluate(seconds => {
   return { mode: G.mode, count: G.sim.swarms[1].count };
 }, seconds);
 
+/* phones put the sound to sleep (another app, a call, a locked screen): it has to come back, and this listens to what is really playing */
+await test('sound works from the first touch, and comes back after leaving the game', async page => {
+  await page.evaluate(() => { window.away = false; Object.defineProperty(document, 'hidden', { get: () => window.away, configurable: true }); store.set('an-tut', '1'); });
+  const loud = () => page.evaluate(async () => { let an = null, src = null, top = 0; for (let k = 0; k < 25; k++) { popSound(); if (bus && src !== bus) { src = bus; an = ac.createAnalyser(); bus.connect(an); } await new Promise(ok => setTimeout(ok, 30)); if (an) { const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); for (const v of d) top = Math.max(top, Math.abs(v)); } } return top > .01; });
+  const leave = lie => page.evaluate(async lie => { window.away = true; document.dispatchEvent(new Event('visibilitychange')); await ac.suspend(); if (lie) Object.defineProperty(ac, 'state', { get: () => 'running', configurable: true }); }, lie);
+  const comeBack = async () => { await page.evaluate(() => { window.away = false; document.dispatchEvent(new Event('visibilitychange')); mode = 'play'; pause(); }); await page.waitForTimeout(300); await page.tap('#resume'); };
+  await page.tap('#mset'); await page.waitForTimeout(300); check(await loud(), 'no sound in the menu before the first game'); await page.tap('#setclose');
+  await page.evaluate(() => { start(1); game.gl.render = () => {}; }); await page.waitForTimeout(800); check(await loud(), 'no sound in a game');
+  await leave(false); await comeBack(); await page.waitForTimeout(400); check(await loud(), 'no sound after leaving the game and pressing Resume');
+  await leave(true); await comeBack(); await page.waitForTimeout(2600); check(await loud(), 'no sound when the phone says it is on but it is not');
+  await page.evaluate(() => ac.suspend()); await page.waitForTimeout(1200); check(await loud(), 'no sound after it was cut off during play');
+});
 await test('menus open and stay on screen', async page => {
   for (const [open, panel, close] of [['mset', 'settings', 'setclose'], ['mlocker', 'locker', 'lkclose'], ['mboard', 'board', 'lbclose'], ['mnext', 'galaxy', 'gaclose'], ['mgoals', 'goalsp', 'glclose']]) {
     await page.evaluate(id => document.getElementById(id).click(), open);
