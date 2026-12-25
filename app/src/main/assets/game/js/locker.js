@@ -136,7 +136,7 @@ function lkPaint() {
   const list = SHOP[lkTab], w = wear(), cur = lkSel[lkTab];
   for (const b of $('lktabs').children) { const on = b.dataset.t === lkTab; b.classList.toggle('on', on); b.classList.toggle('soft', !on); }
   $('lkgrid').innerHTML = Object.entries(list).map(([id, it]) => { const got = has(lkTab, id), worn = w[lkTab] === id, img = thumbs[lkTab + ':' + id]; return `<button class="lk${id === cur ? ' sel' : ''}${worn ? ' worn' : ''}${it.earn && !got ? ' earn' : ''}" data-id="${id}" style="--tc:${TIERC[it.tier]}">${img ? `<img src="${img}" alt="">` : '<i class="nohat"></i>'}<b>${it.name}</b><span class="pr">${worn ? 'Wearing' : got ? 'Owned' : it.earn ? '★★★ Mastery' : CASH_SVG + fmt(it.price)}</span></button>`; }).join('');
-  for (const b of $('lkgrid').children) b.onclick = () => { lkSel[lkTab] = b.dataset.id; lkShowLook(); lkPaint(); note(880, 0, .06, 'sine', .06); };
+  for (const b of $('lkgrid').children) b.onclick = () => { lkSel[lkTab] = b.dataset.id; lkShowLook(); lkPaint(); sfx('mallet', { rate: 1.68, v: -10, exact: 1, line: 'menu' }); };
   const it = list[cur], got = has(lkTab, cur), worn = w[lkTab] === cur, btn = $('lkbuy');
   $('lkname').querySelector('b').textContent = it.name; const t = $('lkname').querySelector('small'); t.textContent = it.earn ? 'Mastery' : TIER[it.tier]; t.style.background = TIERC[it.tier];
   btn.disabled = worn || (!got && (it.earn || prog.cash < it.price)); btn.innerHTML = worn ? 'Wearing' : got ? 'Wear' : it.earn ? `Get 3 stars on ${PNAME(it.earn)}` : prog.cash >= it.price ? `Buy for ${CASH_SVG}${fmt(it.price)}` : `Need ${CASH_SVG}${fmt(it.price - prog.cash)} more`;
@@ -144,7 +144,7 @@ function lkPaint() {
 function lkShow(tab) { lkTab = tab; makeThumbs(tab); lkSize(); lkShowLook(); lkPaint(); $('lkgrid').scrollTop = 0; }
 function lkBuy() {
   const it = SHOP[lkTab][lkSel[lkTab]], id = lkSel[lkTab];
-  if (!has(lkTab, id)) { if (it.earn || prog.cash < it.price) return; prog.cash = prog.cash - it.price; jset('an-own', [...own(), keyOf(lkTab, id)]); [523, 659, 784, 1047].forEach((f, i) => note(f, i * .07, .2, 'triangle', .14)); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
+  if (!has(lkTab, id)) { if (it.earn || prog.cash < it.price) return; prog.cash = prog.cash - it.price; jset('an-own', [...own(), keyOf(lkTab, id)]); sfx('buy', { line: 'big' }); tune('mallet', [523, 659, 784, 1047], .07, -4, { after: .12 }); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
   const w = wear(); w[lkTab] = id; jset('an-wear', w); applyLook(); lkPaint(); awardCheck(); paintCash(); paintGoalDot(); autoBackup();
   if (lkTab === 'hat' && store.get('an-name')) lbHat();
 }

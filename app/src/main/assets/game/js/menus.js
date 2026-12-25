@@ -95,7 +95,7 @@ let logoT = 0;
 function showLogo(p) { const el = $('maplogo'); if (!el || !LOGOS[p]) return; clearTimeout(logoT); el.innerHTML = LOGOS[p](); el.className = ''; void el.offsetWidth; el.className = 'on'; }
 function hideLogo(now) { const el = $('maplogo'); if (!el) return; clearTimeout(logoT); if (now) { el.className = ''; return; } el.className = 'off'; logoT = setTimeout(() => { el.className = ''; }, 500); }
 function landIn() {
-  mode = 'intro'; aim = null; show(''); $('hud').classList.add('hide'); introHide = true; sim.pads[0].drop = 0; showLogo(planet);
+  mode = 'intro'; aim = null; show(''); $('hud').classList.add('hide'); introHide = true; sim.pads[0].drop = 0; showLogo(planet); soundScene(); setTimeout(() => intro && sfx('shipin', { line: 'big' }), hyper.busy ? 500 : 60);
   const me = sim.swarms[1], l = me.lead * 3; intro = { t: 0, start: [sim.P[l], sim.P[l + 1], sim.P[l + 2]], beat: -1 };
   frameUp(true);                                             // again, now that the camera knows where you are landing
 }
@@ -103,22 +103,22 @@ function cue(text, go) { const c = $('count3'); c.textContent = text; c.classLis
 function introStep(dt) {
   const I = intro, pad = sim.pads[0]; if (hyper.busy) { pad.drop = 0; return; }
   I.t += dt; const me = sim.swarms[1], l = me.lead * 3, q = pad.p;
-  if (!I.down && pad.drop >= 1) { I.down = I.t; burst(q[0], q[1], q[2], 3, 30, 1.5); shake = .3; note(70, 0, .35, 'sine', .2, 40); hiss(0, .35, 300, 1, .12, 120); buzz(45); }
+  if (!I.down && pad.drop >= 1) { I.down = I.t; burst(q[0], q[1], q[2], 3, 30, 1.5); shake = .3; sfx('shipland', { line: 'big' }); buzz(45); }
   if (I.down) {
     const k = I.t - I.down, beat = Math.floor((k - .35) / .8);
-    if (beat !== I.beat && beat >= 0 && beat <= 3) { I.beat = beat; if (beat < 3) { cue(String(3 - beat)); note(660, 0, .14, 'sine', .14); buzz(15); } else { cue('Go!', 1); setTimeout(() => $('count3').classList.remove('on'), 650); note(990, 0, .3, 'triangle', .16); note(1320, .08, .3, 'triangle', .1); buzz([20, 20, 40]); setTimeout(() => hideLogo(), 700); const a = I.start; for (let k2 = 0; k2 < 3; k2++) { sim.P[l + k2] = a[k2]; me.c[k2] = a[k2]; } I.pose = null; intro = null; introHide = false; begin(); $('hud').classList.remove('hide'); if (!coach) feed('Drag anywhere to start running', 2600); return; } }
+    if (beat !== I.beat && beat >= 0 && beat <= 3) { I.beat = beat; if (beat < 3) { cue(String(3 - beat)); sfx('beep', { line: 'big', v: -4, exact: 1 }); buzz(15); } else { cue('Go!', 1); setTimeout(() => $('count3').classList.remove('on'), 650); sfx('go', { line: 'big', exact: 1 }); buzz([20, 20, 40]); setTimeout(() => hideLogo(), 700); const a = I.start; for (let k2 = 0; k2 < 3; k2++) { sim.P[l + k2] = a[k2]; me.c[k2] = a[k2]; } I.pose = null; intro = null; introHide = false; begin(); $('hud').classList.remove('hide'); if (!coach) feed('Drag anywhere to start running', 2600); return; } }
     const T0 = .5, T1 = 1.12, T2 = 1.9, T3 = 2.45;
     if (!I.spot) { const u = [q[0] / R, q[1] / R, q[2] / R], v = [Rt.x * .45 - F.x * .9, Rt.y * .45 - F.y * .9, Rt.z * .45 - F.z * .9], dd = v[0] * u[0] + v[1] * u[1] + v[2] * u[2], t = [v[0] - u[0] * dd, v[1] - u[1] * dd, v[2] - u[2] * dd], tl = Math.hypot(...t) || 1, p = [0, 1, 2].map(k2 => u[k2] + t[k2] / tl * 3.9 / R), pl = Math.hypot(...p); I.spot = p.map(c => c / pl * R); I.start = I.spot; }
     const a = I.spot;
     if (k >= T0) {
-      if (!I.out) { I.out = 1; introHide = false; hiss(0, .45, 700, .9, .16, 2600); note(520, 0, .4, 'sine', .1, 1300); buzz(20); }
+      if (!I.out) { I.out = 1; introHide = false; sfx('tumble'); buzz(20); }
       const dir = [a[0] - q[0], a[1] - q[1], a[2] - q[2]], dl = Math.hypot(...dir) || 1; for (let k2 = 0; k2 < 3; k2++) sim.D[l + k2] = dir[k2] / dl;
       let p = a, pitch0 = 0, lift = 0, kick = 0;
       if (k < T1) { const h = (k - T0) / (T1 - T0), up = 1 + (Math.sin(Math.PI * h) * 3.4 + (1 - h) * 1.1) / R; p = [0, 1, 2].map(k2 => (q[k2] + (a[k2] - q[k2]) * h) * up); pitch0 = -h * Math.PI * 2.5; }
       else {
-        if (!I.landed) { I.landed = 1; burst(a[0], a[1], a[2], 3, 22, 1.1); shake = .32; note(90, 0, .25, 'sine', .22, 45); hiss(0, .25, 400, 1, .16, 150); setTimeout(() => { note(300, 0, .35, 'triangle', .1, 180); }, 260); buzz([50, 30, 20]); }
+        if (!I.landed) { I.landed = 1; burst(a[0], a[1], a[2], 3, 22, 1.1); shake = .32; sfx('splat'); sfx('oof', { after: .12 }); buzz([50, 30, 20]); }
         if (k < T2) { const w = k - T1; pitch0 = -Math.PI / 2 + Math.sin(w * 30) * .06 * Math.exp(-w * 6); lift = .2; kick = w > .3 ? 1 : 0; }
-        else { const h = Math.min(1, (k - T2) / (T3 - T2)), c = 1.7, b = 1 + (c + 1) * (h - 1) ** 3 + c * (h - 1) ** 2; pitch0 = -Math.PI / 2 * (1 - b); lift = .2 * (1 - h); if (!I.up) { I.up = 1; note(440, 0, .12, 'triangle', .1, 660); burst(a[0], a[1], a[2], 3, 8, .6); } }
+        else { const h = Math.min(1, (k - T2) / (T3 - T2)), c = 1.7, b = 1 + (c + 1) * (h - 1) ** 3 + c * (h - 1) ** 2; pitch0 = -Math.PI / 2 * (1 - b); lift = .2 * (1 - h); if (!I.up) { I.up = 1; sfx('boing', { v: -2 }); burst(a[0], a[1], a[2], 3, 8, .6); } }
       }
       for (let k2 = 0; k2 < 3; k2++) sim.P[l + k2] = p[k2]; const g = R / Math.hypot(...p); for (let k2 = 0; k2 < 3; k2++) me.c[k2] = p[k2] * g;
       I.pose = { pitch: pitch0, lift, kick, wob: k >= T3 ? Math.sin((k - T3) * 9) * .1 * Math.max(0, 1 - (k - T3) * 2) : 0 };
@@ -148,19 +148,19 @@ function coachStep(dt) {
   if (C.at && aim) { C.moved += Math.hypot(at[0] - C.at[0], at[1] - C.at[1], at[2] - C.at[2]); if (C.moved > 1) $('coachdrag').classList.add('hide'); } C.at = at; C.t += dt;
   if (C.ok) { if ((C.ok -= dt) <= 0) { C.ok = 0; C.t = 0; if (++C.i >= COACH.length) return coachOff(true); coachPaint(); } return; }
   const S = COACH[C.i];
-  if (S.wait) { if (C.t > S.wait) C.ok = .01; } else if (C.t > (S.min || 1.4) && S.done(C)) { C.ok = 1; $('coach').classList.add('ok'); note(660, 0, .1, 'triangle', .1); note(990, .09, .18, 'triangle', .1); buzz(20); }
+  if (S.wait) { if (C.t > S.wait) C.ok = .01; } else if (C.t > (S.min || 1.4) && S.done(C)) { C.ok = 1; $('coach').classList.add('ok'); tune('bell', [660, 990], .09, -2); buzz(20); }
 }
 $('coskip').onclick = () => coachOff(true);
 $('howbtn').onclick = () => { $('hoagain').textContent = 'Replay the tutorial'; $('howto').classList.remove('hide'); $('howto').scrollTop = 0; };
 $('hoclose').onclick = () => $('howto').classList.add('hide');
 $('hoagain').onclick = () => { store.set('an-tut', ''); $('hoagain').textContent = 'It will run in your next round'; };
 let RS = { caught: 0, stolen: 0, crews: 0 }, lastStand = [];
-function begin() { RS = { caught: 0, stolen: 0, crews: 0, mega: 0 }; $('view').classList.remove('lost'); $('again').classList.remove('nudge'); mode = 'play'; aim = null; show(''); coachStart(); if (!coach) toast(theme.hello, 2400); note(392, 0, .14); note(587, .1, .2); }
+function begin() { RS = { caught: 0, stolen: 0, crews: 0, mega: 0 }; $('view').classList.remove('lost'); $('again').classList.remove('nudge'); mode = 'play'; aim = null; show(''); coachStart(); if (!coach) toast(theme.hello, 2400); }
 function start(p) { coachOff(); wakeSound(); const v = $('view'); v.style.transition = 'none'; v.classList.remove('lost'); void v.offsetWidth; requestAnimationFrame(() => { v.style.transition = ''; }); planet = typeof p === 'number' ? p : tourPlan(); tourBegin(planet); setup((Math.random() * 1e9) | 0, planet, []); frameUp(true); landIn(); }
 /* leave most of them behind, squeeze a few back into the ship, and go */
 let fly = null;
 function garrison() { mode = 'crew'; const n = sim.swarms[1].count, crew = 10; $('stay').textContent = `${(n - crew).toLocaleString('en-GB')} aliens stay to hold ${sim.place.name}. ${crew} squeeze back into the ship.`; show('crew'); }
-function takeOff(perk) { wakeSound();  mode = 'fly'; fly = { t: 0, next: tourPlan() }; show(''); $('hud').classList.add('hide'); for (let i = 0; i < 8; i++) note(120 + i * 45, i * .16, .3, 'sine', .12, 200 + i * 70); buzz([30, 30, 60]); }
+function takeOff(perk) { wakeSound();  mode = 'fly'; fly = { t: 0, next: tourPlan() }; show(''); $('hud').classList.add('hide'); sfx('warp', { line: 'big' }); buzz([30, 30, 60]); }
 function journey(dt) {                                    // up, through the stars, and down onto the next planet
   const f = fly, t = f.t += dt; const top = [C.x * .42 + F.x * .9, C.y * .42 + F.y * .9, C.z * .42 + F.z * .9], l = Math.hypot(...top), up = Math.max(0, f.there ? 1 - (t - 2.9) / 1.9 : (t - .3) / 1.7), e = f.there ? up * up : up ** 2.4, h = (R + .3 + e * R * 2.1) / l, k = 5.2 + e * 2;
   stand(ferry.instanceMatrix.array, 0, top[0] * R / l, top[1] * R / l, top[2] * R / l, C.x + Math.sin(t * 2) * .3, C.y, C.z, .3 + e * R * 2.1, k, k); tip(ferry.instanceMatrix.array, 0, Math.sin(t * 5) * .08); ferry.instanceColor.setXYZ(0, ...team[1]); ferry.count = 1; ferry.instanceMatrix.needsUpdate = ferry.instanceColor.needsUpdate = true;
@@ -197,7 +197,7 @@ const hyper = (() => {
   return { go(work, end) { if (job) return; job = { t0: performance.now(), work, end }; cv.style.opacity = 0; cv.style.display = 'block'; requestAnimationFrame(frame); }, get busy() { return !!job; } };
 })();
 let warping = 0;
-const go = p => { if (warping) return; warping = 1; $('maplist').classList.add('hide'); wakeSound(); note(523, 0, .12, 'triangle', .1); note(784, .08, .18, 'triangle', .1); buzz([20, 30, 40]); note(220, .1, .6, 'sine', .12, 880); hiss(.1, .7, 400, .9, .1, 4500); hyper.go(() => { $('menu').classList.remove('first'); start(p); far = 1; tick(1 / 60); }, () => { warping = 0; }); };
+const go = p => { if (warping) return; warping = 1; $('maplist').classList.add('hide'); wakeSound(); tune('mallet', [523, 784], .08, -2); buzz([20, 30, 40]); sfx('faster', { line: 'big', v: -4, after: .1 }); hyper.go(() => { $('menu').classList.remove('first'); start(p); far = 1; tick(1 / 60); }, () => { warping = 0; }); };
 paintCash(); paintNext(); applyLook(); $('mplay').onclick = () => go(tourPlan()); $('mnext').onclick = () => { galaxyShow(); $('galaxy').classList.remove('hide'); $('galaxy').scrollTop = 0; }; $('gaclose').onclick = () => $('galaxy').classList.add('hide'); $('mcash').onclick = () => lockerOpen(); $('mlocker').onclick = () => lockerOpen(); $('lkclose').onclick = lockerClose; $('lkbuy').onclick = lkBuy; for (const b of $('lktabs').children) b.onclick = () => lkShow(b.dataset.t); addEventListener('resize', () => { if (pv && !$('locker').classList.contains('hide')) lkSize(); });
 $('mboard').onclick = () => { $('maplist').classList.add('hide'); $('lbscreen').classList.remove('hide'); $('lbscreen').scrollTop = 0; lbShow(lbTab); };
 $('lbclose').onclick = () => { $('menu').scrollLeft = 0; $('lbscreen').classList.add('hide'); $('lbnamebox').classList.add('hide'); };
@@ -209,7 +209,7 @@ const armTap = (b, ask, fn) => { if (b.dataset.armed) { clearTimeout(+b.dataset.
 function goMenu() { coachOff(); hideLogo(1); mode = 'menu'; aim = null; keys.clear(); stick = null; $('stick').style.opacity = 0; for (const id of ['feed', 'count3']) { const e = $(id); if (e) e.classList.remove('on', 'go', 'show'); } $('feed').textContent = ''; show('menu'); try { window.menuIntro(); } catch {} }
 const showLock = () => { $('tlock').textContent = store.get('an-locked') === '1' ? 'Packs: locked' : 'Packs: unlocked'; };
 const openSettings = () => { showLock(); $('setname').value = store.get('an-name') || ''; $('setver').textContent = `Act Natural! · ${BUILD}`; showMute(); $('reportbox').classList.add('hide'); $('setscreen').classList.remove('hide'); $('setscreen').scrollTop = 0; };
-$('mset').onclick = openSettings; $('tpick').onclick = () => { $('setscreen').classList.add('hide'); $('maplist').classList.add('hide'); mapPicker(); }; $('tcash').onclick = () => { prog.cash = prog.cash + 1000; note(988, 0, .15, 'sine', .1); }; $('tall').onclick = () => { prog.n = FREE.length; paintNext(); note(988, 0, .15, 'sine', .1); }; $('psettings').onclick = openSettings; $('tlock').onclick = () => { store.set('an-locked', store.get('an-locked') === '1' ? '' : '1'); store.set('an-next', ''); showLock(); paintNext(); note(988, 0, .15, 'sine', .1); };
+$('mset').onclick = openSettings; $('tpick').onclick = () => { $('setscreen').classList.add('hide'); $('maplist').classList.add('hide'); mapPicker(); }; $('tcash').onclick = () => { prog.cash = prog.cash + 1000; sfx('coin'); }; $('tall').onclick = () => { prog.n = FREE.length; paintNext(); sfx('coin'); }; $('psettings').onclick = openSettings; $('tlock').onclick = () => { store.set('an-locked', store.get('an-locked') === '1' ? '' : '1'); store.set('an-next', ''); showLock(); paintNext(); sfx('coin'); };
 $('setclose').onclick = () => $('setscreen').classList.add('hide');
 $('pmenu').onclick = () => armTap($('pmenu'), 'Tap to quit', goMenu);
 $('restart').onclick = () => armTap($('restart'), 'Tap again to restart', () => { show(''); start(planet); });
@@ -225,7 +225,7 @@ const confetti = (() => { const cv = $('confetti'), g = cv.getContext('2d'); let
   function frame(now) { const W2 = cv.width = innerWidth, H2 = cv.height = innerHeight, dt = Math.min(.05, (now - (run || now)) / 1000); run = now; g.clearRect(0, 0, W2, H2);
     bits = bits.filter(b => b.y < H2 + 30 && b.t < 6); for (const b of bits) { b.t += dt; b.vy += 520 * dt; b.vx *= .985; b.vy *= .985; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.scale(1, Math.cos(b.t * b.f)); g.fillStyle = b.c; g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); g.restore(); }
     if (bits.length) requestAnimationFrame(frame); else { cv.style.display = 'none'; run = 0; } }
-  return (n = 160, from = .35) => { cv.style.display = 'block'; for (let k = 0; k < n; k++) { const left = k % 2; bits.push({ x: left ? -10 : innerWidth + 10, y: innerHeight * (from + Math.random() * .25), vx: (left ? 1 : -1) * (260 + Math.random() * 420), vy: -520 - Math.random() * 520, r: Math.random() * 6, vr: (Math.random() - .5) * 14, f: 6 + Math.random() * 10, w: 7 + Math.random() * 6, h: 10 + Math.random() * 8, t: 0, c: ['#ffd23f', '#3ddc6a', '#ff5fa8', '#56c7ff', '#b77cff', '#ffffff'][k % 6] }); } if (!run) requestAnimationFrame(frame); }; })();
+  return (n = 160, from = .35) => { cv.style.display = 'block'; sfx('confetti', { line: 'big', v: -3, gap: .25 }); for (let k = 0; k < n; k++) { const left = k % 2; bits.push({ x: left ? -10 : innerWidth + 10, y: innerHeight * (from + Math.random() * .25), vx: (left ? 1 : -1) * (260 + Math.random() * 420), vy: -520 - Math.random() * 520, r: Math.random() * 6, vr: (Math.random() - .5) * 14, f: 6 + Math.random() * 10, w: 7 + Math.random() * 6, h: 10 + Math.random() * 8, t: 0, c: ['#ffd23f', '#3ddc6a', '#ff5fa8', '#56c7ff', '#b77cff', '#ffffff'][k % 6] }); } if (!run) requestAnimationFrame(frame); }; })();
 function countUp(el, to, ms, tick, pre = '', from = 0) { const t0 = performance.now(); let last = -1; return new Promise(done => { const f = now => { const k = Math.min(1, (now - t0) / ms), v = Math.round(from + (to - from) * (1 - (1 - k) ** 3)); el.textContent = pre + v; if (tick && v !== last && v % Math.max(1, Math.round(to / 18)) === 0) tick(k); last = v; k < 1 ? requestAnimationFrame(f) : done(); }; requestAnimationFrame(f); }); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const PRIZE = { mis: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#ff2d4a"/><circle cx="24" cy="24" r="12.5" fill="#fff"/><circle cx="24" cy="24" r="6" fill="#ff2d4a"/></svg>', ach: '<svg viewBox="0 0 48 48"><path d="M13 6h22v11a11 11 0 0 1-22 0z M13 10H6c0 8 3 11 9 11 M35 10h7c0 8-3 11-9 11 M20 29h8v7h-8z M14 36h20v7H14z" fill="#ffd21f"/></svg>' };
@@ -235,9 +235,9 @@ function prizeShow(w) {
     const el = $('prize'), card = el.firstElementChild;
     card.querySelector('.badge').innerHTML = PRIZE[w.kind]; card.querySelector('small').textContent = w.kind === 'ach' ? 'Award unlocked!' : 'Mission complete!'; card.querySelector('b').textContent = w.name; card.querySelector('span').textContent = w.text || ''; card.querySelector('em').innerHTML = CASH_SVG + '+' + w.pay;
     el.className = ''; card.style.translate = card.style.scale = '';
-    [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * .07, .3, 'triangle', .18)); note(2093, .4, .5, 'sine', .07); buzz([40, 30, 40, 30, 120]); confetti(90, .3);
+    tune('horn', [523, 659, 784, 1047], .08, -3); sfx('star', { line: 'big', after: .3 }); buzz([40, 30, 40, 30, 120]); confetti(90, .3);
     let gone = false; const born = performance.now();
-    const leave = () => { if (gone) return; gone = true; clearTimeout(timer); const to = $('cashrow').getBoundingClientRect(), from = card.getBoundingClientRect(); el.className = 'go'; card.style.translate = `${to.left + to.width / 2 - from.left - from.width / 2}px ${to.top + to.height / 2 - from.top - from.height / 2}px`; card.style.scale = '.12'; hiss(0, .35, 900, .8, .1, 3200); setTimeout(() => { el.className = 'hide'; note(1568, 0, .18, 'triangle', .16); note(2093, .08, .2, 'triangle', .12); buzz(30); done(); }, 430); };
+    const leave = () => { if (gone) return; gone = true; clearTimeout(timer); const to = $('cashrow').getBoundingClientRect(), from = card.getBoundingClientRect(); el.className = 'go'; card.style.translate = `${to.left + to.width / 2 - from.left - from.width / 2}px ${to.top + to.height / 2 - from.top - from.height / 2}px`; card.style.scale = '.12'; sfx('whoosh', { line: 'big', v: -3 }); setTimeout(() => { el.className = 'hide'; sfx('buy', { line: 'big', v: -4 }); buzz(30); done(); }, 430); };
     const timer = setTimeout(leave, 2300); el.onclick = () => { if (performance.now() - born > 450) leave(); };
   });
 }
@@ -245,8 +245,8 @@ const Cap = t => t[0].toUpperCase() + t.slice(1);
 function finish(win, by, why = '') { coachOff(!!coach && coach.i >= 3);
   
   const me = sim.swarms[1], t = sim.endT, allHalls = sim.fell >= sim.stations.length;
-  if (win) { [523, 659, 784, 1047].forEach((f, i) => note(f, i * .11, .3, 'triangle', .2)); buzz([40, 40, 90]); confetti(120, .5); }
-  else { [392, 370, 349, 330].forEach((f, i) => note(f, i * .38, i === 3 ? 1.1 : .36, 'sawtooth', .09, i === 3 ? 300 : f)); buzz([200, 100, 300]); $('view').classList.add('lost'); }
+  if (win) { sfx('win'); buzz([40, 40, 90]); confetti(120, .5); }
+  else { sfx('lose'); buzz([200, 100, 300]); $('view').classList.add('lost'); }
   if (win && !held().includes(planet)) store.set('planet-held', JSON.stringify([...held(), planet]));
   const parts = [['Humans hypnotised', RS.caught + RS.stolen, 1], ['Crews swallowed', RS.crews, 25], ['Town halls', sim.fell, 50]]; if (win) parts.push(['Victory', 1, 200]);
   const score = parts.reduce((a, p) => a + p[1] * p[2], 0), key = 'an-best-' + planet, prev = +store.get(key) || 0, record = score > prev, games = (+store.get('an-games') || 0) + 1, wins = (+store.get('an-wins') || 0) + (win ? 1 : 0), streak = win ? (+store.get('an-streak') || 0) + 1 : 0;
@@ -255,7 +255,7 @@ function finish(win, by, why = '') { coachOff(!!coach && coach.i >= 3);
   { const g = goalsAfter({ win, hyp: RS.caught + RS.stolen, crews: RS.crews, halls: sim.fell, sweep: allHalls, score, secs: t, mega: RS.mega, streak, planet }); rw.won = g.won; }
   const cnt = {}; for (const [q, c] of lastStand) cnt[q] = c; cnt[1] = me.count; if (!win) for (let q = 2; q < CHIEF; q++) if (sim.swarms[q].alive) cnt[q] = sim.swarms[q].count; const order = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a]); const place = order.indexOf(1) + 1, first = order[0] === 1 ? order[1] : order[0];
   const had = lastFight, round = sim;
-  if (win) { const h = $('haul'); h.classList.remove('hide'); $('hud').classList.add('beaming'); $('feed').replaceChildren(); countUp(h.firstElementChild, me.count, 1900, () => note(900 + Math.random() * 500, 0, .03, 'square', .03), '+'); hiss(.2, 1.8, 300, .8, .1, 3600); note(120, .1, 1.8, 'sine', .14, 700); }
+  if (win) { const h = $('haul'); h.classList.remove('hide'); $('hud').classList.add('beaming'); $('feed').replaceChildren(); countUp(h.firstElementChild, me.count, 1900, k => sfx('count', { rate: .8 + k * .7, exact: 1 }), '+'); sfx('beamup', { line: 'big', v: -5, after: .2 }); }
   setTimeout(async () => {
     $('haul').classList.add('hide'); mode = 'end'; const end = $('end'); end.classList.toggle('won', win); end.classList.toggle('lost', !win);
     $('verdict').textContent = $('verdict').dataset.t = win ? 'Planet taken!' : why === 'time' ? 'Outnumbered!' : 'Busted!';
@@ -269,13 +269,13 @@ function finish(win, by, why = '') { coachOff(!!coach && coach.i >= 3);
     const gap = $('gap'); gap.classList.toggle('hide', win || !first); if (!win && first) { const top = cnt[order[0]], k = Math.max(.04, Math.min(1, cnt[1] / Math.max(1, top))); gap.firstElementChild.style.width = '0%'; gap.lastElementChild.textContent = order[0] === 1 ? '' : `${top - cnt[1]} short of 1st place`; setTimeout(() => gap.firstElementChild.style.width = (k * 100).toFixed(0) + '%', 600); }
     $('next').classList.toggle('hide', !win); $('next').textContent = `Fly to ${PNAME(rw.next)}`; $('again').classList.toggle('hide', win); $('again').textContent = 'Try again'; $('cashrow').classList.add('hide'); $('cashgot').textContent = '+0'; $('cashwhy').textContent = ''; { const d = $('discover'); d.classList.add('hide'); if (rw.found) { d.innerHTML = `New planet discovered: <b></b>`; d.lastElementChild.textContent = PNAME(rw.found); d.style.setProperty('--c', MAPC[rw.found] || '#ffd23f'); } }
     show('end'); requestAnimationFrame(() => end.classList.add('on'));
-    if (win) { await wait(450); const earned = [true, allHalls, RS.crews >= 1]; for (let n = 0; n < 3; n++) { st[n].className = earned[n] ? 'got' : 'miss'; if (earned[n]) { note(880 + n * 220, 0, .25, 'triangle', .16); note(1320 + n * 330, .05, .3, 'sine', .08); buzz(25); } await wait(380); } }
+    if (win) { await wait(450); const earned = [true, allHalls, RS.crews >= 1]; for (let n = 0; n < 3; n++) { st[n].className = earned[n] ? 'got' : 'miss'; if (earned[n]) { sfx('star', { line: 'big', rate: [1, 1.26, 1.5][n], exact: 1 }); buzz(25); } await wait(380); } }
     else await wait(500);
-    let run = 0; for (const d of tally.children) { d.classList.add('on'); const v = +d.dataset.v; await countUp(d.lastElementChild, v, Math.min(700, 250 + v * 2), () => note(1200 + Math.random() * 300, 0, .03, 'square', .025)); run += v; await countUp($('score'), run, 280); await wait(120); }
-    if (record) { $('newbest').className = 'on'; $('bestline').textContent = prev ? `Old best ${prev}` : 'First score on ' + sim.place.name; [784, 988, 1175, 1568].forEach((f, i) => note(f, i * .09, .35, 'triangle', .16)); buzz([30, 30, 30, 30, 80]); confetti(win ? 140 : 70, .25); }
-    else { $('bestline').textContent = prev ? `Best ${prev} · ${prev - score} short` : 'Catch some humans to set a score'; if (!win) note(220, 0, .4, 'sine', .08, 180); }
-    { const cr = $('cashrow'); cr.classList.remove('hide'); $('cashwhy').textContent = rw.why.join(' · '); const coin = () => note(1500 + Math.random() * 400, 0, .03, 'sine', .03); await countUp($('cashgot'), rw.c, Math.min(900, 300 + rw.c * 3), coin, '+'); note(1047, 0, .2, 'triangle', .12);
-      let cash = rw.c, bonus = 0; for (const w of rw.won) { await wait(250); if (sim !== round || mode !== 'end') return; await prizeShow(w); if (sim !== round || mode !== 'end') return; bonus += w.pay; $('cashwhy').textContent = [...rw.why, `Goals +${bonus}`].join(' · '); await countUp($('cashgot'), cash + w.pay, 500, coin, '+', cash); cash += w.pay; } if (rw.found) { await wait(250); $('discover').classList.remove('hide'); [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * .08, .3, 'triangle', .16)); confetti(90, .3); buzz([30, 30, 30, 80]); } }
+    let run = 0; for (const d of tally.children) { d.classList.add('on'); const v = +d.dataset.v; await countUp(d.lastElementChild, v, Math.min(700, 250 + v * 2), k => sfx('count', { rate: .9 + k * .6, exact: 1 })); run += v; await countUp($('score'), run, 280); await wait(120); }
+    if (record) { $('newbest').className = 'on'; $('bestline').textContent = prev ? `Old best ${prev}` : 'First score on ' + sim.place.name; tune('horn', [392, 494, 587, 784], .1, -3); tune('bell', [784, 988, 1175, 1568], .1, -4, { after: .1 }); buzz([30, 30, 30, 30, 80]); confetti(win ? 140 : 70, .25); }
+    else { $('bestline').textContent = prev ? `Best ${prev} · ${prev - score} short` : 'Catch some humans to set a score'; }
+    { const cr = $('cashrow'); cr.classList.remove('hide'); $('cashwhy').textContent = rw.why.join(' · '); const coin = () => sfx('coin', { gap: .06, v: -2 }); await countUp($('cashgot'), rw.c, Math.min(900, 300 + rw.c * 3), coin, '+'); tune('bell', [1047], 0, -3);
+      let cash = rw.c, bonus = 0; for (const w of rw.won) { await wait(250); if (sim !== round || mode !== 'end') return; await prizeShow(w); if (sim !== round || mode !== 'end') return; bonus += w.pay; $('cashwhy').textContent = [...rw.why, `Goals +${bonus}`].join(' · '); await countUp($('cashgot'), cash + w.pay, 500, coin, '+', cash); cash += w.pay; } if (rw.found) { await wait(250); $('discover').classList.remove('hide'); tune('bell', [523, 659, 784, 1047, 1319], .08, 0); confetti(90, .3); buzz([30, 30, 30, 80]); } }
     if (!win) $('again').classList.add('nudge');
     { const pl = planet, sc = score, lbl = $('lbline'); lbTab = pl; const send = () => { lbl.textContent = 'Saving to the leaderboard…'; lbSubmit(pl, sc).then(r => lbl.textContent = `You're #${r} on ${sim.place.name}`, () => lbl.textContent = 'Leaderboard offline'); };
       if (sc > 0) { if (store.get('an-name')) send(); else askName(send); } }

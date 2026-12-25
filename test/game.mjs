@@ -50,6 +50,22 @@ await test('sound works from the first touch, and comes back after leaving the g
   await leave(true); await comeBack(); await page.waitForTimeout(2600); check(await loud(), 'no sound when the phone says it is on but it is not');
   await page.evaluate(() => ac.suspend()); await page.waitForTimeout(1200); check(await loud(), 'no sound after it was cut off during play');
 });
+await test('every sound opens, every name the game asks for exists, and each map has its own background', async page => {
+  const names = fs.readdirSync(dir + 'js').filter(f => f !== 'sounds.js').flatMap(f => [...fs.readFileSync(dir + 'js/' + f, 'utf8').matchAll(/(?:sfx|tune)\('(\w+)'[,)]/g)].map(m => m[1]));
+  const bad = await page.evaluate(async names => {
+    const ok = n => HOW[n] ? Array.from({ length: HOW[n] }, (_, i) => n + (i + 1)).every(k => SND[k]) : !!SND[n], bad = [...new Set(names)].filter(n => !ok(n));
+    for (const v of Object.values(FLYBY)) for (const n of [v[0], v[2]]) if (n && n !== 'whooshing' && !ok(n)) bad.push('overhead ' + n); for (const n of Object.keys(PLACES)) if (!ok(n)) bad.push('place ' + n); for (const l of Object.values(AFAR)) for (const [n] of l) if (!ok(n)) bad.push('afar ' + n);
+    for (const p in PlanetSim.PLANETS) if (!SND['bg' + p]) bad.push('no background for map ' + p);
+    for (const n in SND) want(n); for (let i = 0; i < 400 && Object.keys(SND).some(n => !packed[n]); i++) await new Promise(r => setTimeout(r, 50)); for (const n in SND) if (!packed[n]) bad.push('will not open: ' + n); else if (packed[n].duration < SND[n][0] - .002) bad.push('cut short: ' + n); return bad;
+  }, names);
+  check(names.length > 60, 'the sounds are not wired in'); check(!bad.length, bad.slice(0, 5).join(', '));
+});
+await test('the sound button silences everything, and turns it back on', async page => {
+  await page.evaluate(() => store.set('an-tut', '1')); await page.tap('#mset'); await page.tap('#setclose'); await page.evaluate(() => { start(10); game.gl.render = () => {}; });
+  await page.waitForFunction(() => mode === 'play' && going.size > 1, null, { timeout: 30000 });
+  const level = () => page.evaluate(async () => { const an = ac.createAnalyser(); bus.connect(an); let top = 0; for (let k = 0; k < 25; k++) { popSound(); await new Promise(ok => setTimeout(ok, 30)); const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); for (const v of d) top = Math.max(top, Math.abs(v)); } return top; });
+  check(await level() > .01, 'nothing playing in a game'); await page.evaluate(() => setMute(true)); await page.waitForTimeout(500); check(await level() < .001, 'still making a noise with the sound off'); await page.evaluate(() => setMute(false)); await page.waitForTimeout(400); check(await level() > .01, 'the sound did not come back on');
+});
 await test('menus open and stay on screen', async page => {
   for (const [open, panel, close] of [['mset', 'settings', 'setclose'], ['mlocker', 'locker', 'lkclose'], ['mboard', 'board', 'lbclose'], ['mnext', 'galaxy', 'gaclose'], ['mgoals', 'goalsp', 'glclose']]) {
     await page.evaluate(id => document.getElementById(id).click(), open);

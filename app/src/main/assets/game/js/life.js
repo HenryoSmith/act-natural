@@ -42,7 +42,7 @@ function skyStep(dt) {
     /* it swings round you rather than flying between you and the camera */
     const near = Math.acos(Math.min(1, dot3(p, c))) * R, off = Math.asin(Math.max(-1, Math.min(1, dot3(c, w.n)))) * R, want = near < room * 2.6 ? Math.max(0, room - Math.abs(off)) * Math.min(1, (room * 2.6 - near) / room) : 0;
     if (want && !w.side) w.side = off > 0 ? -1 : 1; if (!want && Math.abs(w.shift) < .1) w.side = 0; w.shift += (w.side * want - w.shift) * Math.min(1, dt * 1.6);
-    p = vunit(vadd(p, w.n, w.shift / R)); const bank = (w.side * want - w.shift) * .05, h = f.h + Math.sin(clockT * .7 + w.wob) * (f.sway ?? .35);
+    p = vunit(vadd(p, w.n, w.shift / R)); w.now = p.map(v => v * (R + f.h)); const bank = (w.side * want - w.shift) * .05, h = f.h + Math.sin(clockT * .7 + w.wob) * (f.sway ?? .35);
     for (let i = 0; i < (f.flock || 1); i++) {
       if (w.m.count >= 24) break; const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, d = i ? vunit(vadd(vadd(p, w.n, sd * row * (f.gap || 1.6) / R), go, -row * (f.gap || 1.6) * .9 / R)) : p, hr = R + h, k = Math.min(1, (Math.hypot(d[0] * hr - pos.x, d[1] * hr - pos.y, d[2] * hr - pos.z) - 9) / 6); if (k <= .02) continue; const n = w.m.count++, z = (f.size || 1) * k;      // shrinks out of the way if it gets close to the camera
       stand(w.m.instanceMatrix.array, n, d[0] * R, d[1] * R, d[2] * R, ...go, h + (i ? Math.sin(clockT * 1.1 + i * 2 + w.wob) * .15 : 0), z, z); if (bank) tip(w.m.instanceMatrix.array, n, bank * -w.dir); w.m.instanceColor.setXYZ(n, ...w.hue);
@@ -117,7 +117,7 @@ const fires = (() => {
 })(), shellAt = Array.from({ length: SHELLS }, (_, i) => -1 - i * .9);
 function fireStep(dt) {
   if (!theme.fireworks || calm) { fires.visible = false; return; } fires.visible = true; const S = fireU.S.value, K = fireU.K.value;
-  for (let i = 0; i < SHELLS; i++) { shellAt[i] += dt; S[i * 4 + 3] = shellAt[i]; if (shellAt[i] < 2.2 && S[i * 4] !== 9) continue;
+  for (let i = 0; i < SHELLS; i++) { const lit = shellAt[i] < 0; shellAt[i] += dt; S[i * 4 + 3] = shellAt[i]; if (lit && shellAt[i] >= 0 && S[i * 4] !== 9) hearBurst([S[i * 4], S[i * 4 + 1], S[i * 4 + 2]]); if (shellAt[i] < 2.2 && S[i * 4] !== 9) continue;
     const out = .72 + Math.random() * .22, side = (Math.random() - .5) * .75, d = [0, 1, 2].map(k => { const a = 'xyz'[k]; return C[a] * Math.cos(out) + (F[a] * Math.cos(side) + Rt[a] * Math.sin(side)) * Math.sin(out); }), h = R + 11 + Math.random() * 7, c = FIREC[(Math.random() * FIREC.length) | 0]; for (let k = 0; k < 3; k++) { S[i * 4 + k] = d[k] * h; K[i * 3 + k] = c[k]; } shellAt[i] = -.7 - Math.random() * 2.2; }
 }
 
