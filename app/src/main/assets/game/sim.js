@@ -468,7 +468,7 @@
       }
       for (let s = 1; s < SW; s++) swarms[s].eff = swarms[s].count;
     }
-    const room = w => !!S.rush || w.drawn - 1 + w.belly < w.limit;      // no limit in the last 45 seconds
+    const room = w => w.drawn - 1 + w.belly < w.limit;
     function convert(i, to) {
       const from = owner[i]; owner[i] = to; armour[i] = shielded(swarms[to]); pop[i] = 0; cool[i] = .3; swarms[to].count += value[i]; swarms[to].drawn++;
       if (from > 0) { swarms[from].count -= value[i]; swarms[from].drawn--; }
@@ -515,8 +515,8 @@
       } else if (lose.drawn <= 3) wipe(lose.id, win.id);
     }
 
-    /* the last 45 seconds: no carry limit, everyone is a bit quicker, and extra groups of people turn up all over the planet */
-    const NOLIMIT = 1e6, groups = [];
+    /* the last 45 seconds: everyone is a bit quicker, and extra groups of people turn up all over the planet */
+    const groups = [];
     function gather() {
       const F = TUNE.rush;
       for (let i = groups.length - 1; i >= 0; i--) { const g = groups[i]; let n = 0; for (const u of g.who) if (owner[u] === 0 && stay[u]) n++; if (n < g.who.length * .3) groups.splice(i, 1); }
@@ -542,7 +542,6 @@
     }
     function rush(dt) {
       if (!S.rush) { S.rush = 1; S.gatherT = 0; }
-      for (const w of swarms) if (w) w.limit = NOLIMIT;
       if ((S.gatherT += dt) > TUNE.rush.every) { S.gatherT = 0; gather(); }
     }
 
@@ -639,6 +638,50 @@
         }
       }
     }
+    /* ---- nobody stays stuck: a leader wedged in among the buildings is seen back out to a street, through the nearest gap to where they are pushing ---- */
+    function gapAt(x, y, z) {                                 // how far to the nearest thing you cannot walk through. Below zero is inside it
+      let best = .9; const l = felt.get(oCell(x, y, z)); if (!l) return best;
+      for (const o of l) {
+        if (o.gone) continue; let g; const dx = x - o.x, dy = y - o.y, dz = z - o.z;
+        if (o.rr || o.box) { const b = o.rr ? o.box : o.cb || o.box, du = Math.abs(dx * b.u[0] + dy * b.u[1] + dz * b.u[2]), dw = Math.abs(dx * b.w[0] + dy * b.w[1] + dz * b.w[2]); if (o.rr) g = Math.hypot(du, dw) - o.rr; else { const a = du - b.h, c = dw - b.g; g = a > 0 && c > 0 ? Math.hypot(a, c) : Math.max(a, c); } }
+        else if (o.ab) { const [a, b] = o.ab, ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey + (z - a[2]) * ez) / (ex * ex + ey * ey + ez * ez))); g = Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t, z - a[2] - ez * t) - o.r; }
+        else g = Math.hypot(dx, dy, dz) - o.r;
+        if (g < best) best = g;
+      }
+      return best;
+    }
+    const OUT = { step: .35, n: 44, wide: .55 };
+    function wayOut(w, slow) {                                // the way to walk, or null if they can get out on their own. slow: they have had a fair go and still have not
+      const N = OUT.n, Z = 2 * N + 1, st = OUT.step, l = w.lead * 3, at = [P[l], P[l + 1], P[l + 2]], a = flat(w.want.slice(), ...at), b = cross(unit(at.slice()), a), reach = N * st;
+      const lines = net.segs.filter(e => gapTo(net.nodes[e.a].d, at.map(v => v / R)) < reach + e.g).map(e => [net.nodes[e.a].p, net.nodes[e.b].p, e.hw]);
+      const spot = k => { const i = (k % Z - N) * st, j = ((k / Z | 0) - N) * st, q = [0, 1, 2].map(m => at[m] + a[m] * i + b[m] * j), f = R / Math.hypot(...q); return q.map(v => v * f); };
+      const gaps = new Float32Array(Z * Z).fill(9), gap = k => { if (gaps[k] === 9) gaps[k] = gapAt(...spot(k)); return gaps[k]; };
+      const street = k => { const q = spot(k); return lines.some(([c, d, hw]) => { const e = [0, 1, 2].map(m => d[m] - c[m]), t = Math.max(0, Math.min(1, ((q[0] - c[0]) * e[0] + (q[1] - c[1]) * e[1] + (q[2] - c[2]) * e[2]) / (e[0] ** 2 + e[1] ** 2 + e[2] ** 2 || 1))); return Math.hypot(...[0, 1, 2].map(m => c[m] + e[m] * t - q[m])) < hw - .1; }); };
+      const mid = N * Z + N, WAYS = [1, -1, Z, -Z, Z + 1, Z - 1, 1 - Z, -Z - 1], edge = k => k % Z === 0 || k % Z === Z - 1 || k < Z || k >= Z * (Z - 1);
+      { const been = new Uint8Array(Z * Z), line = [mid]; been[mid] = 1;      // is there a comfortable way out already?
+        for (let h = 0; h < line.length; h++) { const k = line[h]; if (street(k)) { if (!slow || Math.hypot(k % Z - N, (k / Z | 0) - N) < (slow > 6 ? 3 : 5)) return null; break; } if (edge(k)) { if (!slow) return null; continue; } for (const m of WAYS) { const q = k + m; if (been[q]) continue; been[q] = 1; const i = q % Z - N, j = (q / Z | 0) - N; if (gap(q) > (i * i + j * j < 9 ? .31 : OUT.wide)) line.push(q); } } }
+      const cost = new Float64Array(Z * Z).fill(1e9), from = new Int32Array(Z * Z).fill(-1), heap = [[0, mid]]; cost[mid] = 0; let best = 1e9, end = -1;
+      while (heap.length) {
+        const [c, k] = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; for (let i = 0; ;) { let m = i; for (const q of [2 * i + 1, 2 * i + 2]) if (q < heap.length && heap[q][0] < heap[m][0]) m = q; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } }
+        if (c > cost[k]) continue; if (c >= best) break;
+        if (gap(k) > .3 && street(k)) { const i = k % Z - N, j = (k / Z | 0) - N, t = c + 5 * (1 - i / (Math.hypot(i, j) || 1)); if (t < best) { best = t; end = k; } continue; }
+        if (edge(k)) continue;
+        for (const m of WAYS) { const q = k + m, g = gap(q), n = c + st * (Math.abs(m) === 1 || Math.abs(m) === Z ? 1 : 1.414) * (g > OUT.wide ? 1 : g > .2 ? 1.6 : g > 0 ? 3 : 9); if (n < cost[q] - 1e-4) { cost[q] = n; from[q] = k; let i = heap.push([n, q]) - 1; while (i) { const u = i - 1 >> 1; if (heap[u][0] <= heap[i][0]) break; [heap[i], heap[u]] = [heap[u], heap[i]]; i = u; } } }
+      }
+      if (end < 0) return null; const way = []; for (let k = end; k !== mid && k >= 0; k = from[k]) way.push(spot(k)); return way.reverse();
+    }
+    function unstick(w, dt) {
+      const l = w.lead * 3, at = [P[l], P[l + 1], P[l + 2]]; if (w.out || w.speed < .5) return;
+      if (!w.jamAt || far(w.jamAt, at) > .8) { w.jamAt = at; w.jamT = w.jams = 0; } if (!w.penAt || far(w.penAt, at) > 3) { w.penAt = at; w.penT = 0; }
+      w.jamT += dt; w.penT += dt; if (w.jamT < .5 && w.penT < 2) return; w.jamT = w.penT = 0; const way = wayOut(w, ++w.jams > 2 && w.jams); if (way && way.length) { w.out = { way, k: 0, t: 0 }; S.events.push({ type: 'squeeze', who: w.id }); }
+    }
+    function walkOut(w, dt) {                                 // true while they are being seen out
+      const O = w.out, l = w.lead * 3; if ((O.t += dt) > 6) { w.out = null; return false; } const at = [P[l], P[l + 1], P[l + 2]];
+      while (O.k < O.way.length && far(O.way[O.k], at) < .45) O.k++; if (O.k >= O.way.length) { w.out = null; w.jamAt = w.penAt = null; return false; }
+      const g = O.way[O.k], h = flat([g[0] - at[0], g[1] - at[1], g[2] - at[2]], ...at), k = Math.max(w.speed, 4) * dt; for (let a = 0; a < 3; a++) { P[l + a] += h[a] * k; w.h[a] += (h[a] - w.h[a]) * .35; } flat(w.h, P[l], P[l + 1], P[l + 2]); return true;
+    }
+
+    S.penned = (x, y, z) => { if (gapAt(x, y, z) < .25) return false; const l = me.lead * 3, was = [P[l], P[l + 1], P[l + 2]]; P[l] = x; P[l + 1] = y; P[l + 2] = z; const way = wayOut(me); P[l] = was[0]; P[l + 1] = was[1]; P[l + 2] = was[2]; return !!way; };      // for the tests: is this spot shut in?
     const BUILT = { apron: 1, dino: 1, haunted: 1, ufo: 1, premiere: 1, ruinA: 1, ruinB: 1, ruinC: 1, mast: 1, stage: 1, office: 1, trailer: 1, saloon: 1, arena: 1, galleon: 1, rocket: 1, hill: 1, terminal: 1, hangar: 1, carpark: 1, ctower: 1, tudor: 1, keep: 1, fort: 1, stall: 1, teacups: 1, carousel: 1, hall: 1, helter: 1, drop: 1, wheel: 1, castle: 1, house: 1, hut: 1, flat: 1, towerA: 1, towerB: 1, towerC: 1 }; if (SIGHTS) for (const o of props) if (o.box) { BUILT[o.kind] = 1; TUNE.eat[o.kind] ||= [0, 10]; } const canEat = (o, e) => e && (me.mega > 0 || (!BUILT[o.kind] && me.count >= e[0]));
     function eat(o, worth, me = swarms[1]) {
       const left = me.limit - (me.drawn - 1 + me.belly); if (left < 1 && worth > 1) { S.events.push({ type: 'stuffed' }); return false; }      // no room: buildings and cars stay put, small street stuff just gets flattened
@@ -835,7 +878,7 @@
             w.sip--; if (w.belly > 0 && (w.drawn < 2 || (w.gave & 1))) { w.belly--; w.stored++; w.gave++; w.carry--; S.events.push({ type: 'gulp', who: s, x: P[l], y: P[l + 1], z: P[l + 2] }); } else { let u = -1, bd = 1e9; for (let i = 0; i < MAX; i++) if (owner[i] === s && i !== w.lead) { const q = (P[i * 3] - P[l]) ** 2 + (P[i * 3 + 1] - P[l + 1]) ** 2 + (P[i * 3 + 2] - P[l + 2]) ** 2; if (q < bd) { bd = q; u = i; } }
             if (u < 0) break; owner[u] = -1; w.stored += value[u]; w.gave++; w.carry--; w.drawn--; S.events.push({ type: 'gulp', who: s, x: P[u * 3], y: P[u * 3 + 1], z: P[u * 3 + 2] }); }
             if (w.coat) { w.coat = false; S.blown = S.t; S.events.push({ type: 'reveal' }); }
-            if (w.gave >= TUNE.need[w.level]) { w.level++; if (S.rush) continue; w.limit = TUNE.carry[w.level]; if (s === 1) S.events.push({ type: 'limit', limit: w.limit }); }
+            if (w.gave >= TUNE.need[w.level]) { w.level++; w.limit = TUNE.carry[w.level]; if (s === 1) S.events.push({ type: 'limit', limit: w.limit }); }
           }
         } else w.sip = 0;
         if (!live) w.speed *= S.over > 0 || s !== S.winner ? .25 : .6;
@@ -848,8 +891,8 @@
           if (w.round > 0) { w.round -= dt; const a = w.side * 1.3, nx = P[l] / R, ny = P[l + 1] / R, nz = P[l + 2] / R, c = Math.cos(a), q = Math.sin(a), v = w.want, g = [v[0] * c + (ny * v[2] - nz * v[1]) * q, v[1] * c + (nz * v[0] - nx * v[2]) * q, v[2] * c + (nx * v[1] - ny * v[0]) * q]; for (let k = 0; k < 3; k++) h[k] += (g[k] - h[k]) * .5; flat(h, P[l], P[l + 1], P[l + 2]); }
         }
         const ox = P[l], oy = P[l + 1], oz = P[l + 2];
-        P[l] += h[0] * w.speed * dt; P[l + 1] += h[1] * w.speed * dt; P[l + 2] += h[2] * w.speed * dt;
-        dodge(w.lead, Math.min(.5, .34 * w.size), s === 1 && live); fix(w.lead); flat(h, P[l], P[l + 1], P[l + 2]); D[l] = h[0]; D[l + 1] = h[1]; D[l + 2] = h[2];
+        if (live && CITY) unstick(w, dt);
+        if (!(w.out && walkOut(w, dt))) { P[l] += h[0] * w.speed * dt; P[l + 1] += h[1] * w.speed * dt; P[l + 2] += h[2] * w.speed * dt; dodge(w.lead, Math.min(.5, .34 * w.size), s === 1 && live); } fix(w.lead); flat(h, P[l], P[l + 1], P[l + 2]); D[l] = h[0]; D[l + 1] = h[1]; D[l + 2] = h[2];
         w.mx = (P[l] - ox) / dt; w.my = (P[l + 1] - oy) / dt; w.mz = (P[l + 2] - oz) / dt; w.go = Math.hypot(w.mx, w.my, w.mz);
         const m = 1 - Math.exp(-dt * 5); for (let a = 0; a < 3; a++) { w.off[a] += (-h[a] * (w.rad * .28 + w.reach * .5) * Math.min(1, w.go / Math.max(1, w.speed * .6)) - w.off[a]) * m; w.c[a] = P[l + a] + w.off[a]; }
         const cl = R / Math.hypot(w.c[0], w.c[1], w.c[2]); w.c[0] *= cl; w.c[1] *= cl; w.c[2] *= cl;

@@ -17,10 +17,11 @@ for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) {
     }
     if (S.props.length < 500) throw new Error(`only ${S.props.length} things on the planet`);
     if (me.count < 10) throw new Error(`the test player only gathered ${me.count} in a minute, three times running`);
-    /* skip to the end: the last 45 seconds lift the carry limit and bring extra groups, then the round finishes there and then */
+    /* skip to the end: the last 45 seconds bring extra groups, then the round finishes there and then */
     S.t = S.TUNE.time - S.TUNE.rush.time; const before = S.humans; let most = 0;
     for (let i = 0; i < 60 * 70 && !S.over; i++) { S.step(1 / 60); most = Math.max(most, S.humans); S.events.length = 0; }
-    if (me.limit < 1000) throw new Error('there is still a carry limit in the last 45 seconds');
+    if (S.swarms.some(w => w && w.limit > Math.max(...S.TUNE.carry))) throw new Error('someone has no carry limit in the last 45 seconds');
+    if (me.carry > me.limit + 5) throw new Error(`the test player is carrying ${me.carry} with room for ${me.limit}`);
     if (most < before + 100) throw new Error(`no extra groups in the last 45 seconds (${before} then ${most})`);
     if (!S.over || S.t > S.TUNE.time + 1) throw new Error('the round did not end at the buzzer');
     console.log(`ok   ${S.place.name}: ${me.count} gathered, last stretch and finish`);
@@ -40,6 +41,21 @@ for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) {
     }
   } catch (e) { bad.push(`planet ${p}: ${e.message}`); }
   if (bad.length) { failed++; console.log('FAIL launch pads and trains: ' + bad.join('; ')); } else console.log(`ok   ${fired} launch pads and stations all work`);
+}
+/* nobody may get stuck: stand in spots shut in by buildings on every planet, push towards the ship the whole time, and you must get back out to a street */
+{
+  let tried = 0; const bad = [], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); let sd = 77; const rnd = () => (sd = sd * 48271 % 2147483647) / 2147483647;
+  for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) try {
+    const S = PlanetSim.create(4, { planet: p, sparse: .03 }), me = S.swarms[1], l = me.lead * 3, P = S.P; S.TUNE.time = 1e9; for (let s = 2; s < 8; s++) { S.swarms[s].alive = false; S.swarms[s].wait = 1e9; }
+    const kerb = q => Math.min(...S.net.segs.map(e => { const a = S.net.nodes[e.a].p, b = S.net.nodes[e.b].p, d = [0, 1, 2].map(k => b[k] - a[k]), t = Math.max(0, Math.min(1, [0, 1, 2].reduce((n, k) => n + (q[k] - a[k]) * d[k], 0) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1))); return Math.hypot(...[0, 1, 2].map(k => a[k] + d[k] * t - q[k])) - e.hw; }));
+    for (let i = 0, n = 0; i < 1500 && n < 4; i++) {
+      const z = rnd() * 2 - 1, a = rnd() * 6.2832, r = Math.sqrt(1 - z * z), q = [r * Math.cos(a) * S.R, z * S.R, r * Math.sin(a) * S.R]; if (kerb(q) < 1.5 || !S.penned(...q)) continue; n++; tried++;
+      for (let k = 0; k < 3; k++) P[l + k] = me.c[k] = q[k]; me.trail = []; me.out = me.jamAt = me.penAt = S.fly = null; let out = 0;
+      for (let f = 0; f < 60 * 10 && !out; f++) { const at = [P[l], P[l + 1], P[l + 2]], g = S.pads[0].p; S.steer([0, 1, 2].map(k => g[k] - at[k])); S.step(1 / 60); S.events.length = 0; if (S.fly || far(at, q) > 6 || (f % 12 === 0 && kerb(at) < .9)) out = 1; }
+      if (!out) bad.push(`${S.place.name}: held ${kerb(q).toFixed(1)} from the street`);
+    }
+  } catch (e) { bad.push(`planet ${p}: ${e.message}`); }
+  if (bad.length || tried < 20) { failed++; console.log(`FAIL getting stuck (${tried} tight spots): ` + bad.join('; ')); } else console.log(`ok   ${tried} tight spots between buildings, and none of them can hold you`);
 }
 /* the drawing library is cut down to what the game uses, so check that every part of it the code asks for is really there */
 try {
