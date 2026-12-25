@@ -72,9 +72,9 @@ const coatParts = C => [
 ];
 const coatShape = glue(coatParts([tan, tan2, '#a67c48']));
 const shipShape = glue([
-  [lathe([[.001, .42], [.7, .45], [1.5, .78], [1.72, .95], [1.5, 1.1], [.8, 1.3], [.001, 1.34]], 28), '#dfe4f5', 0], [new T.CylinderGeometry(1.73, 1.73, .14, 28), '#ffffff', 1, M4(0, .95, 0)],
-  [ball(16, 10), '#a8ecff', 0, M4(0, 1.3, 0, .78, .72, .78)], [ball(8, 5), '#ffffff', 0, M4(-.3, 1.75, .42, .13, .17, .08)],
-  ...Array.from({ length: 8 }, (_, i) => [ball(7, 5), '#ffe27a', 0, M4(Math.cos(i * .785) * 1.27, 1.2, Math.sin(i * .785) * 1.27, .12)]),
+  [lathe([[.001, .42], [.7, .45], [1.5, .78], [1.72, .95], [1.5, 1.1], [.8, 1.3], [.001, 1.34]], 28), '#dfe4f5', 0], [new T.CylinderGeometry(1.73, 1.73, .14, 28), '#ffffff', 2, M4(0, .95, 0)],
+  [ball(16, 10), '#a8ecff', 3, M4(0, 1.3, 0, .78, .72, .78)], [ball(8, 5), '#ffffff', 0, M4(-.3, 1.75, .42, .13, .17, .08)],
+  ...Array.from({ length: 8 }, (_, i) => [ball(7, 5), '#ffe27a', 3, M4(Math.cos(i * .785) * 1.27, 1.2, Math.sin(i * .785) * 1.27, .12)]),
   ...[0, 2.094, 4.189].map(a => [new T.CylinderGeometry(.07, .1, .6, 6), '#8f96b8', 0, M4(Math.cos(a) * 1.0, .28, Math.sin(a) * 1.0)])
 ]);
 const prism = (len, r) => { const g = new T.CylinderGeometry(r, r, len, 3).toNonIndexed(); g.applyMatrix4(new T.Matrix4().makeRotationX(-1.5708).multiply(new T.Matrix4().makeRotationZ(1.5708))); g.computeVertexNormals(); return g; };

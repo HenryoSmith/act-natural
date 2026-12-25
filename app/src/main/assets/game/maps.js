@@ -145,4 +145,17 @@
       dropLook: { smoke: 0, crate: 'bigsweet', chute: 'brolly', name: 'Giant sweet', near: 'A giant sweet is landing nearby!', far: 'A giant sweet is floating down', crowd: 'Sweet tooths!', join: 'Sweet tooths join you!', took: 'unwrapped the sweet' }
     }
   };
+
+  /* ---------- 1 to 8: landmarks for the first planets ---------- */
+  /* show: the centrepiece, in a square near your ship (left out, the planet's own main landmark goes there). sets: [half depth, half width, height, round?],
+     n of them dotted about. arch: what is strung across the streets */
+  const strung = (kind, main, side = main * .45) => ({ rnd, main: m }) => rnd() < (m ? main : side) ? kind : null;
+  P[1].sights = { show: ['treehouse', 2.6, 2.6, 6.4, 2.4], n: 11, sets: { lido: [2.7, 3.1, 3.4], bandstand: [2.4, 2.4, 3.9, 1], windmillW: [1.8, 1.9, 5], farmW: [2.8, 3.1, 2.1] }, noDoor: ['treehouse', 'lido', 'bandstand', 'windmillW', 'farmW'], arch: strung('archE', .4, .12) };
+  P[2].sights = { show: ['spireM', 2.1, 2.1, 14, 0], n: 14, sets: { craneM: [2.3, 2.3, 9], clockM: [2.3, 2.7, 8], screensM: [2.2, 2.2, 7.4], heliM: [2.1, 2.1, 7.2] }, noDoor: ['craneM', 'spireM', 'screensM'], arch: strung('archC', .55, .1) };
+  P[3].sights = { show: ['bigtop', 2.9, 2.9, 5.2, 2.7], n: 9, sets: { flume: [3.1, 2.7, 5.4], clownF: [1.7, 2.5, 5.8], waltz: [2.5, 2.5, 3.3, 1] }, noDoor: ['bigtop', 'flume', 'clownF', 'waltz'], arch: strung('archF', .6, .3) };
+  P[4].sights = { show: ['holokoi', 2.5, 2.5, 6, 2.4], n: 11, sets: { djstage: [2.5, 3.1, 5.6], arcadeN: [2, 2, 7.4], robotN: [1.7, 2, 7.6] }, noDoor: ['holokoi', 'djstage', 'robotN'], arch: strung('archN', .5, .16) };
+  P[5].sights = { n: 12, sets: { wizardM: [1.9, 1.9, 8.2, 1], joustM: [2.7, 3.3, 3.4], millM: [2.4, 2.6, 4.6], maypole: [2.4, 2.4, 5, 1] }, noDoor: ['joustM', 'maypole', 'millM'], arch: strung('archM', .6, .3) };
+  P[6].sights = { show: ['globeA', 2.4, 2.4, 6, 2.3], n: 11, sets: { fireA: [2.3, 2.7, 3.6], planeA: [3, 2.9, 5], caseA: [1.5, 2, 5.4] }, noDoor: ['globeA', 'planeA', 'fireA'], arch: strung('archA', .5, .08) };
+  P[7].sights = { arch: strung('archR', .6, .4) };
+  P[8].sights = { arch: strung('archS', .55, .3) };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

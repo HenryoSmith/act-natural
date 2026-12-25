@@ -98,6 +98,7 @@ function hideLogo(now) { const el = $('maplogo'); if (!el) return; clearTimeout(
 function landIn() {
   mode = 'intro'; aim = null; show(''); $('hud').classList.add('hide'); introHide = true; sim.pads[0].drop = 0; showLogo(planet);
   const me = sim.swarms[1], l = me.lead * 3; intro = { t: 0, start: [sim.P[l], sim.P[l + 1], sim.P[l + 2]], beat: -1 };
+  frameUp(true);                                             // again, now that the camera knows where you are landing
 }
 function cue(text, go) { const c = $('count3'); c.textContent = text; c.classList.toggle('go', !!go); c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); }
 function introStep(dt) {

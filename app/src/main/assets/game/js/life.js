@@ -89,6 +89,8 @@ function lightSetup() {
   for (const p of sim.props) { const l = L[p.look] || L[p.kind]; if (!l) continue; const k = p.box || p.sx0 ? 1 : p.size, c = l[0] === 'own' ? rgb(NEONCOL.signs[p.hue || 0]) : rgb(l[0]);
     if (l[1] && n < 1400) { stand(poolLights.instanceMatrix.array, n, p.x, p.y, p.z, ...p.dir, 0, l[1] * k, 1); lightHue.setXYZW(n, c[0], c[1], c[2], l[2]); p.pool = n++; }
     if (l[4] && h < 1400) { stand(halos.instanceMatrix.array, h, p.x, p.y, p.z, ...p.dir, (p.lift || 0) + (p.box ? p.tall * l[3] : p.sy0 ? p.sy0 * l[3] : l[3] * k), l[4] * k, 1); haloHue.setXYZW(h, c[0], c[1], c[2], l[5] ?? .8); p.halo = h++; } }
+  /* after dark, your ship and the town halls light up the ground around them too */
+  if (nightU.value > .3) for (const [q, c, r] of [[sim.pads[0].p, [.35, 1, .55], 5], ...sim.stations.map(t => [t.p, [1, .8, .5], 4.4])]) if (n < 1400) { stand(poolLights.instanceMatrix.array, n, ...q, q[1], q[2], q[0], 0, r, 1); lightHue.setXYZW(n++, ...c, .3); }
   poolLights.count = n; halos.count = h; poolLights.visible = n > 0; halos.visible = h > 0; poolLights.instanceMatrix.needsUpdate = halos.instanceMatrix.needsUpdate = lightHue.needsUpdate = haloHue.needsUpdate = true;
 }
 function lightOff(p) { if (p.pool !== undefined) { poolLights.instanceMatrix.array.fill(0, p.pool * 16, p.pool * 16 + 15); poolLights.instanceMatrix.needsUpdate = true; p.pool = undefined; } if (p.halo !== undefined) { halos.instanceMatrix.array.fill(0, p.halo * 16, p.halo * 16 + 15); halos.instanceMatrix.needsUpdate = true; p.halo = undefined; } }
