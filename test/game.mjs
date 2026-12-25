@@ -46,6 +46,11 @@ await test('menus open and stay on screen', async page => {
     check(wide <= 390, `${panel} is wider than the screen (${wide}px)`);
     await page.evaluate(id => document.getElementById(id).click(), close);
   }
+  /* the test version's map list: every planet is on it and can be reached */
+  await page.evaluate(() => { document.getElementById('mset').click(); document.getElementById('tpick').click(); });
+  const picker = await page.evaluate(() => { const L = document.getElementById('maplist'), r = L.getBoundingClientRect(), b = [...L.querySelectorAll('button')]; return { top: r.top, over: r.bottom - innerHeight, n: b.length - 1, wide: b.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent) }; });
+  check(picker.top >= 0 && picker.over <= 0, `the map list goes off the screen (${JSON.stringify(picker)})`); check(picker.n === PLANETS.length, `only ${picker.n} maps on the list`); check(!picker.wide.length, `map names cut off: ${picker.wide}`);
+  await page.evaluate(() => document.getElementById('maplist').classList.add('hide'));
   await page.evaluate(() => { document.getElementById('mset').click(); document.getElementById('howbtn').click(); document.getElementById('hoclose').click(); document.getElementById('setclose').click(); });
 });
 
