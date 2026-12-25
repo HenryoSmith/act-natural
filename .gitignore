@@ -13,3 +13,8 @@ node_modules
 __pycache__/
 *.nbc
 *.nbi
+
+ios/game/
+ios/Info.plist
+ios/*.xcodeproj
+ios/build/

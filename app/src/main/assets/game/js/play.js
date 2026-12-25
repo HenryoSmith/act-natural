@@ -165,7 +165,7 @@ function hud(dt) {
   if ((slow -= dt) > 0) return; slow = .32; if (plus) { shout('+' + plus); plus = 0; }
   const full = me.carry >= me.limit; say($('count'), String(me.count));
   { const g = $('megabar'), m = me.mega || 0; g.classList.toggle('hide', !(m > 0) || !live); if (m > 0) { say(g.children[1], String(Math.ceil(m))); g.lastElementChild.firstElementChild.style.width = (m / sim.TUNE.mega.time * 100).toFixed(1) + '%'; g.classList.toggle('low', m < 5); } }
-  { const left = Math.max(0, sim.TUNE.time - sim.t), el = $('timer'); say(el, clock(Math.ceil(left))); $('clock').classList.toggle('low', left < 30); $('clock').classList.toggle('tick', left < 10.5 && left > 0); if (live && left < 10.5 && Math.ceil(left) !== tickAt) { tickAt = Math.ceil(left); sfx('tick', { rate: left < 4 ? 1.34 : 1, v: left < 4 ? 3 : 0, exact: 1, line: 'warn' }); } }
+  { const left = Math.max(0, sim.limit - sim.t), el = $('timer'); say(el, clock(Math.ceil(left))); $('clock').classList.toggle('low', left < 30); $('clock').classList.toggle('tick', left < 10.5 && left > 0); if (live && left < 10.5 && Math.ceil(left) !== tickAt) { tickAt = Math.ceil(left); sfx('tick', { rate: left < 4 ? 1.34 : 1, v: left < 4 ? 3 : 0, exact: 1, line: 'warn' }); } }
   say($('held'), full ? 'Full!' : `${Math.max(0, me.carry)}/${me.limit}`); $('mine').classList.toggle('full', full); { const [a, b] = $('load').children, f = Math.min(1, me.belly / me.limit); a.style.width = Math.max(0, Math.min(1, me.carry / me.limit) - f) * 100 + '%'; b.style.width = f * 100 + '%'; } if (full) tell('full', 'Full! Run back to your ship', 2600);
   const rows = sim.stations.map(q => q.alive ? [me.count >= q.need ? 'ready' : '', String(q.need)] : ['out', 'Ours']), gb = $('goals'); while (gb.children.length < 3) { const e = document.createElement('span'); e.innerHTML = SHIELD('#2196ff', 14) + '<b style="display:contents"></b>'; gb.append(e); }
   [...gb.children].forEach((e, i) => { const q = rows[i]; e.style.display = q ? '' : 'none'; if (!q) e.classList.add('hide'); else { e.className = q[0]; say(e.lastElementChild, q[1]); } });
@@ -188,7 +188,7 @@ function tick(dt) {
     let x = 0, y = 0; for (const k of keys) { x += KEY[k][0]; y += KEY[k][1]; } if (x || y) { const l = Math.hypot(x, y); aim = [x / l, y / l]; }
     if (aim && !sim.over) sim.steer([Rt.x * aim[0] + F.x * aim[1], Rt.y * aim[0] + F.y * aim[1], Rt.z * aim[0] + F.z * aim[1]]);
   }
-  if (mode !== 'rest' && mode !== 'menu' && mode !== 'crew' && mode !== 'fly' && mode !== 'intro') { const n = dt > .02 ? 2 : 1; for (let i = 0; i < n; i++) try { sim.step(dt / n); } catch (err) { logErr('step', err && err.message, err && err.stack); } }      // a slip in the rules goes in the error report instead of stopping the screen
+  if (mode !== 'rest' && mode !== 'offer' && mode !== 'menu' && mode !== 'crew' && mode !== 'fly' && mode !== 'intro') { const n = dt > .02 ? 2 : 1; for (let i = 0; i < n; i++) try { sim.step(dt / n); } catch (err) { logErr('step', err && err.message, err && err.stack); } }      // a slip in the rules goes in the error report instead of stopping the screen
   for (const e of sim.events) {
     const at = u => [sim.P[u * 3], sim.P[u * 3 + 1], sim.P[u * 3 + 2]], k = e.type;
     if (k === 'catch' && e.to === 1) { if (e.from > 1) RS.stolen++; else RS.caught++; }

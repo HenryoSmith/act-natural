@@ -15,7 +15,7 @@ window.menuIntro = () => { const m = $('menu'); if (!m || m.classList.contains('
   const skip = () => { if (performance.now() - introT > 2000) return; for (const a of m.getAnimations ? m.getAnimations({ subtree: true }) : []) { const t = a.effect && a.effect.getTiming && a.effect.getTiming(); if (t && t.iterations !== Infinity) try { a.finish(); } catch (e) {} } };
   m.addEventListener('pointerdown', skip, { once: true, capture: true }); };
 addEventListener('resize', menuLayout);
-const show = id => { if (id === 'menu') { menuLayout(); paintNext(); paintCash(); } else $('menu').classList.remove('intro'); if (id === 'levels') $('levels').classList.remove('warp'); for (const s of ['menu', 'levels', 'rest', 'end', 'crew']) $(s).classList.toggle('hide', s !== id); $('hud').classList.toggle('hide', outside()); if (id !== 'end') $('end').classList.remove('on'); };
+const show = id => { if (id === 'menu') { menuLayout(); paintNext(); paintCash(); } else $('menu').classList.remove('intro'); if (id === 'levels') $('levels').classList.remove('warp'); for (const s of ['menu', 'levels', 'rest', 'offer', 'end', 'crew']) $(s).classList.toggle('hide', s !== id); $('hud').classList.toggle('hide', outside()); if (id !== 'end') $('end').classList.remove('on'); };
 const clock = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const held = () => { try { return JSON.parse(store.get('planet-held') || '[]'); } catch { return []; } }, perkOf = () => [];
 function choose(p) { planet = p; setup(20261217 + p, p); C.set(.3, .35, 1).normalize(); frameUp(true); }
@@ -29,14 +29,14 @@ const PNAME = p => PlanetSim.PLANETS[p].name;
 const FREE = [1, 2, 3, 6];
 const PACKS = [
   { id: 'horror', name: 'Horror', maps: [7, 13], soon: [] },
-  { id: 'neon', name: 'Neon', maps: [4, 10], soon: ['Arcade World'] },
+  { id: 'neon', name: 'Neon', maps: [4, 10], soon: [] },
   { id: 'time', name: 'Time Travel', maps: [5, 11, 15], soon: [] },
   { id: 'show', name: 'Showtime', maps: [8, 16], soon: [] },
   { id: 'snow', name: 'Sugar and Snow', maps: [12, 14], soon: [] },
   { id: 'mega', name: 'Mega City', maps: [9], soon: [] }
 ];
-const OWNER = true;   // test build: every pack is unlocked. Set to false before release.
-const ownsPack = id => store.get('an-locked') !== '1' && (OWNER || jget('an-packs', []).includes(id));
+const OWNER = TEST_BUILD;   // in the test version every pack is unlocked. In the store versions packs have to be bought (js/shop.js)
+const ownsPack = id => (OWNER && store.get('an-locked') !== '1') || jget('an-packs', []).includes(id);
 const openMaps = () => [...FREE.slice(0, prog.n), ...PACKS.filter(k => ownsPack(k.id)).flatMap(k => k.maps)];
 const jget = (k, d) => { try { const v = JSON.parse(store.get(k)); return v == null ? d : v; } catch { return d; } }, jset = (k, v) => store.set(k, JSON.stringify(v));
 const fmt = n => Math.round(n).toLocaleString('en-GB');
@@ -74,7 +74,7 @@ function galaxyShow() {
   const planetRow = p => { const s = st[p] || 0; return item(p === nx ? 'nx' : '', MAPC[p] || '#fff', '', PNAME(p), fresh === p ? 'Just discovered!' : p === nx ? 'Next stop' : s === 3 ? 'Mastered' : `${s} of 3 stars`, s); };
   const section = (title, tag, on, rows) => `<h3 class="ghead"><span>${title}</span><em class="${on ? 'on' : ''}">${tag}</em></h3><ol>${rows}</ol>`;
   let html = section('Home Galaxy', 'Free', true, FREE.map((p, k) => k < n ? planetRow(p) : item('lock', '#fff', '?', 'Undiscovered', k === n ? `Win on ${PNAME(FREE[n - 1])} to discover` : 'Further out in the galaxy')).join(''));
-  for (const k of PACKS) { const has = ownsPack(k.id); html += section(`${k.name} pack`, has ? 'Unlocked' : 'Locked', has, k.maps.map(p => has ? planetRow(p) : item('lock', '#fff', LOCK_SVG, PNAME(p), 'In this pack')).join('') + k.soon.map(t => item('lock soon', '#fff', '?', t, 'Coming soon')).join('')); }
+  for (const k of PACKS) { const has = ownsPack(k.id); const price = TILL.prices[SKU(k.id)], tag = has ? 'Unlocked' : TILL.busy === SKU(k.id) ? 'One moment…' : price ? `<button class="gbuy" data-id="${k.id}" aria-label="Buy the ${k.name} pack for ${price}">${price}</button>` : 'Locked'; html += section(`${k.name} pack`, tag, has,  k.maps.map(p => has ? planetRow(p) : item('lock', '#fff', LOCK_SVG, PNAME(p), 'In this pack')).join('') + k.soon.map(t => item('lock soon', '#fff', '?', t, 'Coming soon')).join('')); }
   $('galist').innerHTML = html;
   $('gasum').textContent = `${open.length} planet${open.length === 1 ? '' : 's'} in your tour · ${open.reduce((a, p) => a + (st[p] || 0), 0)} of ${open.length * 3} stars`;
 }
@@ -155,7 +155,7 @@ $('howbtn').onclick = () => { $('hoagain').textContent = 'Replay the tutorial'; 
 $('hoclose').onclick = () => $('howto').classList.add('hide');
 $('hoagain').onclick = () => { store.set('an-tut', ''); $('hoagain').textContent = 'It will run in your next round'; };
 let RS = { caught: 0, stolen: 0, crews: 0 }, lastStand = [];
-function begin() { RS = { caught: 0, stolen: 0, crews: 0, mega: 0 }; $('view').classList.remove('lost'); $('again').classList.remove('nudge'); mode = 'play'; aim = null; show(''); coachStart(); if (!coach) toast(theme.hello, 2400); }
+function begin() { RS = { caught: 0, stolen: 0, crews: 0, mega: 0 }; $('view').classList.remove('lost'); $('again').classList.remove('nudge'); mode = 'play'; aim = null; show(''); sim.ask = offerTime; coachStart(); if (!coach) toast(theme.hello, 2400); }
 function start(p) { coachOff(); wakeSound(); const v = $('view'); v.style.transition = 'none'; v.classList.remove('lost'); void v.offsetWidth; requestAnimationFrame(() => { v.style.transition = ''; }); planet = typeof p === 'number' ? p : tourPlan(); tourBegin(planet); setup((Math.random() * 1e9) | 0, planet, []); frameUp(true); landIn(); }
 /* leave most of them behind, squeeze a few back into the ship, and go */
 let fly = null;
@@ -202,20 +202,20 @@ paintCash(); paintNext(); applyLook(); $('mplay').onclick = () => go(tourPlan())
 $('mboard').onclick = () => { $('maplist').classList.add('hide'); $('lbscreen').classList.remove('hide'); $('lbscreen').scrollTop = 0; lbShow(lbTab); };
 $('lbclose').onclick = () => { $('menu').scrollLeft = 0; $('lbscreen').classList.add('hide'); $('lbnamebox').classList.add('hide'); };
 $('lbname').onclick = () => { const box = $('lbnamebox'), inp = $('lbnameinput'); box.classList.toggle('hide'); inp.value = store.get('an-name') || ''; if (!box.classList.contains('hide')) inp.focus(); };
-$('lbnamesave').onclick = () => { const c = $('lbnameinput').value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (c.length < 2) { $('lbnameinput').focus(); return; } store.set('an-name', c); $('lbnamebox').classList.add('hide'); Promise.all(Object.keys(PlanetSim.PLANETS).map(n => bestOf(+n) > 0 ? lbSubmit(+n, bestOf(+n)).catch(() => {}) : 0)).then(() => lbShow(lbTab)); };
+$('lbnamesave').onclick = () => { const c = $('lbnameinput').value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (c.length < 2) { $('lbnameinput').focus(); return; } vet(c, $('lbnameinput'), () => { store.set('an-name', c); $('lbnamebox').classList.add('hide'); Promise.all(Object.keys(PlanetSim.PLANETS).map(n => bestOf(+n) > 0 ? lbSubmit(+n, bestOf(+n)).catch(() => {}) : 0)).then(() => lbShow(lbTab)); }); };
 const mapPicker = () => { $('lbscreen').classList.add('hide'); const L = $('maplist'); if (!L.childElementCount) { L.innerHTML = '<h3>Choose a map</h3>'; for (const [n, pl] of Object.entries(PlanetSim.PLANETS)) { const b = document.createElement('button'); b.className = 'soft'; b.style.setProperty('--c', MAPC[n] || '#fff'); b.innerHTML = '<i></i>'; b.append(pl.name); b.onclick = () => go(+n); L.append(b); } const x = document.createElement('button'); x.className = 'soft shut'; x.textContent = 'Back'; x.onclick = () => L.classList.add('hide'); L.append(x); } L.scrollTop = 0; L.classList.toggle('hide'); };
 $('next').onclick = garrison; $('pause').onclick = pause; $('resume').onclick = resume;
 const armTap = (b, ask, fn) => { if (b.dataset.armed) { clearTimeout(+b.dataset.armed); delete b.dataset.armed; b.textContent = b.dataset.label; b.classList.remove('armed'); fn(); return; } b.dataset.label = b.dataset.label || b.textContent; b.textContent = ask; b.classList.add('armed'); b.dataset.armed = setTimeout(() => { delete b.dataset.armed; b.textContent = b.dataset.label; b.classList.remove('armed'); }, 2600); };
 function goMenu() { coachOff(); hideLogo(1); mode = 'menu'; aim = null; keys.clear(); stick = null; $('stick').style.opacity = 0; for (const id of ['feed', 'count3']) { const e = $(id); if (e) e.classList.remove('on', 'go', 'show'); } $('feed').textContent = ''; show('menu'); try { window.menuIntro(); } catch {} }
-const showLock = () => { $('tlock').textContent = store.get('an-locked') === '1' ? 'Packs: locked' : 'Packs: unlocked'; };
+const showLock = () => { if (!TEST_BUILD) return; $('tlock').textContent = store.get('an-locked') === '1' ? 'Packs: locked' : 'Packs: unlocked'; };
 const openSettings = () => { showLock(); $('setname').value = store.get('an-name') || ''; $('setver').textContent = `Act Natural! · ${BUILD}`; showMute(); $('reportbox').classList.add('hide'); $('setscreen').classList.remove('hide'); $('setscreen').scrollTop = 0; };
-$('mset').onclick = openSettings; $('tpick').onclick = () => { $('setscreen').classList.add('hide'); $('maplist').classList.add('hide'); mapPicker(); }; $('tcash').onclick = () => { prog.cash = prog.cash + 1000; sfx('coin'); }; $('tall').onclick = () => { prog.n = FREE.length; paintNext(); sfx('coin'); }; $('psettings').onclick = openSettings; $('tlock').onclick = () => { store.set('an-locked', store.get('an-locked') === '1' ? '' : '1'); store.set('an-next', ''); showLock(); paintNext(); sfx('coin'); };
+$('mset').onclick = openSettings; $('tpick').onclick = () => { $('setscreen').classList.add('hide'); $('maplist').classList.add('hide'); mapPicker(); }; $('tcash').onclick = () => { prog.cash = prog.cash + 1000; sfx('coin'); }; $('tall').onclick = () => { prog.n = FREE.length; paintNext(); sfx('coin'); }; $('psettings').onclick = openSettings; $('tlock').onclick = () => { store.set('an-locked', store.get('an-locked') === '1' ? '' : '1'); jset('an-packs', []); store.set('an-next', ''); showLock(); paintNext(); sfx('coin'); };
 $('setclose').onclick = () => $('setscreen').classList.add('hide');
 $('pmenu').onclick = () => armTap($('pmenu'), 'Tap to quit', goMenu);
 $('restart').onclick = () => armTap($('restart'), 'Tap again to restart', () => { show(''); start(planet); });
 $('endmenu').onclick = goMenu;
-$('setnamesave').onclick = () => { const c = $('setname').value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (c.length < 2) { $('setname').focus(); return; } store.set('an-name', c); $('setname').value = c; const b = $('setnamesave'); b.textContent = 'Saved!'; setTimeout(() => b.textContent = 'Save', 1400); for (const n of Object.keys(PlanetSim.PLANETS)) { const v = bestOf(+n); if (v > 0) lbSubmit(+n, v).catch(() => {}); } };
-$('resetall').onclick = () => armTap($('resetall'), 'Sure?', () => { try { for (const k of Object.keys(localStorage)) if (/^(planet-best|planet-held|an-best-|an-games|an-wins|an-streak|an-bosses|an-cash|an-own|an-wear|an-tut|an-tour|an-free|an-locked|an-packs|an-stars|an-played|an-fresh|an-next|an-last|an-day|an-stats|an-mis|an-ach|an-new|an-code|an-peak)/.test(k)) localStorage.removeItem(k); } catch {} applyLook(); paintCash(); paintNext(); const b = $('resetall'); b.textContent = 'Done'; setTimeout(() => b.textContent = 'Reset', 1600); });
+$('setnamesave').onclick = () => { const c = $('setname').value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (c.length < 2) { $('setname').focus(); return; } vet(c, $('setname'), () => { store.set('an-name', c); $('setname').value = c; const b = $('setnamesave'); b.textContent = 'Saved!'; setTimeout(() => b.textContent = 'Save', 1400); for (const n of Object.keys(PlanetSim.PLANETS)) { const v = bestOf(+n); if (v > 0) lbSubmit(+n, v).catch(() => {}); } }); };
+$('resetall').onclick = () => armTap($('resetall'), 'Sure?', () => { try { for (const k of Object.keys(localStorage)) if (/^(planet-best|planet-held|an-best-|an-games|an-wins|an-streak|an-bosses|an-cash|an-own|an-wear|an-tut|an-tour|an-free|an-locked|an-stars|an-played|an-fresh|an-next|an-last|an-day|an-stats|an-mis|an-ach|an-new|an-code|an-peak)/.test(k)) localStorage.removeItem(k); } catch {} applyLook(); paintCash(); paintNext(); const b = $('resetall'); b.textContent = 'Done'; setTimeout(() => b.textContent = 'Reset', 1600); });
 $('report').onclick = () => { const txt = report(), box = $('reportbox'), b = $('report'); box.value = txt; const done = () => { b.textContent = 'Copied! Paste it into the chat'; }; const fall = () => { box.classList.remove('hide'); box.focus(); box.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} b.textContent = ok ? 'Copied! Paste it into the chat' : 'Press and hold the text to copy it'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fall); else fall(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); restSound(); } else wakeSound(); });
 function feed(t, ms = 1700) { const box = $('feed'); if (box.lastElementChild && box.lastElementChild.textContent === t) return; const d = document.createElement('div'); d.textContent = t; box.append(d); while (box.children.length > 2) box.firstElementChild.remove(); requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 300); }, Math.max(1800, ms + 600)); }
@@ -249,9 +249,9 @@ function finish(win, by, why = '') { coachOff(!!coach && coach.i >= 3);
   else { sfx('lose'); buzz([200, 100, 300]); $('view').classList.add('lost'); }
   if (win && !held().includes(planet)) store.set('planet-held', JSON.stringify([...held(), planet]));
   const parts = [['Humans hypnotised', RS.caught + RS.stolen, 1], ['Crews swallowed', RS.crews, 25], ['Town halls', sim.fell, 50]]; if (win) parts.push(['Victory', 1, 200]);
-  const score = parts.reduce((a, p) => a + p[1] * p[2], 0), key = 'an-best-' + planet, prev = +store.get(key) || 0, record = score > prev, games = (+store.get('an-games') || 0) + 1, wins = (+store.get('an-wins') || 0) + (win ? 1 : 0), streak = win ? (+store.get('an-streak') || 0) + 1 : 0;
+  const score = parts.reduce((a, p) => a + p[1] * p[2], 0), normal = RS.par ?? score, key = 'an-best-' + planet, prev = +store.get(key) || 0, record = normal > prev, games = (+store.get('an-games') || 0) + 1, wins = (+store.get('an-wins') || 0) + (win ? 1 : 0), streak = win ? (+store.get('an-streak') || 0) + 1 : 0;
   const rw = reward(win, score, record, prev, [true, allHalls, RS.crews >= 1]);
-  if (record) store.set(key, String(score)); store.set('an-games', games); store.set('an-wins', wins); store.set('an-streak', streak); store.set('an-peak', String(Math.max(num('an-peak'), win1.peak)));
+  if (record) store.set(key, String(normal)); store.set('an-games', games); store.set('an-wins', wins); store.set('an-streak', streak); store.set('an-peak', String(Math.max(num('an-peak'), win1.peak)));
   { const g = goalsAfter({ win, hyp: RS.caught + RS.stolen, crews: RS.crews, halls: sim.fell, sweep: allHalls, score, secs: t, mega: RS.mega, streak, planet }); rw.won = g.won; }
   const cnt = {}; for (const [q, c] of lastStand) cnt[q] = c; cnt[1] = me.count; if (!win) for (let q = 2; q < CHIEF; q++) if (sim.swarms[q].alive) cnt[q] = sim.swarms[q].count; const order = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a]); const place = order.indexOf(1) + 1, first = order[0] === 1 ? order[1] : order[0];
   const had = lastFight, round = sim;
@@ -265,7 +265,7 @@ function finish(win, by, why = '') { coachOff(!!coach && coach.i >= 3);
     if (place > 3) { const li = document.createElement('li'); li.className = 'me'; li.style.setProperty('--c', '#3ddc6a'); li.innerHTML = `<i>${place}</i><span>You</span><b>${me.count}</b>`; pod.append(li); }
     const st = $('stars').children; [...st].forEach(x => x.className = ''); $('stars').classList.toggle('hide', !win);
     const tally = $('tally'); tally.replaceChildren(...parts.map(([a, n, m]) => { const d = document.createElement('div'); d.innerHTML = `<span></span><b>0</b>`; d.firstChild.textContent = a === 'Town halls' ? `${n}/${sim.stations.length} town halls taken` : m > 1 && n !== 1 ? `${a} ×${m}` : a; d.dataset.v = n * m; return d; }));
-    $('score').textContent = '0'; $('lbline').textContent = ''; $('namebox').classList.add('hide'); $('newbest').className = ''; $('bestline').textContent = ''; $('career').textContent = `Played ${games} · Won ${wins}` + (streak > 1 ? ` · ${streak} wins in a row` : '');
+    $('score').textContent = '0'; $('lbline').textContent = ''; $('namebox').classList.add('hide'); $('newbest').className = ''; $('dbl').classList.add('hide'); $('bestline').textContent = ''; $('career').textContent = `Played ${games} · Won ${wins}` + (streak > 1 ? ` · ${streak} wins in a row` : '');
     const gap = $('gap'); gap.classList.toggle('hide', win || !first); if (!win && first) { const top = cnt[order[0]], k = Math.max(.04, Math.min(1, cnt[1] / Math.max(1, top))); gap.firstElementChild.style.width = '0%'; gap.lastElementChild.textContent = order[0] === 1 ? '' : `${top - cnt[1]} short of 1st place`; setTimeout(() => gap.firstElementChild.style.width = (k * 100).toFixed(0) + '%', 600); }
     $('next').classList.toggle('hide', !win); $('next').textContent = `Fly to ${PNAME(rw.next)}`; $('again').classList.toggle('hide', win); $('again').textContent = 'Try again'; $('cashrow').classList.add('hide'); $('cashgot').textContent = '+0'; $('cashwhy').textContent = ''; { const d = $('discover'); d.classList.add('hide'); if (rw.found) { d.innerHTML = `New planet discovered: <b></b>`; d.lastElementChild.textContent = PNAME(rw.found); d.style.setProperty('--c', MAPC[rw.found] || '#ffd23f'); } }
     show('end'); requestAnimationFrame(() => end.classList.add('on'));
@@ -273,11 +273,11 @@ function finish(win, by, why = '') { coachOff(!!coach && coach.i >= 3);
     else await wait(500);
     let run = 0; for (const d of tally.children) { d.classList.add('on'); const v = +d.dataset.v; await countUp(d.lastElementChild, v, Math.min(700, 250 + v * 2), k => sfx('count', { rate: .9 + k * .6, exact: 1 })); run += v; await countUp($('score'), run, 280); await wait(120); }
     if (record) { $('newbest').className = 'on'; $('bestline').textContent = prev ? `Old best ${prev}` : 'First score on ' + sim.place.name; tune('horn', [392, 494, 587, 784], .1, -3); tune('bell', [784, 988, 1175, 1568], .1, -4, { after: .1 }); buzz([30, 30, 30, 30, 80]); confetti(win ? 140 : 70, .25); }
-    else { $('bestline').textContent = prev ? `Best ${prev} · ${prev - score} short` : 'Catch some humans to set a score'; }
+    else { $('bestline').textContent = prev ? `Best ${prev} · ${prev - normal} short` : 'Catch some humans to set a score'; }
     { const cr = $('cashrow'); cr.classList.remove('hide'); $('cashwhy').textContent = rw.why.join(' · '); const coin = () => sfx('coin', { gap: .06, v: -2 }); await countUp($('cashgot'), rw.c, Math.min(900, 300 + rw.c * 3), coin, '+'); tune('bell', [1047], 0, -3);
-      let cash = rw.c, bonus = 0; for (const w of rw.won) { await wait(250); if (sim !== round || mode !== 'end') return; await prizeShow(w); if (sim !== round || mode !== 'end') return; bonus += w.pay; $('cashwhy').textContent = [...rw.why, `Goals +${bonus}`].join(' · '); await countUp($('cashgot'), cash + w.pay, 500, coin, '+', cash); cash += w.pay; } if (rw.found) { await wait(250); $('discover').classList.remove('hide'); tune('bell', [523, 659, 784, 1047, 1319], .08, 0); confetti(90, .3); buzz([30, 30, 30, 80]); } }
+      let cash = rw.c, bonus = 0; for (const w of rw.won) { await wait(250); if (sim !== round || mode !== 'end') return; await prizeShow(w); if (sim !== round || mode !== 'end') return; bonus += w.pay; $('cashwhy').textContent = [...rw.why, `Goals +${bonus}`].join(' · '); await countUp($('cashgot'), cash + w.pay, 500, coin, '+', cash); cash += w.pay; } if (rw.found) { await wait(250); $('discover').classList.remove('hide'); tune('bell', [523, 659, 784, 1047, 1319], .08, 0); confetti(90, .3); buzz([30, 30, 30, 80]); } if (sim === round && mode === 'end') offerDouble(cash); }
     if (!win) $('again').classList.add('nudge');
-    { const pl = planet, sc = score, lbl = $('lbline'); lbTab = pl; const send = () => { lbl.textContent = 'Saving to the leaderboard…'; lbSubmit(pl, sc).then(r => lbl.textContent = `You're #${r} on ${sim.place.name}`, () => lbl.textContent = 'Leaderboard offline'); };
+    { const pl = planet, sc = normal, lbl = $('lbline'); lbTab = pl; const send = () => { lbl.textContent = 'Saving to the leaderboard…'; lbSubmit(pl, sc).then(r => lbl.textContent = `You're #${r} on ${sim.place.name}` + (RS.par == null ? '' : ` (${sc} at 4:00)`), () => lbl.textContent = 'Leaderboard offline'); };
       if (sc > 0) { if (store.get('an-name')) send(); else askName(send); } }
   }, win ? 2300 : 1500);
 }

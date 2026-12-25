@@ -126,12 +126,12 @@
     }
   };
 
-  /* ---------- 14: Candyland ---------- */
+  /* ---------- 14: Sweetopia ---------- */
   /* the ground changes flavour on each side of the planet: strawberry, mint, lemon, blueberry, peach and parma violet */
   const TREATS = ['donutS', 'iceS', 'sweetS'], GINGER = ['gingA', 'gingB', 'gingC'], SUGARY = { gingA: 1.75, gingB: 1.85, gingC: 1.7, donutS: 1.8, iceS: 1.9, sweetS: 1.8, cupH: 1.75, jellyH: 1.55, chocB: 3, cakeT: 2.7, macT: 2.7, popK: 1.45 };
   const sugary = (rnd, k) => [k, SUGARY[k] * (.93 + rnd() * .2)];
   P[14] = {
-    name: 'Candyland', boss: 'the Sugar King', city: 1, racers: crews(['Crumble', 'Nutmeg', 'Toffee', 'Fudge', 'Truffle', 'Sprinkle']), grid: { cut: .34, bend: 2.8, bendMain: 1.5, jitter: 2.4 },
+    name: 'Sweetopia', boss: 'the Sugar King', city: 1, racers: crews(['Crumble', 'Nutmeg', 'Toffee', 'Fudge', 'Truffle', 'Sprinkle']), grid: { cut: .34, bend: 2.8, bendMain: 1.5, jitter: 2.4 },
     tune: tune({ gumS: [40, 0], caneS: [40, 0], sweetW: [50, 0], lampC: [50, 0], icevanC: [90, 2], flossA: [160, 0], island: [160, 0], rollC: [180, 5], milkF: [200, 0] }, { drop: { ...DROP, gap: 14 }, cart: CART }),
     kit: {
       carts: 1, drops: 1, lamp: 'lampC', cart: 'sweetW', hydrant: 'gumS', launch: 'jellypad', car: 'icevanC', bus: 'rollC', cells: { cup: 1, launch: 5, square: 5, set: 26, park: 8 }, square: [['milkF', 1.2, 2.8]], cup: ['bigcake', 3, 3, 8.6, 2.8], court: ['flossA', 'lampC'],

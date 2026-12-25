@@ -1,0 +1,51 @@
+# the iPhone app. XcodeGen turns this into an Xcode project (.github/workflows/store-ios.yml does it for you, no Mac needed)
+name: ActNatural
+options:
+  bundleIdPrefix: com.actnatural
+  deploymentTarget: { iOS: "16.0" }
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads
+    majorVersion: 13.0.0
+targets:
+  ActNatural:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Assets.xcassets
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: game
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: GoogleMobileAds
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Act Natural!
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSApplicationCategoryType: public.app-category.action-games
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: { UIColorName: Night }
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Google's own sample advert number, which never earns money. Swap it for yours from AdMob before launch (it isn't secret)
+        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
+        RewardedAdUnit: ca-app-pub-3940256099942544/1712485313
+        SKAdNetworkItems:
+          - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.actnatural.game
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        OTHER_LDFLAGS: "$(inherited) -ObjC"

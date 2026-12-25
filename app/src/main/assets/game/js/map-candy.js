@@ -1,4 +1,4 @@
-// Candyland (planet 14): chocolate roads, gingerbread houses, candyfloss trees and a birthday cake the size of a tower
+// Sweetopia (planet 14): chocolate roads, gingerbread houses, candyfloss trees and a birthday cake the size of a tower
 {
   const BISC = '#d9914c', BISC2 = '#c27a3a', ICING = '#ffffff', CHOC = '#6b3a22', CHOC2 = '#8a5030', CREAMC = '#fff3dc', PINK = '#ff8fc4', ROSE = '#ff5a9a', MINTC = '#7fe8bc', SKYC = '#7fd0ff', LEMON = '#ffe05a', LILAC = '#c79bff', TANG = '#ff9a4a', RED = '#ff3f58', WAFER = '#e8b56a', WAFER2 = '#d49a4c', STICK = '#fff6ea', CANDY = [PINK, MINTC, LEMON, SKYC, LILAC, TANG], SPONGE = '#ffd48a';
   const bit = (x, y, z, r, c, ry = r) => [new T.IcosahedronGeometry(1, 0), c, 0, M4(x, y, z, r, ry, r)], dotty = (x, y, z, r, c) => [lampG, c, 0, M4(x, y, z, r)];
@@ -108,6 +108,6 @@
     cast: { gingA: ['box', 1.08, .9, .98], gingB: ['box', 1.08, .9, .98], gingC: ['box', 1.08, .9, .98], donutS: ['box', 1.03, .8, 1], iceS: ['box', 1.03, .8, 1], sweetS: ['box', 1.03, .8, 1], cupH: ['drum', .95, .72, .95], jellyH: ['drum', .85, .75, .85], chocB: ['box', .97, .97, .58], cakeT: ['box', 1, .95, 1], macT: ['drum', .95, .92, .95], popK: ['box', .84, .75, .84], bigcake: ['drum', .7, .7, .7], candyC: ['box', .72, .5, .66], gumball: ['drum', .75, .9, .75], chocfall: ['drum', .75, .45, .75], jbear: ['drum', .55, .85, .5], lollywood: ['drum', .55, .5, .55], sweetfac: ['box', .72, .5, .55], carousC: ['drum', .97, .8, .97], sundae: ['drum', .7, .75, .7], allsort: ['box', .7, .65, .7], rainbowB: ['box', .82, .5, .3] },
     loose: { ...Object.fromEntries(['lampC', 'lampCb', 'lampCc'].map(k => [k, [['box', .04, 1.6, .04], ['disc', .36, 1.9]]])), ...Object.fromEntries(['flossA', 'flossB', 'flossC'].map(k => [k, [['disc', .72, 1.5]]])), caneS: [['box', .07, 1.2, .07]], icevanC: [['box', .5, 1.1, .92]], rollC: [['box', .52, 1.25, 1.45]], islandC: [['disc', .7, 2]], milkF: [['drum', .75, 2.3, .75]] },
     blob: { milkF: 1.4, lampC: .4, flossA: .8, caneS: .35, gumS: .6, sweetW: .7, icevanC: 1.1, rollC: 1.6 },
-    logo: () => `<div class="lg14"><b data-t="CANDYLAND">${[...'CANDYLAND'].map((c, i) => `<span class="k${i % 5}">${c}</span>`).join('')}</b><i></i><i></i></div>`
+    logo: () => `<div class="lg14"><b data-t="SWEETOPIA">${[...'SWEETOPIA'].map((c, i) => `<span class="k${i % 5}">${c}</span>`).join('')}</b><i></i><i></i></div>`
   });
 }

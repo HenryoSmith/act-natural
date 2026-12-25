@@ -6,6 +6,8 @@
         android:label="Act Natural!"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
+        android:appCategory="game"
+        android:enableOnBackInvokedCallback="true"
         android:hardwareAccelerated="true"
         android:theme="@style/GameTheme">
         <activity

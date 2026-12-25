@@ -40,7 +40,7 @@ jobs:
       - id: gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10.2'
+          gradle-version: '8.13'
 
       - id: key
         name: Unpack signing key
@@ -56,7 +56,7 @@ jobs:
           KEY_ALIAS: actnatural
         run: |
           set -o pipefail
-          ok=0; for try in 1 2 3 4; do if gradle :app:assembleRelease -PversionCode=${{ github.run_number }} --no-daemon --console=plain 2>&1 | tee build.log; then ok=1; break; fi; grep -q "status code 429\|Could not GET\|timed out" build.log || break; echo "Download hiccup, retrying in $((try*30))s"; sleep $((try*30)); done
+          ok=0; for try in 1 2 3 4; do if gradle :app:assemblePhoneRelease -PversionCode=${{ github.run_number }} --no-daemon --console=plain 2>&1 | tee build.log; then ok=1; break; fi; grep -q "status code 429\|Could not GET\|timed out" build.log || break; echo "Download hiccup, retrying in $((try*30))s"; sleep $((try*30)); done
           if [ $ok = 0 ]; then
             msg=$(grep -E "error:|What went wrong|FAILURE|Could not|> " build.log | head -40 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
             echo "::error title=Gradle build failed::$msg"
@@ -67,7 +67,7 @@ jobs:
         name: Name the APK
         run: |
           test -n "$KEYSTORE_FILE" || { echo "::error::Add the KEYSTORE_B64 and KEYSTORE_PASSWORD secrets in Settings > Secrets and variables > Actions"; exit 1; }
-          cp app/build/outputs/apk/release/app-release.apk act-natural-1.0.${{ github.run_number }}.apk
+          cp app/build/outputs/apk/phone/release/app-phone-release.apk act-natural-1.0.${{ github.run_number }}.apk
 
       - id: release
         uses: softprops/action-gh-release@v2

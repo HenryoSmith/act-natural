@@ -75,10 +75,10 @@ function goalsOpen() { awardCheck(); $('goalsp').classList.remove('hide'); $('go
 $('mgoals').onclick = goalsOpen; $('glclose').onclick = () => $('goalsp').classList.add('hide'); for (const b of $('gltabs').children) b.onclick = () => { glTab = b.dataset.t; goalsPaint(); };
 
 /* ---------- online backup: a long random code is the only key to your save ---------- */
-const SAVED = /^(planet-best|planet-held|an-)/, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const SAVED = /^(planet-best|planet-held|an-)/, OURS = /^an-(code|packs|paid)$/, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const pretty = c => c.replace(/(.{4})(?=.)/g, '$1-');
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(16))].map(n => LETTERS[n % 32]).join('');
-const saveData = () => { const o = {}; try { for (const k of Object.keys(localStorage)) if (SAVED.test(k) && k !== 'an-code') o[k] = localStorage.getItem(k); } catch {} return JSON.stringify(o); };
+const saveData = () => { const o = {}; try { for (const k of Object.keys(localStorage)) if (SAVED.test(k) && !OURS.test(k)) o[k] = localStorage.getItem(k); } catch {} return JSON.stringify(o); };
 const backup = code => lbCall('save_backup', { p_code: code, p_data: saveData() });
 function autoBackup() { const c = store.get('an-code'); if (c) backup(c).catch(() => {}); }
 function paintBackup(note) {
@@ -96,8 +96,8 @@ $('bkload').onclick = () => {
   if (code.length !== 16) return msg('A code has 16 letters and numbers');
   armTap($('bkload'), 'Sure?', () => { msg('Looking…'); lbCall('load_backup', { p_code: code }).then(data => {
     if (!data) return msg('No save found for that code');
-    const o = JSON.parse(data); for (const k of Object.keys(localStorage)) if (SAVED.test(k)) localStorage.removeItem(k);
-    for (const [k, v] of Object.entries(o)) if (SAVED.test(k) && typeof v === 'string') store.set(k, v);
+    const o = JSON.parse(data); for (const k of Object.keys(localStorage)) if (SAVED.test(k) && !OURS.test(k)) localStorage.removeItem(k);
+    for (const [k, v] of Object.entries(o)) if (SAVED.test(k) && !OURS.test(k) && typeof v === 'string') store.set(k, v);      // paid packs belong to the store account, not the backup code
     store.set('an-code', code); msg('Restored! Restarting…'); setTimeout(() => location.reload(), 900);
   }).catch(() => msg("Couldn't restore. Check your connection")); });
 };

@@ -139,12 +139,12 @@ function lkPaint() {
   for (const b of $('lkgrid').children) b.onclick = () => { lkSel[lkTab] = b.dataset.id; lkShowLook(); lkPaint(); sfx('mallet', { rate: 1.68, v: -10, exact: 1, line: 'menu' }); };
   const it = list[cur], got = has(lkTab, cur), worn = w[lkTab] === cur, btn = $('lkbuy');
   $('lkname').querySelector('b').textContent = it.name; const t = $('lkname').querySelector('small'); t.textContent = it.earn ? 'Mastery' : TIER[it.tier]; t.style.background = TIERC[it.tier];
-  btn.disabled = worn || (!got && (it.earn || prog.cash < it.price)); btn.innerHTML = worn ? 'Wearing' : got ? 'Wear' : it.earn ? `Get 3 stars on ${PNAME(it.earn)}` : prog.cash >= it.price ? `Buy for ${CASH_SVG}${fmt(it.price)}` : `Need ${CASH_SVG}${fmt(it.price - prog.cash)} more`;
+  btn.disabled = worn || (!got && (it.earn || (prog.cash < it.price && !canShop()))); btn.innerHTML = worn ? 'Wearing' : got ? 'Wear' : it.earn ? `Get 3 stars on ${PNAME(it.earn)}` : prog.cash >= it.price ? `Buy for ${CASH_SVG}${fmt(it.price)}` : `Need ${CASH_SVG}${fmt(it.price - prog.cash)} more`;
 }
 function lkShow(tab) { lkTab = tab; makeThumbs(tab); lkSize(); lkShowLook(); lkPaint(); $('lkgrid').scrollTop = 0; }
 function lkBuy() {
   const it = SHOP[lkTab][lkSel[lkTab]], id = lkSel[lkTab];
-  if (!has(lkTab, id)) { if (it.earn || prog.cash < it.price) return; prog.cash = prog.cash - it.price; jset('an-own', [...own(), keyOf(lkTab, id)]); sfx('buy', { line: 'big' }); tune('mallet', [523, 659, 784, 1047], .07, -4, { after: .12 }); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
+  if (!has(lkTab, id)) { if (it.earn) return; if (prog.cash < it.price) return canShop() && cashOpen(); prog.cash = prog.cash - it.price; jset('an-own', [...own(), keyOf(lkTab, id)]); sfx('buy', { line: 'big' }); tune('mallet', [523, 659, 784, 1047], .07, -4, { after: .12 }); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
   const w = wear(); w[lkTab] = id; jset('an-wear', w); applyLook(); lkPaint(); awardCheck(); paintCash(); paintGoalDot(); autoBackup();
   if (lkTab === 'hat' && store.get('an-name')) lbHat();
 }

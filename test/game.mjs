@@ -83,7 +83,7 @@ await test('menus open and stay on screen', async page => {
 });
 
 for (const planet of PLANETS) await test(`map ${planet} plays through to the results`, async page => {
-  await page.evaluate(p => { localStorage.setItem('an-tut', '1'); const G = window.game; G.halt(); G.choose(p); G.start(); }, planet);
+  await page.evaluate(p => { localStorage.setItem('an-tut', '1'); const G = window.game; G.halt(); G.choose(p); G.start(); }, planet); await page.evaluate(() => { ADS.ready = false; });
   const bare = await page.evaluate(() => [...new Set(window.game.sim.props.filter(p => !(p.look in shapes)).map(p => p.kind))]);
   check(!bare.length, `nothing drawn for: ${bare.join(', ')}`);
   const mid = await play(page, 40);
@@ -109,7 +109,7 @@ await test('every locker item can be worn and played with', async page => {
 await test('a finished game counts towards goals, and a backup can be restored', async page => {
   let saved = null;
   await page.route('https://*.supabase.co/**', r => { const fn = r.request().url().split('/').pop(); if (fn === 'save_backup') { saved = r.request().postDataJSON().p_data; return r.fulfill({ status: 204, body: '' }); } r.fulfill({ json: fn === 'load_backup' ? saved : [] }); });
-  await page.evaluate(() => { localStorage.setItem('an-tut', '1'); const G = window.game; G.halt(); G.choose(1); G.start(); });
+  await page.evaluate(() => { localStorage.setItem('an-tut', '1'); ADS.ready = false; const G = window.game; G.halt(); G.choose(1); G.start(); });
   await play(page, 40);
   await page.evaluate(() => { const S = window.game.sim; S.swarms[1].stored += 2500; S.t = S.TUNE.time - .1; });
   await play(page, 5);
@@ -137,6 +137,33 @@ await test('the Goals button is clear of the logo and the other buttons', async 
     });
     check(!hits.length, `at ${width}x${height}: ${hits.join(', ')}`);
   }
+});
+
+/* buying things, with the pretend store the test version has */
+await test('a map pack and Space Cash can be bought, each payment pays out once, and a refund takes the pack back', async page => {
+  await page.evaluate(() => { store.set('an-tut', '1'); store.set('an-locked', '1'); store.set('an-cash', '100'); });
+  check(await page.evaluate(() => !openMaps().includes(7)), 'a locked pack should not be in the tour');
+  await page.waitForFunction(() => TILL.prices.pack_horror); await page.click('#mnext'); await page.click('.gbuy[data-id=horror]'); await page.waitForFunction(() => openMaps().includes(7) && openMaps().includes(13), null, { timeout: 5000 }); await page.click('#gaclose');
+  await page.click('#mlocker'); await page.evaluate(() => document.querySelector('#lkgrid [data-id=party]').click()); await page.click('#lkbuy'); await page.click('.gbuy[data-id=cash_small]'); await page.waitForFunction(() => prog.cash === 5100, null, { timeout: 5000 });
+  check(await page.evaluate(() => { const t = jget('an-paid', [])[0]; appEvent({ type: 'cash', id: 'cash_small', token: t }); return prog.cash; }) === 5100, 'the same payment paid out twice');
+  await page.click('#csclose'); await page.click('#lkbuy'); check(await page.evaluate(() => has('hat', 'party') && prog.cash === 100), 'could not spend what was bought');
+  check(await page.evaluate(() => { appEvent({ type: 'owned', ids: [] }); return !openMaps().includes(7); }), 'a refunded pack should lock again');
+  check(await page.evaluate(() => !/an-packs|an-paid/.test(saveData())), 'paid packs should not be in a backup code');
+});
+await test('the store version has no test tools and gives nothing away', async page => {
+  await page.route('**/js/build.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(fileURLToPath(new URL('../app/src/store/assets/game/js/build.js', import.meta.url)), 'utf8') })); await page.reload(); await page.waitForFunction(() => window.game && !document.getElementById('boot'), null, { timeout: 60000 });
+  const got = await page.evaluate(() => ({ tools: !!document.getElementById('testing'), open: openMaps(), ad: adReady(), shop: canShop(), buttons: document.querySelectorAll('.gbuy').length })); check(!got.tools, 'the testing tools are still there'); check(got.open.join() === '1', 'a new player should start with Earth-ish only, has ' + got.open); check(!got.ad && !got.shop, 'nothing should be offered without a store behind it');
+  await page.evaluate(() => { window.sent = []; window.AndroidShop = new Proxy({}, { get: (o, k) => id => { window.sent.push([k, id]); } }); buy('pack_neon'); }); check(await page.evaluate(() => sent[0].join()) === 'buy,pack_neon', 'the app was not asked to take the payment');
+  await page.evaluate(() => appEvent({ type: 'bought', id: 'pack_neon' })); check(await page.evaluate(() => openMaps().includes(10)), 'the pack did not unlock');
+});
+await test('watching an ad doubles the cash, and gives two more minutes once', async page => {
+  await page.evaluate(() => { store.set('an-tut', '1'); store.set('an-name', 'Tester'); const G = window.game; G.halt(); G.choose(1); G.start(); }); await play(page, 12);
+  await page.evaluate(() => { sim.t = sim.limit - .1; }); await play(page, 1); check(await page.evaluate(() => mode === 'offer' && !sim.over), 'no offer when the clock ran out');
+  await page.click('#offyes'); await page.waitForFunction(() => mode === 'play', null, { timeout: 15000 }); check(await page.evaluate(() => sim.limit === 360 && !sim.over && RS.par > 0), 'two minutes were not added');
+  await play(page, 3); check(await page.evaluate(() => !sim.rush && /^1:5/.test(document.getElementById('timer').textContent)), 'the clock should show just under two minutes');
+  await page.evaluate(() => { sim.swarms[1].stored += 2500; RS.caught += 400; sim.t = sim.limit - .1; }); await play(page, 5); check(await page.evaluate(() => sim.over === 1), 'extra time should only be offered once');
+  await page.waitForFunction(() => !document.getElementById('dbl').classList.contains('hide'), null, { timeout: 60000 }); const was = await page.evaluate(() => [prog.cash, parseInt(document.getElementById('cashgot').textContent.replace(/\D/g, '')), bestOf(1), RS.par]);
+  check(was[2] === was[3], 'the best score should be the one from four minutes'); await page.click('#dbl'); await page.waitForFunction(n => prog.cash === n, was[0] + was[1], { timeout: 15000 });
 });
 
 await test('pause and resume', async page => {

@@ -3,7 +3,8 @@
 let ac = null, mute = store.get('planet-mute') === '1', bus = null, wokeAt = -1e9, clockWas = -1, stuck = 0, rebuilt = 0;
 /* phones put the sound to sleep whenever they like: another app, a call, a locked screen, headphones. So it is woken on every touch and on coming back, and rebuilt if it says it is running but isn't */
 function newSound() { try { ac?.close()?.catch(() => {}); } catch {} ac = bus = null; clockWas = -1; stuck = 0; live = []; going.clear(); hushT = 0; for (const k in lastAt) delete lastAt[k]; try { const a = ac = new (window.AudioContext || window.webkitAudioContext)(); a.onerror = () => { if (a === ac) { ac = bus = null; wakeSound(); } }; } catch { ac = null; } }
-function wakeSound() { if (mute || document.hidden) return; if (!ac || ac.state === 'closed') newSound(); if (ac && ac.state !== 'running') { wokeAt = performance.now(); try { ac.resume()?.catch(() => {}); } catch {} } unpackSoon(); }
+let adOn = false;      // while an advert plays it has the sound to itself
+function wakeSound() { if (mute || adOn || document.hidden) return; if (!ac || ac.state === 'closed') newSound(); if (ac && ac.state !== 'running') { wokeAt = performance.now(); try { ac.resume()?.catch(() => {}); } catch {} } unpackSoon(); }
 function restSound() { try { ac?.suspend()?.catch(() => {}); } catch {} }
 const awake = () => { if (!ac || mute) return false; if (ac.state === 'running' || performance.now() - wokeAt < 500) return true; wakeSound(); return false; };      // asleep: skip the sound, or they would all pile up and play at once later
 for (const n of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, () => { rebuilt = 0; if (!ac || ac.state !== 'running') wakeSound(); }, { capture: true, passive: true });

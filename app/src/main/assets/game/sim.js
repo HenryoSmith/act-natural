@@ -851,6 +851,8 @@
       const g = R / Math.hypot(P[l], P[l + 1], P[l + 2]); for (let a = 0; a < 3; a++) { me.c[a] = P[l + a] * g; me.off[a] = 0; } me.go = 0; me.mx = me.my = me.mz = me.ax = me.ay = me.az = 0; me.trail = []; me.docked = false; me.pad = null;
       if (k >= 1) { for (const [i] of f.units) if (owner[i] === 1) fix(i); S.fly = null; S.events.push({ type: 'land', x: P[l], y: P[l + 1], z: P[l + 2] }); }
     }
+    /* extra time: S.ask is called when the clock runs out. If it says yes the round waits for more() or enough() */
+    S.limit = TUNE.time; S.held = false; S.ask = null; S.more = s => { S.limit += s; S.held = false; S.ask = null; }; S.enough = () => { S.held = false; S.ask = null; };
     S.step = dt => {
       S.t += dt; if (!S.arrived && S.t >= TUNE.arrive) { S.arrived = 1; for (let q = 2; q < CHIEF; q++) if (swarms[q].alive) S.events.push({ type: 'arrive', who: q }); } S.truce = (S.truce || 0) - dt; S.brawl = (S.brawl || 0) - dt; tally(); const live = !S.over;
       if (S.fly) flying(dt);
@@ -925,8 +927,8 @@
         if ((S.lead -= dt) <= 0) { S.lead = .5; let top = null; for (let s = 2; s < CHIEF; s++) { const w = swarms[s]; if (w.alive && (!top || w.count > top.count)) top = w; } const gap = top ? me.count - top.count : 0, was = S.chaser;
           if (!S.chaser && top && gap > TUNE.catchup) S.chaser = top.id; else if (S.chaser && (gap < TUNE.catchup * .5 || !swarms[S.chaser].alive || (top && top.id !== S.chaser && gap < TUNE.catchup))) S.chaser = 0;
           if (!S.chaser && top && gap > TUNE.catchup) S.chaser = top.id; if (S.chaser !== was) S.events.push({ type: 'chaser', who: S.chaser, was }); }
-        if (S.t >= TUNE.time - TUNE.rush.time && S.t < TUNE.time) rush(dt);
-        if (S.t >= TUNE.time) { let b = 1, n = me.count; for (let s = 2; s < CHIEF; s++) if (swarms[s].alive && swarms[s].count > n) { n = swarms[s].count; b = s; } if (b === 1 && me.alive) end(1, 1, 'time'); else end(-1, b, 'time'); }
+        if (S.t >= S.limit - TUNE.rush.time && S.t < S.limit) rush(dt); else S.rush = 0;
+        if (S.t >= S.limit && !S.held) { if (S.ask && S.ask()) S.held = true; else { let b = 1, n = me.count; for (let s = 2; s < CHIEF; s++) if (swarms[s].alive && swarms[s].count > n) { n = swarms[s].count; b = s; } if (b === 1 && me.alive) end(1, 1, 'time'); else end(-1, b, 'time'); } }
         if (S.runways.length) planes(dt);
         if (HAS.drops) dropStep(dt);
         if ((boostT -= dt) <= 0 && S.boosts.filter(b => b.alive).length < TUNE.mega.n && (me.count >= TUNE.mega.from || S.boostOn)) { if (!S.boostOn) { S.boostOn = 1; S.events.push({ type: 'orbs' }); } boostT = TUNE.mega.every * (.7 + rnd() * .6);

@@ -5,11 +5,11 @@ def ks = System.getenv('KEYSTORE_FILE')
 
 android {
     namespace 'com.actnatural.game'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'com.actnatural.game'
         minSdk 24
-        targetSdk 35
+        targetSdk 36
         versionCode vCode
         versionName "1.0.${vCode}"
     }
@@ -29,6 +29,12 @@ android {
             if (ks) signingConfig signingConfigs.release
         }
     }
+    /* phone: the test version for Obtainium, with every pack open and pretend payments. store: what goes on Google Play */
+    flavorDimensions = ['shelf']
+    productFlavors {
+        phone { dimension 'shelf' }
+        store { dimension 'shelf' }
+    }
     buildFeatures { buildConfig true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -38,4 +44,6 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
+    storeImplementation 'com.android.billingclient:billing:9.1.0'
+    storeImplementation 'com.google.android.gms:play-services-ads:25.4.0'
 }

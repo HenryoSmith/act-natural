@@ -1,8 +1,10 @@
 package com.actnatural.game;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -24,6 +26,7 @@ import android.widget.Toast;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -35,6 +38,7 @@ import androidx.webkit.WebViewAssetLoader;
 /** A full-screen WebView that plays the game from the files packed inside the app. */
 public class MainActivity extends Activity {
     private WebView web;
+    private Extras extras;
     private final StringBuilder log = new StringBuilder();
     private LinearLayout diag;
     private TextView diagText;
@@ -53,7 +57,7 @@ public class MainActivity extends Activity {
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
 
-        WebView.setWebContentsDebuggingEnabled(true);
+        WebView.setWebContentsDebuggingEnabled("phone".equals(BuildConfig.FLAVOR));
         web = new WebView(this);
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         web.setBackgroundColor(0xFF1A1140);
@@ -69,6 +73,13 @@ public class MainActivity extends Activity {
                 WebResourceResponse r = loader.shouldInterceptRequest(req.getUrl());
                 if (r == null) note("not found in app: " + req.getUrl());
                 return r;
+            }
+            /* the privacy page and your email address open in the player's own browser and mail app */
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                if ("appassets.androidplatform.net".equals(req.getUrl().getHost())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, req.getUrl())); } catch (ActivityNotFoundException e) { note("nothing to open " + req.getUrl()); }
+                return true;
             }
             @Override
             public void onPageFinished(WebView view, String url) { note("page loaded: " + url); }
@@ -113,7 +124,7 @@ public class MainActivity extends Activity {
         copy.setOnClickListener(v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("Act Natural report", diagText.getText()));
-            Toast.makeText(this, "Copied. Paste it into the chat.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Copied", Toast.LENGTH_LONG).show();
         });
         Button close = new Button(this);
         close.setText("Close");
@@ -135,6 +146,8 @@ public class MainActivity extends Activity {
                 + "menu:!!document.getElementById('menu'),webgl:!!g,webglError:e,size:innerWidth+'x'+innerHeight,"
                 + "report:(typeof report==='function'?report():'')})})()",
                 r -> { note("page state: " + r); if (r == null || r.equals("null") || !r.contains("\\\"game\\\":\\\"object\\\"")) showDiag("The game didn't start."); }), 6000);
+        extras = new Extras(this, web);
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);      // newer phones don't call onBackPressed
         hideBars();
         if (saved != null) web.restoreState(saved);
         else web.loadUrl("https://appassets.androidplatform.net/assets/game/index.html");
@@ -182,12 +195,15 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        extras.resume();      // a payment may have finished while the player was away
         web.evaluateJavascript("typeof wakeSound==='function'&&wakeSound()", null);   // the phone may have put the sound to sleep
     }
 
     @Override
     @SuppressWarnings("deprecation")
-    public void onBackPressed() {
+    public void onBackPressed() { goBack(); }
+
+    private void goBack() {
         // back pauses a round in progress; otherwise it sends the app to the background
         web.evaluateJavascript("(function(){var b=document.getElementById('pause');if(window.game&&game.mode==='play'&&b){b.click();return 1}return 0})()",
                 r -> { if (!"1".equals(r)) moveTaskToBack(true); });
