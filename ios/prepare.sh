@@ -17,7 +17,7 @@ def turn(m):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a, '-c:a', 'aac', '-b:a', '80k', b], check=True)
         return m[1], f'{m[1]}: [{m[2]},{m[3]},"{base64.b64encode(open(b, "rb").read()).decode()}"]'
 with cf.ThreadPoolExecutor(os.cpu_count()) as pool: new = dict(pool.map(turn, row.finditer(src)))
-assert len(new) > 100, 'the sounds were not found'
+assert len(new) > 60, 'the sounds were not found'
 open('game/js/sounds.js', 'w', encoding='utf8').write(row.sub(lambda m: new[m[1]], src))
 print(len(new), 'sounds,', os.path.getsize('game/js/sounds.js') // 1024, 'KB')
 PY

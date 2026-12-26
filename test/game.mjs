@@ -58,7 +58,7 @@ await test('every sound opens, every name the game asks for exists, and each map
     for (const p in PlanetSim.PLANETS) if (!SND['bg' + p]) bad.push('no background for map ' + p);
     for (const n in SND) want(n); for (let i = 0; i < 400 && Object.keys(SND).some(n => !packed[n]); i++) await new Promise(r => setTimeout(r, 50)); for (const n in SND) if (!packed[n]) bad.push('will not open: ' + n); else if (packed[n].duration < SND[n][0] - .002) bad.push('cut short: ' + n); return bad;
   }, names);
-  check(names.length > 60, 'the sounds are not wired in'); check(!bad.length, bad.slice(0, 5).join(', '));
+  check(names.length > 25, 'the sounds are not wired in'); check(!bad.length, bad.slice(0, 5).join(', '));
 });
 await test('the sound button silences everything, and turns it back on', async page => {
   await page.evaluate(() => store.set('an-tut', '1')); await page.tap('#mset'); await page.tap('#setclose'); await page.evaluate(() => { start(10); game.gl.render = () => {}; });

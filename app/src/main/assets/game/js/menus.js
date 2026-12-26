@@ -106,7 +106,7 @@ function introStep(dt) {
   if (!I.down && pad.drop >= 1) { I.down = I.t; burst(q[0], q[1], q[2], 3, 30, 1.5); shake = .3; sfx('shipland', { line: 'big' }); buzz(45); }
   if (I.down) {
     const k = I.t - I.down, beat = Math.floor((k - .35) / .8);
-    if (beat !== I.beat && beat >= 0 && beat <= 3) { I.beat = beat; if (beat < 3) { cue(String(3 - beat)); sfx('beep', { line: 'big', v: -4, exact: 1 }); buzz(15); } else { cue('Go!', 1); setTimeout(() => $('count3').classList.remove('on'), 650); sfx('go', { line: 'big', exact: 1 }); buzz([20, 20, 40]); setTimeout(() => hideLogo(), 700); const a = I.start; for (let k2 = 0; k2 < 3; k2++) { sim.P[l + k2] = a[k2]; me.c[k2] = a[k2]; } I.pose = null; intro = null; introHide = false; begin(); $('hud').classList.remove('hide'); if (!coach) feed('Drag anywhere to start running', 2600); return; } }
+    if (beat !== I.beat && beat >= 0 && beat <= 3) { I.beat = beat; if (beat < 3) { cue(String(3 - beat)); countSound(3 - beat); buzz(15); } else { cue('Go!', 1); setTimeout(() => $('count3').classList.remove('on'), 650); goSound(); buzz([20, 20, 40]); setTimeout(() => hideLogo(), 700); const a = I.start; for (let k2 = 0; k2 < 3; k2++) { sim.P[l + k2] = a[k2]; me.c[k2] = a[k2]; } I.pose = null; intro = null; introHide = false; begin(); $('hud').classList.remove('hide'); if (!coach) feed('Drag anywhere to start running', 2600); return; } }
     const T0 = .5, T1 = 1.12, T2 = 1.9, T3 = 2.45;
     if (!I.spot) { const u = [q[0] / R, q[1] / R, q[2] / R], v = [Rt.x * .45 - F.x * .9, Rt.y * .45 - F.y * .9, Rt.z * .45 - F.z * .9], dd = v[0] * u[0] + v[1] * u[1] + v[2] * u[2], t = [v[0] - u[0] * dd, v[1] - u[1] * dd, v[2] - u[2] * dd], tl = Math.hypot(...t) || 1, p = [0, 1, 2].map(k2 => u[k2] + t[k2] / tl * 3.9 / R), pl = Math.hypot(...p); I.spot = p.map(c => c / pl * R); I.start = I.spot; }
     const a = I.spot;
@@ -148,7 +148,7 @@ function coachStep(dt) {
   if (C.at && aim) { C.moved += Math.hypot(at[0] - C.at[0], at[1] - C.at[1], at[2] - C.at[2]); if (C.moved > 1) $('coachdrag').classList.add('hide'); } C.at = at; C.t += dt;
   if (C.ok) { if ((C.ok -= dt) <= 0) { C.ok = 0; C.t = 0; if (++C.i >= COACH.length) return coachOff(true); coachPaint(); } return; }
   const S = COACH[C.i];
-  if (S.wait) { if (C.t > S.wait) C.ok = .01; } else if (C.t > (S.min || 1.4) && S.done(C)) { C.ok = 1; $('coach').classList.add('ok'); tune('bell', [660, 990], .09, -2); buzz(20); }
+  if (S.wait) { if (C.t > S.wait) C.ok = .01; } else if (C.t > (S.min || 1.4) && S.done(C)) { C.ok = 1; $('coach').classList.add('ok'); note(660, 0, .1, 'triangle', .1); note(990, .09, .18, 'triangle', .1); buzz(20); }
 }
 $('coskip').onclick = () => coachOff(true);
 $('howbtn').onclick = () => { $('hoagain').textContent = 'Replay the tutorial'; $('howto').classList.remove('hide'); $('howto').scrollTop = 0; };
@@ -160,7 +160,7 @@ function start(p) { coachOff(); wakeSound(); const v = $('view'); v.style.transi
 /* leave most of them behind, squeeze a few back into the ship, and go */
 let fly = null;
 function garrison() { mode = 'crew'; const n = sim.swarms[1].count, crew = 10; $('stay').textContent = `${(n - crew).toLocaleString('en-GB')} aliens stay to hold ${sim.place.name}. ${crew} squeeze back into the ship.`; show('crew'); }
-function takeOff(perk) { wakeSound();  mode = 'fly'; fly = { t: 0, next: tourPlan() }; show(''); $('hud').classList.add('hide'); sfx('warp', { line: 'big' }); buzz([30, 30, 60]); }
+function takeOff(perk) { wakeSound();  mode = 'fly'; fly = { t: 0, next: tourPlan() }; show(''); $('hud').classList.add('hide'); for (let i = 0; i < 8; i++) note(120 + i * 45, i * .16, .3, 'sine', .12, 200 + i * 70); buzz([30, 30, 60]); }
 function journey(dt) {                                    // up, through the stars, and down onto the next planet
   const f = fly, t = f.t += dt; const top = [C.x * .42 + F.x * .9, C.y * .42 + F.y * .9, C.z * .42 + F.z * .9], l = Math.hypot(...top), up = Math.max(0, f.there ? 1 - (t - 2.9) / 1.9 : (t - .3) / 1.7), e = f.there ? up * up : up ** 2.4, h = (R + .3 + e * R * 2.1) / l, k = 5.2 + e * 2;
   stand(ferry.instanceMatrix.array, 0, top[0] * R / l, top[1] * R / l, top[2] * R / l, C.x + Math.sin(t * 2) * .3, C.y, C.z, .3 + e * R * 2.1, k, k); tip(ferry.instanceMatrix.array, 0, Math.sin(t * 5) * .08); ferry.instanceColor.setXYZ(0, ...team[1]); ferry.count = 1; ferry.instanceMatrix.needsUpdate = ferry.instanceColor.needsUpdate = true;
@@ -197,7 +197,7 @@ const hyper = (() => {
   return { go(work, end) { if (job) return; job = { t0: performance.now(), work, end }; cv.style.opacity = 0; cv.style.display = 'block'; requestAnimationFrame(frame); }, get busy() { return !!job; } };
 })();
 let warping = 0;
-const go = p => { if (warping) return; warping = 1; $('maplist').classList.add('hide'); wakeSound(); tune('mallet', [523, 784], .08, -2); buzz([20, 30, 40]); sfx('faster', { line: 'big', v: -4, after: .1 }); hyper.go(() => { $('menu').classList.remove('first'); start(p); far = 1; tick(1 / 60); }, () => { warping = 0; }); };
+const go = p => { if (warping) return; warping = 1; $('maplist').classList.add('hide'); wakeSound(); note(523, 0, .12, 'triangle', .1); note(784, .08, .18, 'triangle', .1); buzz([20, 30, 40]); note(220, .1, .6, 'sine', .12, 880); hiss(.1, .7, 400, .9, .1, 4500); hyper.go(() => { $('menu').classList.remove('first'); start(p); far = 1; tick(1 / 60); }, () => { warping = 0; }); };
 paintCash(); paintNext(); applyLook(); $('mplay').onclick = () => go(tourPlan()); $('mnext').onclick = () => { galaxyShow(); $('galaxy').classList.remove('hide'); $('galaxy').scrollTop = 0; }; $('gaclose').onclick = () => $('galaxy').classList.add('hide'); $('mcash').onclick = () => lockerOpen(); $('mlocker').onclick = () => lockerOpen(); $('lkclose').onclick = lockerClose; $('lkbuy').onclick = lkBuy; for (const b of $('lktabs').children) b.onclick = () => lkShow(b.dataset.t); addEventListener('resize', () => { if (pv && !$('locker').classList.contains('hide')) lkSize(); });
 $('mboard').onclick = () => { $('maplist').classList.add('hide'); $('lbscreen').classList.remove('hide'); $('lbscreen').scrollTop = 0; lbShow(lbTab); };
 $('lbclose').onclick = () => { $('menu').scrollLeft = 0; $('lbscreen').classList.add('hide'); $('lbnamebox').classList.add('hide'); };
@@ -209,7 +209,7 @@ const armTap = (b, ask, fn) => { if (b.dataset.armed) { clearTimeout(+b.dataset.
 function goMenu() { coachOff(); hideLogo(1); mode = 'menu'; aim = null; keys.clear(); stick = null; $('stick').style.opacity = 0; for (const id of ['feed', 'count3']) { const e = $(id); if (e) e.classList.remove('on', 'go', 'show'); } $('feed').textContent = ''; show('menu'); try { window.menuIntro(); } catch {} }
 const showLock = () => { if (!TEST_BUILD) return; $('tlock').textContent = store.get('an-locked') === '1' ? 'Packs: locked' : 'Packs: unlocked'; };
 const openSettings = () => { showLock(); $('setname').value = store.get('an-name') || ''; $('setver').textContent = `Act Natural! · ${BUILD}`; showMute(); $('reportbox').classList.add('hide'); $('setscreen').classList.remove('hide'); $('setscreen').scrollTop = 0; };
-$('mset').onclick = openSettings; $('tpick').onclick = () => { $('setscreen').classList.add('hide'); $('maplist').classList.add('hide'); mapPicker(); }; $('tcash').onclick = () => { prog.cash = prog.cash + 1000; sfx('coin'); }; $('tall').onclick = () => { prog.n = FREE.length; paintNext(); sfx('coin'); }; $('psettings').onclick = openSettings; $('tlock').onclick = () => { store.set('an-locked', store.get('an-locked') === '1' ? '' : '1'); jset('an-packs', []); store.set('an-next', ''); showLock(); paintNext(); sfx('coin'); };
+$('mset').onclick = openSettings; $('tpick').onclick = () => { $('setscreen').classList.add('hide'); $('maplist').classList.add('hide'); mapPicker(); }; $('tcash').onclick = () => { prog.cash = prog.cash + 1000; note(988, 0, .15, 'sine', .1); }; $('tall').onclick = () => { prog.n = FREE.length; paintNext(); note(988, 0, .15, 'sine', .1); }; $('psettings').onclick = openSettings; $('tlock').onclick = () => { store.set('an-locked', store.get('an-locked') === '1' ? '' : '1'); jset('an-packs', []); store.set('an-next', ''); showLock(); paintNext(); note(988, 0, .15, 'sine', .1); };
 $('setclose').onclick = () => $('setscreen').classList.add('hide');
 $('pmenu').onclick = () => armTap($('pmenu'), 'Tap to quit', goMenu);
 $('restart').onclick = () => armTap($('restart'), 'Tap again to restart', () => { show(''); start(planet); });

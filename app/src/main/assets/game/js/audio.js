@@ -4,7 +4,7 @@ const SET = (() => { let o = {}; try { o = JSON.parse(store.get('an-settings') |
 const buzz = n => { if (SET.buzz) try { navigator.vibrate?.(n); } catch {} };
 const showMute = () => { const sb = $('sound'), bq = $('buzzq'); sb.classList.toggle('off', mute);  sb.setAttribute('aria-label', mute ? 'Turn sound on' : 'Turn sound off'); bq.classList.toggle('off', !SET.buzz);  $('t-sound').classList.toggle('on', !mute); $('t-buzz').classList.toggle('on', SET.buzz);
   for (const [id, v] of [['s-cam', SET.cam], ['s-gfx', SET.gfx]]) for (const b of $(id).children) b.classList.toggle('on', String(b.dataset.v) === String(v)); $('gfxnote').textContent = SET.gfx === 'low' ? 'Smoother on older phones' : 'Best looking'; }; showMute();
-const setMute = m => { mute = m; store.set('planet-mute', mute ? '1' : '0'); showMute(); if (bus) ease(bus.gain, mute ? 0 : dB(MASTER), .02); if (!mute) { wakeSound(); tune('mallet', [523, 784], .08, 0); } };
+const setMute = m => { mute = m; store.set('planet-mute', mute ? '1' : '0'); showMute(); if (bus) ease(bus.gain, mute ? 0 : dB(MASTER), .02); if (!mute) { wakeSound(); note(660, 0, .1, 'sine', .08, 880); } };
 const setBuzz = v => { SET.buzz = v; saveSet(); showMute(); if (v) try { navigator.vibrate?.(30); } catch {} };
 $('sound').onclick = () => setMute(!mute); $('t-sound').onclick = () => setMute(!mute);
 $('buzzq').onclick = () => setBuzz(!SET.buzz); $('t-buzz').onclick = () => setBuzz(!SET.buzz);
