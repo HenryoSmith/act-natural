@@ -66,6 +66,18 @@ await test('the sound button silences everything, and turns it back on', async p
   const level = () => page.evaluate(async () => { const an = ac.createAnalyser(); bus.connect(an); let top = 0; for (let k = 0; k < 25; k++) { popSound(); await new Promise(ok => setTimeout(ok, 30)); const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); for (const v of d) top = Math.max(top, Math.abs(v)); } return top; });
   check(await level() > .01, 'nothing playing in a game'); await page.evaluate(() => setMute(true)); await page.waitForTimeout(500); check(await level() < .001, 'still making a noise with the sound off'); await page.evaluate(() => setMute(false)); await page.waitForTimeout(400); check(await level() > .01, 'the sound did not come back on');
 });
+await test('the music fits the map, picks up as the round goes on, and has its own switch', async page => {
+  const files = fs.readdirSync(dir + 'music'), want = await page.evaluate(() => { store.set('an-tut', '1'); const bad = Object.keys(PlanetSim.PLANETS).filter(p => !TUNES[TUNE_OF[p]]); return { bad, all: Object.keys(TUNES).flatMap(k => TUNES[k].map((_, i) => k + '-' + i + '.mp3')) }; });
+  check(!want.bad.length, 'no tune for map ' + want.bad); check(want.all.length === 15 && want.all.every(f => files.includes(f)), 'a tune is missing');
+  const on = () => page.evaluate(() => tuneOn ? tuneOn.song + '-' + tuneOn.st : ''), until = (k, secs) => page.waitForFunction(k => (tuneOn ? tuneOn.song + '-' + tuneOn.st : '') === k && ac.currentTime >= (tuneOn ? tuneOn.at : 0), k, { timeout: secs * 1000 });
+  const loud = () => page.evaluate(async () => { const an = ac.createAnalyser(); tunes.connect(an); let top = 0; for (let k = 0; k < 20; k++) { await new Promise(ok => setTimeout(ok, 40)); const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); for (const v of d) top = Math.max(top, Math.abs(v)); } return top; });
+  await page.tap('#mset'); await page.tap('#setclose'); await until('visitors-0', 20); check(await loud() > .005, 'no music on the menu');
+  await page.evaluate(() => { start(2); game.gl.render = () => {}; }); await page.waitForFunction(() => mode === 'intro' && !tuneOn, null, { timeout: 10000 }); await page.waitForFunction(() => mode === 'play', null, { timeout: 30000 }); await until('invasion-0', 20);
+  for (const [t, k] of [[46, 'invasion-1'], [96, 'invasion-2'], [146, 'invasion-3'], [196, 'invasion-4']]) { await page.evaluate(t => { sim.t = t; }, t); await until(k, 25); } check(await loud() > .005, 'no music in the last 45 seconds');
+  await page.evaluate(() => sim.more(120)); await until('invasion-3', 15);
+  await page.evaluate(() => setMute(true)); await page.waitForTimeout(400); check(await loud() > .005, 'turning the sound effects off stopped the music'); await page.evaluate(() => setMusic(false)); await page.waitForTimeout(1500); check(await on() === '' && await loud() < .001, 'the music switch did not stop the music');
+  await page.evaluate(() => { setMute(false); setMusic(true); }); await until('invasion-3', 15); await page.evaluate(() => goMenu()); await until('visitors-0', 20);
+});
 await test('menus open and stay on screen', async page => {
   for (const [open, panel, close] of [['mset', 'settings', 'setclose'], ['mlocker', 'locker', 'lkclose'], ['mboard', 'board', 'lbclose'], ['mnext', 'galaxy', 'gaclose'], ['mgoals', 'goalsp', 'glclose']]) {
     await page.evaluate(id => document.getElementById(id).click(), open);

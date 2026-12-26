@@ -218,7 +218,7 @@ button.soft{background:#2b2664;color:#fff;border-color:var(--line);font-size:20p
 #rest .foot{grid-template-columns:1fr!important;max-width:340px!important;gap:10px!important;padding:16px!important}
 #quick,#prow{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}#prow button{white-space:nowrap;font-size:16px!important}
 #quick .qb,#prow button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:4px 10px 0!important;font-size:17px}
-#quick svg,#prow svg{width:22px;height:22px;margin-top:-4px;flex:none}
+#quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#quick .qb{flex-direction:column;gap:3px;min-height:62px;padding:9px 4px 3px!important;font-size:16px}#quick svg,#prow svg{width:22px;height:22px;margin-top:-4px;flex:none}
 .qb.off{opacity:.55}.qb .xmark{display:none}.qb.off .xmark{display:inline}.qb.off .waves{display:none}
 .si .xmark{display:none}
 #restart,#resume{width:100%}

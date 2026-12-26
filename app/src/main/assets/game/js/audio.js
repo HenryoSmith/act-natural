@@ -2,11 +2,13 @@
 /* ---------- settings ---------- */
 const SET = (() => { let o = {}; try { o = JSON.parse(store.get('an-settings') || '{}') || {}; } catch {} return Object.assign({ buzz: true, cam: 1, gfx: 'high' }, o); })(); const saveSet = () => store.set('an-settings', JSON.stringify(SET));
 const buzz = n => { if (SET.buzz) try { navigator.vibrate?.(n); } catch {} };
-const showMute = () => { const sb = $('sound'), bq = $('buzzq'); sb.classList.toggle('off', mute);  sb.setAttribute('aria-label', mute ? 'Turn sound on' : 'Turn sound off'); bq.classList.toggle('off', !SET.buzz);  $('t-sound').classList.toggle('on', !mute); $('t-buzz').classList.toggle('on', SET.buzz);
+const showMute = () => { const sb = $('sound'), bq = $('buzzq'); sb.classList.toggle('off', mute);  sb.setAttribute('aria-label', mute ? 'Turn sound on' : 'Turn sound off'); bq.classList.toggle('off', !SET.buzz);  $('t-sound').classList.toggle('on', !mute); $('musicq').classList.toggle('off', musicOff); $('musicq').setAttribute('aria-label', musicOff ? 'Turn music on' : 'Turn music off'); $('t-music').classList.toggle('on', !musicOff); $('t-buzz').classList.toggle('on', SET.buzz);
   for (const [id, v] of [['s-cam', SET.cam], ['s-gfx', SET.gfx]]) for (const b of $(id).children) b.classList.toggle('on', String(b.dataset.v) === String(v)); $('gfxnote').textContent = SET.gfx === 'low' ? 'Smoother on older phones' : 'Best looking'; }; showMute();
 const setMute = m => { mute = m; store.set('planet-mute', mute ? '1' : '0'); showMute(); if (bus) ease(bus.gain, mute ? 0 : dB(MASTER), .02); if (!mute) { wakeSound(); note(660, 0, .1, 'sine', .08, 880); } };
+const setMusic = v => { musicOff = !v; store.set('an-music', v ? '1' : '0'); showMute(); if (v) wakeSound(); };
 const setBuzz = v => { SET.buzz = v; saveSet(); showMute(); if (v) try { navigator.vibrate?.(30); } catch {} };
 $('sound').onclick = () => setMute(!mute); $('t-sound').onclick = () => setMute(!mute);
+$('musicq').onclick = $('t-music').onclick = () => setMusic(musicOff);
 $('buzzq').onclick = () => setBuzz(!SET.buzz); $('t-buzz').onclick = () => setBuzz(!SET.buzz);
 const applyGfx = () => { ratio = SET.gfx === 'low' ? 1 : SHARP; size(); };
 for (const b of $('s-cam').children) b.onclick = () => { SET.cam = +b.dataset.v; saveSet(); showMute(); };

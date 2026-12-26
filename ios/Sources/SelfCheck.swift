@@ -32,7 +32,7 @@ enum SelfCheck {
         for (const p of maps) {
           try {
             start(p); const ok = await until(() => mode === 'play', 45); let n = 0; const t0 = performance.now(), count = () => { n++; if (performance.now() - t0 < 2500) requestAnimationFrame(count); }; requestAnimationFrame(count); game.steer([0, 1]); await new Promise(r => setTimeout(r, 2700));
-            out.maps[p] = ok ? Math.round(n / 2.5) : mode; note('map ' + p + ' ' + (ok ? out.maps[p] + ' frames a second' : 'stuck in ' + mode)); if (!ok) out.broken.push(p); if (p === 2) await new Promise(r => setTimeout(r, 6000));
+            await until(() => tuneOn, 8); (out.music ||= {})[p] = tuneOn ? tuneOn.song + '-' + tuneOn.st : 'silent'; out.maps[p] = ok ? Math.round(n / 2.5) : mode; note('map ' + p + ' ' + (ok ? out.maps[p] + ' frames a second' : 'stuck in ' + mode)); if (!ok) out.broken.push(p); if (p === 2) await new Promise(r => setTimeout(r, 6000));
           } catch (e) { out.broken.push(p); note('FAILED map ' + p + ': ' + e.message + ' ' + e.stack); }
         }
         note('done'); out.errors = errLog.map(e => e.msg); return JSON.stringify(out);

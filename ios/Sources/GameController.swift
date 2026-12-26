@@ -132,7 +132,7 @@ private final class Weak: NSObject, WKScriptMessageHandler {
 
 /// hands the game its own files: game://app/js/play.js is game/js/play.js inside the app
 final class GameFiles: NSObject, WKURLSchemeHandler {
-    private let types = ["html": "text/html", "js": "text/javascript", "css": "text/css", "webp": "image/webp", "png": "image/png", "jpg": "image/jpeg", "woff2": "font/woff2"]
+    private let types = ["html": "text/html", "js": "text/javascript", "css": "text/css", "webp": "image/webp", "png": "image/png", "jpg": "image/jpeg", "woff2": "font/woff2", "mp3": "audio/mpeg"]
     func webView(_ w: WKWebView, start task: WKURLSchemeTask) {
         let url = task.request.url!, root = Bundle.main.resourceURL!.appendingPathComponent("game").standardizedFileURL
         let file = root.appendingPathComponent(url.path).standardizedFileURL

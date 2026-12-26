@@ -1,23 +1,24 @@
 // sound: the engine, the levels, and everything you can hear going on around you. The recordings are in sounds.js, and the sounds of what you do are in acts.js
 /* ---------- waking it up ---------- */
-let ac = null, mute = store.get('planet-mute') === '1', bus = null, wokeAt = -1e9, clockWas = -1, stuck = 0, rebuilt = 0;
+let ac = null, mute = store.get('planet-mute') === '1', musicOff = (store.get('an-music') ?? (mute ? '0' : '1')) === '0', bus = null, tunes = null, wokeAt = -1e9, clockWas = -1, stuck = 0, rebuilt = 0;
 /* phones put the sound to sleep whenever they like: another app, a call, a locked screen, headphones. So it is woken on every touch and on coming back, and rebuilt if it says it is running but isn't */
-function newSound() { try { ac?.close()?.catch(() => {}); } catch {} ac = bus = null; clockWas = -1; stuck = 0; live = []; going.clear(); hushT = 0; for (const k in lastAt) delete lastAt[k]; try { const a = ac = new (window.AudioContext || window.webkitAudioContext)(); a.onerror = () => { if (a === ac) { ac = bus = null; wakeSound(); } }; } catch { ac = null; } }
+function newSound() { try { ac?.close()?.catch(() => {}); } catch {} ac = bus = tunes = null; clockWas = -1; stuck = 0; live = []; going.clear(); hushT = 0; for (const k in lastAt) delete lastAt[k]; try { const a = ac = new (window.AudioContext || window.webkitAudioContext)(); a.onerror = () => { if (a === ac) { ac = bus = tunes = null; wakeSound(); } }; } catch { ac = null; } }
 let adOn = false;      // while an advert plays it has the sound to itself
-function wakeSound() { if (mute || adOn || document.hidden) return; if (!ac || ac.state === 'closed') newSound(); if (ac && ac.state !== 'running') { wokeAt = performance.now(); try { ac.resume()?.catch(() => {}); } catch {} } unpackSoon(); }
+const silent = () => mute && musicOff;
+function wakeSound() { if (silent() || adOn || document.hidden) return; if (!ac || ac.state === 'closed') newSound(); if (ac && ac.state !== 'running') { wokeAt = performance.now(); try { ac.resume()?.catch(() => {}); } catch {} } if (!mute) unpackSoon(); }
 function restSound() { try { ac?.suspend()?.catch(() => {}); } catch {} }
 const awake = () => { if (!ac || mute) return false; if (ac.state === 'running' || performance.now() - wokeAt < 500) return true; wakeSound(); return false; };      // asleep: skip the sound, or they would all pile up and play at once later
 for (const n of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, () => { rebuilt = 0; if (!ac || ac.state !== 'running') wakeSound(); }, { capture: true, passive: true });
 for (const n of ['focus', 'pageshow']) addEventListener(n, () => ac && wakeSound());
-setInterval(() => { if (!ac || mute || document.hidden) return; if (ac.state !== 'running') return wakeSound(); stuck = ac.currentTime === clockWas ? stuck + 1 : 0; clockWas = ac.currentTime; if (stuck > 1 && rebuilt < 3) { rebuilt++; newSound(); wakeSound(); } }, 700);
+setInterval(() => { if (!ac || silent() || adOn || document.hidden) return; if (ac.state !== 'running') return wakeSound(); stuck = ac.currentTime === clockWas ? stuck + 1 : 0; clockWas = ac.currentTime; if (stuck > 1 && rebuilt < 3) { rebuilt++; newSound(); wakeSound(); } }, 700);
 
 /* ---------- levels ---------- */
 /* in decibels. Every sound arrives at the same loudness, so these numbers are the whole mix.
-   you: what you do. big: the moments that matter. warn: danger. menu: taps and counters. world: whatever is passing or nearby. air: the quiet background */
-const LEVELS = { you: -3, big: -3, warn: -5, menu: -5, world: -12, air: -21 }, MASTER = 0;
+   you: what you do. big: the moments that matter. warn: danger. menu: taps and counters. world: whatever is passing or nearby. air: the quiet background. The music has a fader of its own */
+const LEVELS = { you: -3, big: -3, warn: -5, menu: -5, world: -12, air: -21 }, MASTER = 0, MUSIC = -10;
 const dB = v => 10 ** (v / 20); let faders = {}, hushT = 0, busySnd = 0;
 function out() {
-  if (bus) return bus; const c = ac.createDynamicsCompressor(); c.threshold.value = -9; c.knee.value = 6; c.ratio.value = 14; c.attack.value = .002; c.release.value = .14; bus = ac.createGain(); bus.gain.value = dB(MASTER); bus.connect(c); c.connect(ac.destination); faders = {};
+  if (bus) return bus; const c = ac.createDynamicsCompressor(); c.threshold.value = -9; c.knee.value = 6; c.ratio.value = 14; c.attack.value = .002; c.release.value = .14; bus = ac.createGain(); bus.gain.value = mute ? 0 : dB(MASTER); bus.connect(c); tunes = ac.createGain(); tunes.gain.value = 0; tunes.connect(c); c.connect(ac.destination); faders = {};
   for (const k in LEVELS) { const g = faders[k] = ac.createGain(); g.gain.value = k === 'world' || k === 'air' ? 0 : dB(LEVELS[k]); g.connect(bus); } return bus;
 }
 /* when something big happens the world and the background drop out of its way, then come back */
