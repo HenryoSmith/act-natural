@@ -37,7 +37,7 @@ function unpack(name) {
 /* ---------- playing one ---------- */
 const HOW = { grunt: 4, fall: 4, groan: 2, cackle: 2, screech: 2, honk: 2 }, lastOf = {}, lastAt = {}; let live = [];
 const REST = { cheer: 7, siren: 6 };        // these wear thin if they come too often
-const LINESnd = { reveal: 'big', mega: 'big', tock: 'warn', win: 'big', lose: 'big', count: 'menu', coin: 'menu' };
+const LINESnd = { reveal: 'big', chord: 'big', mega: 'big', tock: 'warn', win: 'big', lose: 'big', count: 'menu', coin: 'menu' };
 /* sfx('coin', { v: decibels up or down, rate, at: [x, y, z], after: seconds, line, gap: least seconds between two of them }) */
 function sfx(name, o = {}) {
   if (!awake()) return null; const n = HOW[name]; let key = name; if (n) { let k = 1 + (Math.random() * n | 0); if (k === lastOf[name]) k = k % n + 1; lastOf[name] = k; key = name + k; }

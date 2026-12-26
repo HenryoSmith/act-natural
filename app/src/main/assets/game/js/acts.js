@@ -3,7 +3,7 @@ const ACTS = 8.5;      // decibels: how loud these are against everything else
 let actBus = null, actOf = null, noiseBuf = null, lastPop = 0, chain = 0;
 function actOut() {
   if (actBus && actOf === ac) return actBus; actOf = ac; noiseBuf = null;
-  const c = ac.createDynamicsCompressor(); c.threshold.value = -20; c.ratio.value = 5; c.attack.value = .004; c.release.value = .2; actBus = ac.createGain(); actBus.gain.value = .75; const top = ac.createBiquadFilter(), low = ac.createBiquadFilter(); top.type = 'highshelf'; top.frequency.value = 1900; top.gain.value = -9; low.type = 'peaking'; low.frequency.value = 320; low.Q.value = .6; low.gain.value = 3;      // warm rather than thin: less on top, more in the middle
+  const c = ac.createDynamicsCompressor(); c.threshold.value = -20; c.ratio.value = 5; c.attack.value = .004; c.release.value = .2; actBus = ac.createGain(); actBus.gain.value = .75; const top = ac.createBiquadFilter(), low = ac.createBiquadFilter(); top.type = 'highshelf'; top.frequency.value = 2800; top.gain.value = -4; low.type = 'peaking'; low.frequency.value = 320; low.Q.value = .6; low.gain.value = 1.5;      // a little less on top and a little more in the middle, so nothing is thin
   const wet = ac.createGain(), v = ac.createConvolver(), n = ac.sampleRate * .9, ir = ac.createBuffer(2, n, ac.sampleRate), end = ac.createGain(); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.5; }
   v.buffer = ir; wet.gain.value = .16; end.gain.value = dB(ACTS); actBus.connect(low).connect(top); top.connect(c); top.connect(v).connect(wet).connect(c); c.connect(end).connect(out()); return actBus;
 }
@@ -18,9 +18,11 @@ const hiss = (t, len, f, q, vol, to = f, kind = 'bandpass') => {
 };
 /* a little run of notes on a wooden mallet. Anything written high is played an octave down, so it never gets shrill */
 const chime = (notes, step, vol = .13, after = 0) => tune('mallet', notes.map(f => Math.max(...notes) > 800 ? f / 2 : f), step, 20 * Math.log10(vol / .13) - 2, { line: 'you', after });
+/* something properly earned: a G major chord, and the music steps back for it */
+const earn = (v = 0, after = 0) => { sfx('chord', { v, after, exact: 1, gap: .5 }); hush(9, 1.1 + after); };
 /* picking people up: each one a step higher than the last */
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], topNote = n => n < 8 ? SCALE[n] : SCALE[7 - [1, 0, 2, 1][(n - 8) % 4]];      // climbs an octave and a third, then hovers there
-function popSound() { const n = performance.now(); busySnd = Math.min(1, busySnd + .05); if (n - lastPop < 60) return; chain = n - lastPop < 700 ? chain + 1 : 0; lastPop = n; const f = 293.66 * 2 ** (topNote(chain) / 12); note(f, 0, .11, 'sine', .11, f * 1.45); note(f / 2, 0, .1, 'sine', .07, f * .7); note(f * 2, .01, .05, 'sine', .014, f * 2.5); if (chain % 4 === 0) buzz(6); }
+function popSound() { const n = performance.now(); busySnd = Math.min(1, busySnd + .05); if (n - lastPop < 60) return; chain = n - lastPop < 700 ? chain + 1 : 0; lastPop = n; const f = 392 * 2 ** (topNote(chain) / 12); note(f, 0, .11, 'sine', .11, f * 1.45); note(f / 2, 0, .1, 'sine', .07, f * .7); note(f * 2, .01, .05, 'sine', .012, f * 2.4); if (chain % 4 === 0) buzz(6); }
 /* 3, 2, 1: soft bell notes climbing a chord, each with a warm one under it. Go: the whole chord opens out on top */
 function countSound(n) { const f = [523.25, 659.25, 783.99][3 - n]; note(f, 0, .5, 'sine', .085); note(f * 2, .003, .26, 'sine', .018); note(f / 2, 0, .4, 'triangle', .035); }
 function goSound() { note(130.81, 0, .8, 'sine', .07); note(261.63, 0, .8, 'triangle', .035); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { note(f, i * .04, .85 - i * .04, 'sine', .06); note(f * 2, i * .04, .3, 'sine', .009); }); }

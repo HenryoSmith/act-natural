@@ -12,7 +12,7 @@ $('adset').onclick = () => appAsk('adPrivacy');
 /* double your Space Cash, on the results screen */
 function offerDouble(cash) {
   const b = $('dbl'), round = sim; if (!adReady() || !cash) return; b.classList.remove('hide');
-  b.onclick = () => watchAd(got => { b.classList.add('hide'); if (!got) return; prog.cash = prog.cash + cash; autoBackup(); if (sim !== round || mode !== 'end') return; countUp($('cashgot'), cash * 2, 700, () => sfx('coin', { gap: .06, v: -2 }), '+', cash); $('cashwhy').textContent = [$('cashwhy').textContent, 'Doubled!'].filter(Boolean).join(' · '); tune('bell', [784, 1047, 1319], .08, 0); confetti(80, .3); buzz([30, 30, 80]); });
+  b.onclick = () => watchAd(got => { b.classList.add('hide'); if (!got) return; prog.cash = prog.cash + cash; autoBackup(); if (sim !== round || mode !== 'end') return; countUp($('cashgot'), cash * 2, 700, () => sfx('coin', { gap: .06, v: -2 }), '+', cash); $('cashwhy').textContent = [$('cashwhy').textContent, 'Doubled!'].filter(Boolean).join(' · '); tune('bell', [784, 988, 1175, 1568], .08, 0); confetti(80, .3); buzz([30, 30, 80]); });
 }
 
 /* two more minutes, offered once when the clock runs out. The leaderboard keeps the score from the normal four minutes, so nobody can watch their way up it */
@@ -25,7 +25,7 @@ $('offyes').onclick = () => { const round = sim; watchAd(got => {
   if (sim !== round || mode !== 'offer') return;
   if (!got) { $('offyes').classList.add('hide'); $('offnote').textContent = "The ad didn't finish, so there's no extra time"; return; }
   const top = Math.max(0, ...sim.swarms.filter((w, q) => q > 1 && q < CHIEF && w.alive).map(w => w.count)); RS.par = RS.caught + RS.stolen + RS.crews * 25 + sim.fell * 50 + (sim.swarms[1].count >= top ? 200 : 0);
-  sim.more(MORETIME); backToIt(); feed('2 more minutes!', 2400); tune('bell', [523, 784, 1047], .08, 0); buzz([30, 30, 60]);
+  sim.more(MORETIME); backToIt(); feed('2 more minutes!', 2400); tune('bell', [784, 988, 1175, 1568], .08, 0); buzz([30, 30, 60]);
 }); };
 $('offno').onclick = () => { if (mode !== 'offer') return; ADS.then = null; adOn = false; wakeSound(); sim.enough(); backToIt(); };
 if (canShop()) appAsk('load');

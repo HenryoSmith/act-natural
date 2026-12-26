@@ -166,13 +166,13 @@ await test('a map pack and Space Cash can be bought, each payment pays out once,
 await test('hats have to be earned the hard way, get their own show after the game, and the Crown can be bought', async page => {
   await page.evaluate(() => { store.set('an-tut', '1'); store.set('an-name', 'Tester'); store.set('an-stars', JSON.stringify({ 1: 3 })); ADS.ready = false; });
   check(await page.evaluate(() => threes()[1] === 1 && !has('hat', 'hardhat') && !has('hat', 'crown')), 'one good game should not be enough for a hat');
-  await page.evaluate(() => { store.set('an-three', JSON.stringify({ 1: 4 })); store.set('an-run', '14'); store.set('an-runbest', '14'); const G = window.game; G.halt(); G.choose(1); G.start(); }); await play(page, 34); check(await page.evaluate(() => store.get('an-live')) === '1', 'a game in progress is not marked');
+  await page.evaluate(() => { store.set('an-three', JSON.stringify({ 1: 4 })); store.set('an-run', '7'); store.set('an-runbest', '7'); const G = window.game; G.halt(); G.choose(1); G.start(); }); await play(page, 34); check(await page.evaluate(() => store.get('an-live')) === '1', 'a game in progress is not marked');
   await page.evaluate(() => { const S = window.game.sim; S.swarms[1].stored += 2500; S.fell = S.stations.length; RS.crews = 1; S.t = S.TUNE.time - .1; }); await play(page, 5);
   for (const [id, name] of [['hardhat', 'Council hard hat'], ['crown', 'Crown']]) {
     await page.waitForFunction(n => !document.getElementById('unlock').classList.contains('hide') && document.getElementById('ulname').textContent === n, name, { timeout: 60000 }); await page.waitForFunction(() => document.getElementById('unlock').classList.contains('worn'), null, { timeout: 30000 }); await page.waitForTimeout(700);
     const b = await page.evaluate(() => { const r = document.getElementById('ullater').getBoundingClientRect(); return [r.bottom, innerHeight]; }); check(b[0] <= b[1], 'the buttons are off the screen'); await page.click('#ulwear'); await page.waitForFunction(id => wear().hat === id, id, { timeout: 5000 });
   }
-  check(await page.evaluate(() => jget('an-show', []).length === 0 && countOf('an-run') === 15 && threes()[1] === 5), 'the counts are wrong after the game');
+  check(await page.evaluate(() => jget('an-show', []).length === 0 && countOf('an-run') === 8 && threes()[1] === 5), 'the counts are wrong after the game');
   await page.evaluate(() => { store.set('an-live', '1'); }); check(await page.evaluate(() => runNow()) === 0, 'quitting a game should end the run');
   await page.evaluate(() => { store.set('an-runbest', '0'); goMenu(); }); check(await page.evaluate(() => !has('hat', 'crown') && wear().hat === 'none'), 'the Crown should be locked again');
   await page.waitForTimeout(300); await page.click('#mlocker'); await page.waitForFunction(() => TILL.prices.hat_crown); await page.evaluate(() => { lkPaint(); document.querySelector('#lkgrid [data-id=crown]').click(); }); await page.click('#lkbuy'); await page.waitForFunction(() => document.getElementById('unlock').classList.contains('worn'), null, { timeout: 40000 }); await page.waitForTimeout(700); await page.click('#ulwear'); check(await page.evaluate(() => wear().hat) === 'crown', 'the Crown was paid for but not given');
@@ -200,8 +200,14 @@ await test('a win can be shared as a picture, and asks for a rating only now and
   await page.click('#share'); await page.waitForSelector('#sharebox img', { timeout: 10000 }); check(await page.evaluate(async () => { const i = document.querySelector('#sharebox img'); await i.decode(); return i.naturalWidth === 1080 && i.naturalHeight === 1350; }), 'the picture is the wrong size'); await page.click('#sharebox button');
   check(await page.evaluate(() => { askRating(true, 11); return num('an-asked') === 1; }), 'it should not ask again straight away');
 });
-await test('the first two games are gentler, and later ones are not', async page => {
-  const got = await page.evaluate(() => [0, 1, 2, 30].map(n => { store.set('an-games', String(n)); game.halt(); setup(5, 1, []); return Math.max(...sim.wits); })); check(got[0] < got[1] && got[1] < got[2] && got[2] === got[3] && got[3] === 1, 'rivals: ' + got.join(', '));
+await test('the other crews get better or gentler to suit each player, but only between games', async page => {
+  const got = await page.evaluate(() => {
+    game.halt(); const fresh = n => { for (const k of ['an-lvl', 'an-live']) store.set(k, ''); store.set('an-games', String(n)); }, at = () => { setup(5, 1, []); return sim.level; }, out = {};
+    fresh(0); out.new = at(); fresh(30); out.old = at(); for (let k = 0; k < 6; k++) skillAfter(true, 300, 150); out.wins = at(); out.sharp = Math.min(...sim.wits); for (let k = 0; k < 60; k++) skillAfter(true, 900, 100); out.top = at(); out.pay = toughPay(sim.level);
+    fresh(30); skillAfter(false, 100, 105); const one = skillNow().l; out.close = one; skillAfter(false, 50, 200); out.loss = skillNow().l; out.relief = at(); skillAfter(true, 200, 190); out.after = skillNow().bad; for (let k = 0; k < 60; k++) skillAfter(false, 10, 300); out.low = at(); fresh(30); store.set('an-live', '1'); start(1); const L = sim.level; skillAfter(true, 900, 100); out.same = sim.level === L; out.quit = L; return out;
+  });
+  check(got.new === -2 && got.old === 0, 'a new player should start gently: ' + got.new + ', ' + got.old); check(got.wins > .8 && got.sharp > .58, 'winning by a lot should bring better rivals'); check(got.top === 4 && got.low === -3, 'the level should stay on its scale'); check(got.pay === 60, 'the best rivals should pay 60% more');
+  check(got.close < 0 && got.close > -.6 && got.loss < got.close, 'a loss should ease things off a little'); check(got.relief < got.loss - .4 && got.after === 0, 'two losses in a row should make the next game easier still'); check(got.same, 'the level changed during a game'); check(got.quit < 0, 'walking out should count a little');
 });
 
 await test('pause and resume', async page => {

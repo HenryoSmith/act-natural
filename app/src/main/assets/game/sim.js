@@ -14,7 +14,7 @@
     stations: [100, 320, 750],                                  // strength you need to eat each police station
     chief: { strength: 1300, escort: 60, run: 9, snack: 3.6 },
     // what a big enough alien can eat: [strength needed, what it's worth]
-    eat: { hydrant: [50, 0], car: [80, 2], donut: [140, 0], wall: [200, 0], tree: [200, 0], pine: [200, 0], hut: [0, 8] }, mega: { n: 3, time: 25, every: 22, size: 2.3, from: 60 }, time: 240, catchup: 500, wits: { see: 24, keep: 1.5, best: 1, worst: .5, ahead: 1.15 }, rush: { time: 45, speed: 1.15, every: .3, groups: 28, size: [16, 28], people: 260, cap: 1300, clear: [16, 9] }, short: { grow: .65, orbs: .7, hire: .85 }
+    eat: { hydrant: [50, 0], car: [80, 2], donut: [140, 0], wall: [200, 0], tree: [200, 0], pine: [200, 0], hut: [0, 8] }, mega: { n: 3, time: 25, every: 22, size: 2.3, from: 60 }, time: 240, catchup: 500, wits: { see: 24, keep: 1.5 }, rush: { time: 45, speed: 1.15, every: .3, groups: 28, size: [16, 28], people: 260, cap: 1300, clear: [16, 9] }, short: { grow: .65, orbs: .7, hire: .85 }
   };
   /* six sergeants, all starting level with you. pick: seconds to sign up each recruit. nerve: how readily they pick a fight */
   const SERGEANTS = [
@@ -116,7 +116,14 @@
   const rwPt = (w, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => w.a[k] * c + w.t[k] * q); }, rwTan = (w, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => -w.a[k] * q + w.t[k] * c); };
   const rwGap = (w, d) => { const sn = d[0] * w.n[0] + d[1] * w.n[1] + d[2] * w.n[2], al = Math.atan2(d[0] * w.t[0] + d[1] * w.t[1] + d[2] * w.t[2], d[0] * w.a[0] + d[1] * w.a[1] + d[2] * w.a[2]) * R; if (al < -4 || al > w.L + 4) return 99; return Math.abs(Math.asin(Math.max(-1, Math.min(1, sn)))) * R; };
   const railPt = (L, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => L.a[k] * c + L.t[k] * q); };
-  function create(seed = 1, opts = {}) { const { planet = 1, perks = [], easy = 0 } = opts, EASY = [null, { wits: .55, dare: .55, lead: .92, hire: 1.45 }, { wits: .35, dare: .4, lead: .85, hire: 1.6 }][easy];      // the first games of a new player: rivals sign people up more slowly, notice fewer, ease off when they get ahead, and only pick a fight they would win by a lot
+  /* how good the other crews are, from -3 (gentle) through 0 (the game as it was balanced) to 4 (fierce). It only ever changes the other crews: never your own speed, and never part of the way through a round.
+     gain: how much each person they sign up is worth to them. run: how long they can flee, see: how far off they notice you coming, spent: how long they are out of breath, so how hard they are to catch. pace: how fast they move. hire: how long a new recruit takes. best, worst: how much of the crowd around them the sharpest and the dullest crew notice. dare: how much smaller than them you must be before they come for you. ahead: how far in front they keep hunting each other. brake, lead: on gentle rounds, how much a crew eases off once it is this far past you.
+     feast: how much a crew keeps of another crew it swallows. This matters most: the biggest rival at the end is always one that has eaten the others. cap: how far past you it can grow that way */
+  const RIVAL = ['gain', 'run', 'see', 'spent', 'pace', 'hire', 'best', 'worst', 'dare', 'ahead', 'brake', 'lead', 'feast', 'cap'], RIVALS = {
+    '-3': [.62, 5, 7, 3, .975, 1.5, .4, .2, .35, 1.15, 1, .85, 0.08, 1.0], '-2': [.75, 6, 8, 2.6, .985, 1.35, .6, .3, .5, 1.15, 1, .92, 0.2, 1.1], '-1': [.88, 7, 8.8, 2.3, .993, 1.2, .8, .4, .7, 1.15, .5, 1, 0.35, 1.3], 0: [1, 8, 9.5, 2, 1, 1, 1, .5, .9, 1.15, 0, 1.1, 0.5, 1.5],
+    1: [1.1, 10, 10.5, 1.6, 1.01, .9, 1, .62, .92, 1.25, 0, 1.1, 0.62, 1.7], 2: [1.21, 12, 11.5, 1.2, 1.02, .8, 1, .74, .94, 1.35, 0, 1.1, 0.75, 1.9], 3: [1.33, 14, 12.5, .9, 1.03, .72, 1, .87, .95, 1.45, 0, 1.1, 0.88, 2.2], 4: [1.46, 17, 13.5, .6, 1.04, .65, 1, 1, .96, 1.6, 0, 1.1, 1, 2.5] };
+  function rivals(level) { const l = Math.max(-3, Math.min(4, +level || 0)), a = Math.min(3, Math.floor(l)), k = l - a, o = { level: l }; RIVAL.forEach((n, i) => { o[n] = RIVALS[a][i] + (RIVALS[a + 1][i] - RIVALS[a][i]) * k; }); return o; }
+  function create(seed = 1, opts = {}) { const { planet = 1, perks = [], level = 0 } = opts, RIV = rivals(level);
     sized(PLANETS[planet].size || 42); MAX = PLANETS[planet].max || 1800;
     const PL = PLANETS[planet], CITY = !!PL.city, SUB = !!PL.suburb, TP = !!PL.theme, NEON = !!PL.neon, MED = !!PL.medieval, AIR = !!PL.airport, APOC = !!PL.apoc, STU = !!PL.studio, KIT = PL.kit || null, SEE = PL.sights || null, SIGHTS = KIT || SEE, LAMP = KIT?.lamp || (MED ? 'torch' : APOC ? 'deadlamp' : 'lamp'), CART = KIT?.cart || (MED ? 'barrel' : AIR ? 'trolley' : APOC ? 'tyres' : STU ? 'camera' : 'cart'), HYD = KIT?.hydrant || (MED ? 'barrel' : AIR ? 'cone' : APOC ? 'oildrum' : STU ? 'chair' : 'hydrant'), CAR = KIT?.car || (MED ? 'wagon' : APOC ? 'wreck' : STU ? 'buggy' : 'car'), BUS = KIT?.bus || (APOC ? 'wreckbus' : STU ? 'tram' : 'bus'), HAS = { train: NEON || !!KIT?.train, spots: STU || !!KIT?.spots, carts: STU || !!KIT?.carts, drops: APOC || !!KIT?.drops, hordes: APOC || !!KIT?.hordes, planes: AIR ? 2 : KIT?.planes || 0 }, TUNE = { ...BASE, ...PL.tune }; for (const p of perks) PERKS[p]?.(TUNE);
     { const k = opts.sparse ?? TUNE.sparse; TUNE.humans = Math.round(TUNE.humans * k); TUNE.minHumans = Math.round(TUNE.minHumans * k); TUNE.spawnRate *= k; const f = Math.sqrt(k); TUNE.stations = TUNE.stations.map(n => Math.max(30, Math.round(n * f / 10) * 10)); TUNE.catchup = Math.round(TUNE.catchup * f); TUNE.chief = { ...TUNE.chief, strength: Math.round(TUNE.chief.strength * f / 50) * 50, escort: Math.round(TUNE.chief.escort * f) }; }   // fewer people about, so every catch counts
@@ -448,7 +455,7 @@
     S.pads = [{ d: home, p: home.map(a => a * R), ship: true }]; S.boosts = []; S.munch = 0; S.chaser = 0; S.lead = 1; let boostT = 8;
     const stations = S.stations = TUNE.stations.map((need, i) => ({ id: i, d: bases[i], p: bases[i].map(a => a * R), need, alive: true, bite: 0 }));
     PL.racers.forEach((g, i) => { swarms[2 + i].sarge = g; let d = ring(bases[i % 3], i < 3 ? 5 : 20); for (let k = 0; k < 30 && (gapTo(d, home) < 34 || (i > 2 && !clear(d, 1, 1))); k++) d = ring(bases[i % 3], 16 + rnd() * 10); if (CITY && i > 2) { const n = net.live.map(i => net.nodes[i]).filter(n => { const q = gapTo(n.d, bases[i % 3]); return q > 16 && q < 24 && gapTo(n.d, home) > 34; }); if (n.length) d = n[(rnd() * n.length) | 0].d; } const w = muster(2 + i, d, 3, 0); pop[w.lead] = 9; });
-    { const n = PL.racers.length, deal = PL.racers.map((_, i) => i); for (let i = n - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [deal[i], deal[j]] = [deal[j], deal[i]]; } S.wits = deal.map(k => TUNE.wits.best + (TUNE.wits.worst - TUNE.wits.best) * k / (n - 1)); if (EASY) S.wits = S.wits.map(v => v * EASY.wits); S.wits.forEach((v, i) => { swarms[2 + i].wits = v; }); }      // how sharp each crew is, dealt out afresh every round
+    { const n = PL.racers.length, deal = PL.racers.map((_, i) => i); for (let i = n - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [deal[i], deal[j]] = [deal[j], deal[i]]; } S.level = RIV.level; S.wits = deal.map(k => RIV.best + (RIV.worst - RIV.best) * k / (n - 1)); S.wits.forEach((v, i) => { swarms[2 + i].wits = v; }); }      // how sharp each crew is, dealt out afresh every round
     const postOf = at => { let best = null, bd = 1e9; for (const st of stations) if (st.alive) { const q = far(st.p, at); if (q < bd) { bd = q; best = st; } } return best; };
     const CLEAR = 9, crewNear = (d, r = CLEAR) => { for (let s = 1; s < SW; s++) { const w = swarms[s]; if (!w.alive) continue; const l = w.lead * 3; if ((P[l] - d[0] * R) ** 2 + (P[l + 1] - d[1] * R) ** 2 + (P[l + 2] - d[2] * R) ** 2 < r * r) return true; } return false; };
     for (let i = 0; i < TUNE.humans; i++) { const u = free(); let d, k = 0; do { qPick = null; d = crowdSpot(); } while ((gapTo(home, d) < 5 || crewNear(d)) && k++ < 40); place(u, d, 0); pop[u] = 9; queued(u); }
@@ -497,7 +504,8 @@
       const oi = owner[i], oj = owner[j]; if (oi === oj || oi < 0 || oj < 0) return;
       if (!S.arrived && oi !== CHIEF && oj !== CHIEF) { if ((oi === 1 && oj > 1) || (oj === 1 && oi > 1)) return; if ((oi > 1 && !oj) || (oj > 1 && !oi)) { const u = (oi ? j : i) * 3, l = me.lead * 3; if (Math.hypot(P[u] - P[l], P[u + 1] - P[l + 1], P[u + 2] - P[l + 2]) < TUNE.hide) return; } }
       if (!oi || !oj) { const u = oi ? j : i, w = swarms[oi || oj]; if (cool[u] > 0 || !room(w)) return;
-        if (w.id > 1) { if (w.hire > 0) return; const gap = w.count / Math.max(8, me.count); w.hire = (w.sarge ? w.sarge.pick : .3) * TUNE.pace * TUNE.edge.hire * (S.arrived ? 1 : .7) * (gap > 1.8 ? 3.5 : gap > 1.4 ? 1.6 : gap < .5 ? .55 : gap < .8 ? .75 : 1) * (w.id === S.chaser ? .45 : 1) * (EASY ? EASY.hire * (w.count > me.count * EASY.lead ? 4 : 1) : 1); }      // signing up a new officer takes a moment; the race tightens up if someone runs away with it
+        if (w.id > 1) { if (w.hire > 0) return; const gap = w.count / Math.max(8, me.count); w.hire = (w.sarge ? w.sarge.pick : .3) * TUNE.pace * TUNE.edge.hire * (S.arrived ? 1 : .7) * (gap > 1.8 ? 3.5 : gap > 1.4 ? 1.6 : gap < .5 ? .55 : gap < .8 ? .75 : 1) * (w.id === S.chaser ? .45 : 1) * RIV.hire * (w.count > me.count * RIV.lead ? 1 + 3 * RIV.brake : 1); }      // signing up a new officer takes a moment; the race tightens up if someone runs away with it
+        if (w.id > 1 && w.id !== CHIEF && RIV.gain !== 1) { if (RIV.gain < 1) { if (rnd() > RIV.gain) { cool[u] = 1.2; return; } } else if (rnd() < RIV.gain - 1) { w.stored++; w.count++; } }
         convert(u, w.id); return; }
       if ((oi === 1 || oj === 1) && (me.coat || S.t < TUNE.grace + 2)) return;           // the trench coat fools them completely
       const A = swarms[oi], B = swarms[oj]; if (A.count === B.count || (S.t < TUNE.peace && oi !== 1 && oj !== 1) || (oi > 1 && oj > 1 && (oi === CHIEF || oj === CHIEF))) return;
@@ -510,7 +518,7 @@
       else if (u !== lose.lead) { lose.budget -= cost; take(u, win); }
       else if (lose.stored + lose.belly > 0) {
         lose.budget -= cost; if (lose.belly > 0) lose.belly--; else lose.stored--; lose.count--; S.events.push({ type: 'drain', who: lose.id, by: win.id });
-        if (!room(win) || win !== me) { if (lose.stored & 1 && (win === me || win.count < me.count * 1.5 + 60)) { win.stored++; win.count++; } if (win === me || lose !== me) return; }
+        if (!room(win) || win !== me) { if (win === me ? lose.stored & 1 : win === swarms[CHIEF] || lose === me ? lose.stored & 1 && win.count < me.count * 1.5 + 60 : rnd() < RIV.feast && win.count < me.count * RIV.cap + 60) { win.stored++; win.count++; } if (win === me || lose !== me) return; }
         const n = S.total < MAX - 40 ? free() : -1; if (n >= 0) { S.total++; place(n, near([P[u * 3] / R, P[u * 3 + 1] / R, P[u * 3 + 2] / R], lose.reach + .6), 0); if (win === me && room(me)) convert(n, 1); else { cool[n] = 1; timer[n] = 1; pace[n] = 3; } }
       } else if (lose.drawn <= 3) wipe(lose.id, win.id);
     }
@@ -548,7 +556,7 @@
     /* where a rival crew goes next: the best crowd for the walk, as a good player would choose. wits: how many of the people around it notices */
     const seen = [];
     function pickCrowd(w, at, post) {
-      const Q = TUNE.wits, [x, y, z] = at, r2 = Q.see * Q.see, load = post ? .08 + w.carry / w.limit * .3 : 0, smart = EASY && w.count > me.count * EASY.lead ? .04 : w.wits; let best = 0, pick = -1; seen.length = 0;
+      const Q = TUNE.wits, [x, y, z] = at, r2 = Q.see * Q.see, load = post ? .08 + w.carry / w.limit * .3 : 0, smart = w.count > me.count * RIV.lead ? w.wits + (.04 - w.wits) * RIV.brake : w.wits; let best = 0, pick = -1; seen.length = 0;
       for (let i = 0; i < MAX; i++) {
         if (owner[i] !== 0) continue; const a = i * 3, dx = P[a] - x, dy = P[a + 1] - y, dz = P[a + 2] - z, q = dx * dx + dy * dy + dz * dz; if (q > r2) continue;
         if (!S.arrived && (P[a] - me.c[0]) ** 2 + (P[a + 1] - me.c[1]) ** 2 + (P[a + 2] - me.c[2]) ** 2 < (TUNE.hide + 2) ** 2) continue;      // too close to you while they are still hidden
@@ -570,23 +578,23 @@
       w.hunting = false; w.hunted = 0; w.lost = 0; w.bored = TUNE.sulk; w.rest = 9; w.visit = 0; w.mood = 'bored'; w.think = 0; S.truce = TUNE.truce; S.events.push({ type: 'giveup', who: w.id });
     }
     function think(w, dt) {
-      w.visit -= dt; w.bored -= dt; if (w.hunting) { w.hunted += dt; if (w.hunted > TUNE.hunt || w.from - me.count > Math.max(20, w.from * TUNE.bite) || (S.brawl > 0 && far(w.c, me.c) - w.rad - me.reach > 2.5) || (w.hunted > 4 && far(w.c, me.c) - w.rad > 15)) giveUp(w); } w.think -= dt; w.foodT -= dt; w.tired -= dt; w.hire -= dt; w.rest -= dt; if (w.mood === 'chase') { w.legs -= dt; if (w.legs < 0) { w.rest = 7; w.legs = TUNE.stamina; } } else w.legs = Math.min(TUNE.stamina, w.legs + dt * .7); if (w.mood === 'flee') w.puff -= dt; else w.puff = Math.min(TUNE.puff, w.puff + dt * .6);
+      w.visit -= dt; w.bored -= dt; if (w.hunting) { w.hunted += dt; if (w.hunted > TUNE.hunt || w.from - me.count > Math.max(20, w.from * TUNE.bite) || (S.brawl > 0 && far(w.c, me.c) - w.rad - me.reach > 2.5) || (w.hunted > 4 && far(w.c, me.c) - w.rad > 15)) giveUp(w); } w.think -= dt; w.foodT -= dt; w.tired -= dt; w.hire -= dt; w.rest -= dt; if (w.mood === 'chase') { w.legs -= dt; if (w.legs < 0) { w.rest = 7; w.legs = TUNE.stamina; } } else w.legs = Math.min(TUNE.stamina, w.legs + dt * .7); if (w.mood === 'flee') w.puff -= dt; else w.puff = Math.min(RIV.run, w.puff + dt * .6);
       if (w.think > 0) return; w.think = .2 + rnd() * .12;
       const L = w.lead * 3, x = P[L], y = P[L + 1], z = P[L + 2], at = [x, y, z], pl = me.lead * 3, you = [P[pl], P[pl + 1], P[pl + 2]], d = far(you, at) - w.rad * .4 - me.reach;
       if (!S.arrived && far(w.c, me.c) - w.rad < TUNE.hide + 6) { w.mood = 'bored'; w.hunting = false; w.want = runFrom(w.lead, me.c, w.h); if (far(w.c, me.c) - w.rad > TUNE.hide) { w.think = 0; } return;
       }
       const calm = S.t < TUNE.grace || me.coat || S.t < S.blown + 5, post = postOf(at), nerve = w.sarge.nerve * TUNE.nerve;
-      let threat = null, td = 9.5, prey = null, pd = 0;
+      let threat = null, td = RIV.see, prey = null, pd = 0;
       for (let q = 1; q < CHIEF; q++) {
         const o = swarms[q]; if (o === w || !o.alive) continue; const ol = o.lead * 3, e = far(o.c, at) - o.rad - o.reach, you1 = q === 1; if (you1 ? me.coat : S.t < TUNE.peace) continue; const wasHunting = w.hunting;
-        { const ee = you1 ? e - 5.5 : e; if (o.count > w.count * 1.04 && ee < td && (!you1 || e < 9.5 || spots(w, at, you, e))) { td = ee; threat = o; } }
-        if (!you1 && w.count > me.count * TUNE.wits.ahead) continue;                      // well out in front: he sticks to collecting people
+        { const ee = you1 ? e - 5.5 : e; if (o.count > w.count * 1.04 && ee < td && (!you1 || e < RIV.see || spots(w, at, you, e))) { td = ee; threat = o; } }
+        if (!you1 && w.count > me.count * RIV.ahead) continue;                      // well out in front: he sticks to collecting people
         const mine = !you1 && me.count > o.count && far(me.c, o.c) < 13;                 // that one's yours
         const range = you1 ? (wasHunting ? 20 : calm || w.rest > 0 || w.bored > 0 || S.truce > 0 || S.brawl > 0 || swarms.some((q, i) => i > 1 && i < CHIEF && q.alive && q.hunting) ? 0 : 13 * nerve) : (mine ? 0 : w.id === S.chaser ? 75 : w.rest > 0 ? 0 : 8 * nerve);
-        if (o.count < w.count * (w.id === S.chaser && !you1 ? .97 : you1 && EASY ? EASY.dare : .9) && e < range && range - e > pd && (!you1 || wasHunting || spots(w, at, you, e))) { pd = range - e; prey = o; }
+        if (o.count < w.count * (w.id === S.chaser && !you1 ? .97 : you1 ? RIV.dare : .9) && e < range && range - e > pd && (!you1 || wasHunting || spots(w, at, you, e))) { pd = range - e; prey = o; }
       }
       if (threat) {                                             // someone bigger is coming: run
-        if (w.puff <= 0) { w.tired = 2; w.puff = .01; }
+        if (w.puff <= 0) { w.tired = RIV.spent; w.puff = .01; }
         if (w.tired <= 0) { w.mood = 'flee'; w.fear = threat.id; w.want = runFrom(w.lead, threat.c, w.h); w.food = -1; return; }
       }
       if (prey !== me && w.hunting) { w.hunting = false; w.hunted = 0; }
@@ -870,7 +878,7 @@
         if (s > 1 && me.count > w.eff * 2) w.speed *= .88;
         if (s === S.chaser) w.speed *= 1.28;
         if (s !== CHIEF) { let k = 0; for (const n of TUNE.stations) if (w.peak >= n) k++; if (k > (w.spd || 0)) { w.spd = k; S.events.push({ type: 'faster', who: s, n: k }); } w.speed *= TUNE.slow * (1 + TUNE.boost * k) * (s > 1 ? TUNE.edge.speed : 1); }   // start slow, get quicker at each milestone
-        w.speed *= TUNE.gait; if (S.rush) w.speed *= TUNE.rush.speed;
+        w.speed *= TUNE.gait * (s > 1 ? RIV.pace : 1); if (S.rush) w.speed *= TUNE.rush.speed;
         /* your ship and captured stations swallow your followers; squads report to their own station */
         const here = [P[l], P[l + 1], P[l + 2]], pad = s === 1 ? S.pads.find(q => far(here, q.p) < TUNE.dock) : s !== CHIEF && stations.find(q => q.alive && far(here, q.p) < TUNE.dock);
         w.docked = !!pad; w.pad = pad;

@@ -27,7 +27,7 @@ function repaintShop() {
   if (!$('galaxy').classList.contains('hide')) galaxyShow(); if (!$('cashshop').classList.contains('hide')) cashPaint(); if (lkSel) lkPaint();
   for (const id of ['ganote', 'csnote']) { $(id).textContent = TILL.note; $(id).classList.toggle('hide', !TILL.note); }
 }
-const cheer = () => { sfx('buy', { line: 'big' }); tune('bell', [523, 659, 784, 1047], .08, -2, { after: .15 }); confetti(120, .3); buzz([30, 30, 80]); };
+const cheer = () => { sfx('buy', { line: 'big' }); tune('bell', [784, 988, 1175, 1568], .08, -2, { after: .15 }); confetti(120, .3); buzz([30, 30, 80]); };
 /* the app calls this with what happened */
 window.appEvent = e => {
   const mine = ids => PACKS.map(k => k.id).filter(id => ids.includes(SKU(id)));

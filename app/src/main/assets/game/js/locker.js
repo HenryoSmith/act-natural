@@ -1,6 +1,6 @@
 // the Locker: hats, coats, masks, ship skins and trails
 /* price: bought with Space Cash. earn: yours after winning on that planet with all three stars, need times over. The Crown: that many wins in a row, or real money */
-const CROWNRUN = 15;
+const CROWNRUN = 8;      // it sounds low, but the other crews get better with every win: about 180 games for a very good player, 300 to 450 for most
 const TIER = ['Default', 'Common', 'Rare', 'Legendary'], TIERC = ['#8f86c8', '#3fc8ff', '#b26bff', '#ffc81f'];
 const HATS = { none: { name: 'No hat', price: 0, tier: 0 }, party: { name: 'Party hat', price: 5000, tier: 1 }, cone: { name: 'Traffic cone', price: 5000, tier: 1 }, cowboy: { name: 'Cowboy hat', price: 5000, tier: 1 }, chef: { name: "Chef's hat", price: 12000, tier: 2 }, pilot: { name: 'Pilot cap', price: 12000, tier: 2 }, tophat: { name: 'Top hat', price: 12000, tier: 2 }, viking: { name: 'Viking helmet', price: 12000, tier: 2 }, crown: { name: 'Crown', sku: 'hat_crown', tier: 3 },
   hardhat: { name: 'Council hard hat', earn: 1, need: 5, tier: 3 }, swat: { name: 'SWAT helmet', earn: 2, need: 10, tier: 3 }, ringmaster: { name: 'Ringmaster', earn: 3, need: 8, tier: 3 }, kingcrown: { name: "King's crown", earn: 5, need: 8, tier: 3 }, beret: { name: "Director's beret", earn: 8, need: 8, tier: 3 } };
@@ -73,7 +73,7 @@ const countOf = k => +store.get(k) || 0, paidFor = id => jget('an-bought', []).i
 /* three-star wins on each planet. A star count from before this rule existed is worth one of them */
 const threes = () => { const t = jget('an-three', null); if (t) return t; const o = {}; for (const [p, n] of Object.entries(prog.stars())) if (n >= 3) o[p] = 1; jset('an-three', o); return o; };
 /* wins in a row, for the Crown. 'an-live' is set once the other crews appear and cleared when the game ends, so leaving a game you are losing counts as losing it */
-const runNow = () => { if (store.get('an-live') === '1') { store.set('an-live', ''); store.set('an-run', '0'); } return countOf('an-run'); };
+const runNow = () => { if (store.get('an-live') === '1') { store.set('an-live', ''); store.set('an-run', '0'); skillQuit(); } return countOf('an-run'); };
 const earnedList = () => Object.entries(SHOP).flatMap(([tab, list]) => Object.entries(list).filter(([, it]) => it.earn).map(([id, it]) => ({ tab, id, it })));
 /* called once at the end of every game. Anything new goes on a list that waits until it has been shown */
 function feats(win, three) {
@@ -162,7 +162,7 @@ function lkPaint() {
 function lkShow(tab) { lkTab = tab; makeThumbs(tab); lkSize(); lkShowLook(); lkPaint(); $('lkgrid').scrollTop = 0; }
 function lkBuy() {
   const it = SHOP[lkTab][lkSel[lkTab]], id = lkSel[lkTab];
-  if (!has(lkTab, id)) { if (it.earn) return; if (it.sku) return buy(it.sku); if (prog.cash < it.price) return canShop() && cashOpen(); prog.cash = prog.cash - it.price; jset('an-own', [...own(), keyOf(lkTab, id)]); chime([523, 659, 784, 1047], .07, .16); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
+  if (!has(lkTab, id)) { if (it.earn) return; if (it.sku) return buy(it.sku); if (prog.cash < it.price) return canShop() && cashOpen(); prog.cash = prog.cash - it.price; jset('an-own', [...own(), keyOf(lkTab, id)]); chime([784, 988, 1175, 1568], .07, .18); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
   const w = wear(); w[lkTab] = id; jset('an-wear', w); applyLook(); lkPaint(); awardCheck(); paintCash(); paintGoalDot(); autoBackup();
   if (lkTab === 'hat' && store.get('an-name')) lbHat();
 }
