@@ -35,9 +35,9 @@ function unpack(name) {
 }
 
 /* ---------- playing one ---------- */
-const HOW = { groan: 2, cackle: 2, screech: 2, honk: 2 }, lastOf = {}, lastAt = {}; let live = [];
+const HOW = { grunt: 4, fall: 4, groan: 2, cackle: 2, screech: 2, honk: 2 }, lastOf = {}, lastAt = {}; let live = [];
 const REST = { cheer: 7, siren: 6 };        // these wear thin if they come too often
-const LINESnd = { win: 'big', lose: 'big', count: 'menu', coin: 'menu' };
+const LINESnd = { reveal: 'big', mega: 'big', tock: 'warn', win: 'big', lose: 'big', count: 'menu', coin: 'menu' };
 /* sfx('coin', { v: decibels up or down, rate, at: [x, y, z], after: seconds, line, gap: least seconds between two of them }) */
 function sfx(name, o = {}) {
   if (!awake()) return null; const n = HOW[name]; let key = name; if (n) { let k = 1 + (Math.random() * n | 0); if (k === lastOf[name]) k = k % n + 1; lastOf[name] = k; key = name + k; }
@@ -48,8 +48,8 @@ function sfx(name, o = {}) {
   if (cut) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; end = end.connect(f); } if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; end = end.connect(p); }
   end.connect(faders[line]); s.start(at); const v1 = { end: at + b.duration / rate, line, s, g }; live.push(v1); return v1;
 }
-/* little tunes, played on the bell or horn: tune('bell', [523, 659, 784], .07) */
-const KEYS = { bell: 1046.5, horn: 261.63 };
+/* little tunes, played on the mallet, bell or horn: tune('bell', [523, 659, 784], .07) */
+const KEYS = { mallet: 392, bell: 1046.5, horn: 261.63 };      // the bell is a vibraphone that sounds an octave under what is written
 const tune = (inst, notes, step = .07, v = 0, o = {}) => notes.forEach((f, i) => f && sfx(inst, { rate: f / KEYS[inst], after: (o.after || 0) + i * step, v, exact: 1, gap: 0, line: o.line || 'big' }));
 /* ---------- where things are ---------- */
 const ear = { p: [0, 0, 1], f: [0, 1, 0], r: [1, 0, 0] };

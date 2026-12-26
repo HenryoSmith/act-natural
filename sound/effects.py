@@ -270,7 +270,7 @@ def _():
 def _(): d = 3.2; return fades(room(lp(saw(curve(d, (0, 104), (.15, 116), (2.2, 116), (d, 96)), top=1800) + .5 * saw(174., d, 1500), 900) * bell_env(d, .25, 1.0), 2., .4, 1200, tail=False)[:N(d)], .03, .7)
 @snd('slots', -4)        # a slot machine paying out
 def _():
-    d = 2.; out = np.zeros(N(d)); sc = [784, 988, 1175, 1568, 1976]; [add(out, square(sc[(i * 3) % 5] * (2 if i % 7 == 0 else 1), .07, 5000) * dec(.07, .03, .001), i * .08, .35) for i in range(16)]; [add(out, S['coin'][0], a, .4) for a in rnd(.3, 1.7, 16)]; return fades(room(out, .6, .2, tail=False)[:N(d)], .002, .4)
+    d = 2.; out = np.zeros(N(d)); sc = [392, 494, 587, 784, 988]; [add(out, square(sc[(i * 3) % 5] * (1.5 if i % 7 == 0 else 1), .07, 1800) * dec(.07, .03, .001), i * .08, .35) for i in range(16)]; [add(out, modal(587, .24, [(1, .05, 1), (1.5, .035, .5)]), a, .4) for a in rnd(.3, 1.7, 16)]; return fades(room(out, .6, .2, tail=False)[:N(d)], .002, .4)
 @snd('pa', -3)           # the airport bing-bong, then someone nobody can understand
 def _():
     d = 5.; out = np.zeros(N(d)); [add(out, modal(q, 1.5, [(1, .5, 1), (2, .25, .25), (3, .12, .1)], .004), i * .42, .6) for i, q in enumerate((784, 659.3, 523.25))]; a = 1.75
@@ -293,4 +293,4 @@ def _(): d = 1.8; return fades(sweep(white(d), curve(d, (0, 2600), (.2, 4200), (
 def _():
     d = 3.; out = np.zeros(N(d)); [add(out, tone(curve(.45, (0, q * 1.35), (.05, q), (.45, q * .9))) * dec(.45, .11, .002) + lp(white(.45), 900) * dec(.45, .012) * .7, a, g) for a, q, g in ((0, 98, 1), (.3, 147, .6), (.45, 147, .5), (.75, 98, 1), (1.05, 131, .7), (1.35, 98, 1), (1.65, 147, .6), (1.8, 131, .6), (1.95, 147, .7), (2.1, 98, 1))]; return fades(room(out, 1.2, .35, 1300, tail=False)[:N(d)], .001, .6)
 @snd('jingle', -3)
-def _(): d = 1.; out = np.zeros(N(d)); [add(out, modal(rnd(3600, 7400), .3, [(1, rnd(.03, .08), 1), (1.6, .03, .5)]), a + rnd(0, .02), rnd(.3, 1)) for a in np.repeat((0, .19, .38, .57), 6)]; return fades(out, .001, .2)
+def _(): d = 1.; out = np.zeros(N(d)); [add(out, modal(rnd(950, 2000), .3, [(1, rnd(.03, .08), 1), (1.6, .02, .15)], .003), a + rnd(0, .02), rnd(.3, 1)) for a in np.repeat((0, .19, .38, .57), 6)]; return fades(out, .001, .2)

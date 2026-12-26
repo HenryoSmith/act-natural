@@ -11,7 +11,7 @@ function tuneGet(key) {
 }
 /* which tune and which stage it should be right now */
 function tuneWant() {
-  if (musicOff) return null; if (mode === 'menu') return [MENU_TUNE, 0];
+  if (musicOff || unlocking) return null; if (mode === 'menu') return [MENU_TUNE, 0];
   if (!sim || sim.over || !(mode === 'play' || mode === 'rest' || mode === 'offer')) return null;
   const t = sim.t; return [TUNE_OF[planet] || 'busted', sim.limit - t <= TUNE_LAST ? 4 : TUNE_AT.filter(a => t >= a).length - 1];
 }

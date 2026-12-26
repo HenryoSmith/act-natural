@@ -14,6 +14,7 @@ const bot = fs.readFileSync(fileURLToPath(new URL('./bot.js', import.meta.url)),
 let failed = 0;
 
 async function test(name, run) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;      // ONLY='hats|locker' node test/game.mjs runs just those
   const page = await browser.newPage({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', r => { if (r.status() === 404 && !r.url().endsWith('favicon.ico')) errors.push('missing file ' + r.url()); });
@@ -111,7 +112,7 @@ for (const planet of PLANETS) await test(`map ${planet} plays through to the res
 });
 
 await test('every locker item can be worn and played with', async page => {
-  await page.evaluate(() => { localStorage.setItem('an-cash', '999999'); localStorage.setItem('an-tut', '1'); localStorage.setItem('an-stars', JSON.stringify({ 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 3, 9: 3 })); document.getElementById('mlocker').click(); });
+  await page.evaluate(() => { localStorage.setItem('an-cash', '999999'); localStorage.setItem('an-tut', '1'); localStorage.setItem('an-three', JSON.stringify({ 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10, 7: 10, 8: 10 })); localStorage.setItem('an-runbest', '15'); document.getElementById('mlocker').click(); });
   const wide = await page.evaluate(() => { for (const tab of document.querySelectorAll('#lktabs button')) { tab.click(); const ids = [...document.querySelectorAll('#lkgrid [data-id]')].map(b => b.dataset.id); for (const id of ids) { document.querySelector(`#lkgrid [data-id="${id}"]`).click(); document.getElementById('lkbuy').click(); if (!document.querySelector(`#lkgrid [data-id="${id}"]`).classList.contains('worn')) throw new Error('could not wear ' + tab.dataset.t + ' ' + id); } } return document.scrollingElement.scrollWidth; });
   check(wide <= 390, `locker is wider than the screen (${wide}px)`);
   await page.evaluate(() => { document.getElementById('lkclose').click(); const G = window.game; G.halt(); G.choose(1); G.start(); });
@@ -161,6 +162,21 @@ await test('a map pack and Space Cash can be bought, each payment pays out once,
   await page.click('#csclose'); await page.click('#lkbuy'); check(await page.evaluate(() => has('hat', 'party') && prog.cash === 100), 'could not spend what was bought');
   check(await page.evaluate(() => { appEvent({ type: 'owned', ids: [] }); return !openMaps().includes(7); }), 'a refunded pack should lock again');
   check(await page.evaluate(() => !/an-packs|an-paid/.test(saveData())), 'paid packs should not be in a backup code');
+});
+await test('hats have to be earned the hard way, get their own show after the game, and the Crown can be bought', async page => {
+  await page.evaluate(() => { store.set('an-tut', '1'); store.set('an-name', 'Tester'); store.set('an-stars', JSON.stringify({ 1: 3 })); ADS.ready = false; });
+  check(await page.evaluate(() => threes()[1] === 1 && !has('hat', 'hardhat') && !has('hat', 'crown')), 'one good game should not be enough for a hat');
+  await page.evaluate(() => { store.set('an-three', JSON.stringify({ 1: 4 })); store.set('an-run', '14'); store.set('an-runbest', '14'); const G = window.game; G.halt(); G.choose(1); G.start(); }); await play(page, 34); check(await page.evaluate(() => store.get('an-live')) === '1', 'a game in progress is not marked');
+  await page.evaluate(() => { const S = window.game.sim; S.swarms[1].stored += 2500; S.fell = S.stations.length; RS.crews = 1; S.t = S.TUNE.time - .1; }); await play(page, 5);
+  for (const [id, name] of [['hardhat', 'Council hard hat'], ['crown', 'Crown']]) {
+    await page.waitForFunction(n => !document.getElementById('unlock').classList.contains('hide') && document.getElementById('ulname').textContent === n, name, { timeout: 60000 }); await page.waitForFunction(() => document.getElementById('unlock').classList.contains('worn'), null, { timeout: 30000 }); await page.waitForTimeout(700);
+    const b = await page.evaluate(() => { const r = document.getElementById('ullater').getBoundingClientRect(); return [r.bottom, innerHeight]; }); check(b[0] <= b[1], 'the buttons are off the screen'); await page.click('#ulwear'); await page.waitForFunction(id => wear().hat === id, id, { timeout: 5000 });
+  }
+  check(await page.evaluate(() => jget('an-show', []).length === 0 && countOf('an-run') === 15 && threes()[1] === 5), 'the counts are wrong after the game');
+  await page.evaluate(() => { store.set('an-live', '1'); }); check(await page.evaluate(() => runNow()) === 0, 'quitting a game should end the run');
+  await page.evaluate(() => { store.set('an-runbest', '0'); goMenu(); }); check(await page.evaluate(() => !has('hat', 'crown') && wear().hat === 'none'), 'the Crown should be locked again');
+  await page.waitForTimeout(300); await page.click('#mlocker'); await page.waitForFunction(() => TILL.prices.hat_crown); await page.evaluate(() => { lkPaint(); document.querySelector('#lkgrid [data-id=crown]').click(); }); await page.click('#lkbuy'); await page.waitForFunction(() => document.getElementById('unlock').classList.contains('worn'), null, { timeout: 40000 }); await page.waitForTimeout(700); await page.click('#ulwear'); check(await page.evaluate(() => wear().hat) === 'crown', 'the Crown was paid for but not given');
+  check(await page.evaluate(() => { appEvent({ type: 'owned', ids: ['hat_crown'] }); const kept = wear().hat; appEvent({ type: 'owned', ids: [] }); return kept + ' ' + wear().hat; }) === 'crown none', 'a refund should take the Crown back'); check(await page.evaluate(() => !/an-bought/.test(saveData())), 'a paid Crown should not be in a backup code');
 });
 await test('the store version has no test tools and gives nothing away', async page => {
   await page.route('**/js/build.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(fileURLToPath(new URL('../app/src/store/assets/game/js/build.js', import.meta.url)), 'utf8') })); await page.reload(); await page.waitForFunction(() => window.game && !document.getElementById('boot'), null, { timeout: 60000 });

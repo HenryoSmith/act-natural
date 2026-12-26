@@ -1,0 +1,37 @@
+// the show when you win something to wear. How each one is earned is in locker.js
+/* ---------- the show: a hat box lands, shakes, bursts open, and you try it on ---------- */
+let unlocking = 0, us = null; const KIND = { hat: 'New hat', coat: 'New coat', mask: 'New mask' };
+const boxParts = gold => { const c = gold ? ['#ffc81f', '#c0182c', '#fff0a8'] : ['#8b4fd6', '#ffd23f', '#b98bff']; return { base: [[cyl(.6, .6, .72, 30), c[0], 0, M4(0, .36, 0)], ...Array.from({ length: 10 }, (_, k) => [box(.085, .7, .03), c[2], 0, M4(Math.sin(k * .6283) * .594, .36, Math.cos(k * .6283) * .594, 1, 1, 1, 0, 0, 0).multiply(new T.Matrix4().makeRotationY(k * .6283))]), [cyl(.6, .6, .02, 30), '#1d1235', 0, M4(0, .722, 0)]], lid: [[cyl(.68, .68, .2, 30), c[0], 0, M4(0, .8, 0)], [cyl(.69, .69, .07, 30), c[1], 0, M4(0, .73, 0)], ...[-1, 1].map(s => [new T.TorusGeometry(.14, .05, 8, 18), c[1], 0, M4(s * .14, .99, 0, 1, 1, 1, 0, s * .5)]), [ball(10, 8), c[1], 0, M4(0, .93, 0, .08)]] }; };
+function unlockShow(tab, id) {
+  const it = SHOP[tab][id], el = $('unlock'), gold = id === 'crown', cv = $('ulcv'); unlocking = 1; hush(16, 12);
+  el.className = gold ? 'gold' : ''; $('ulkind').textContent = gold ? 'The hardest hat in the galaxy' : KIND[tab]; $('ulname').textContent = it.name; $('ulwhy').textContent = gold ? (paidFor('crown') && num('an-runbest') < CROWNRUN ? 'Fit for a galactic ruler' : `${CROWNRUN} wins in a row!`) : `${it.need} three-star wins on ${PNAME(it.earn)}!`;
+  if (!us) { const r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setClearColor(0, 0); const sc = new T.Scene(), cm = new T.PerspectiveCamera(30, 1, .05, 60), mat = toon(.28, { run: 1 }); us = { r, sc, cm, mat, box: new T.Mesh(new T.BufferGeometry(), mat), lid: new T.Mesh(new T.BufferGeometry(), mat), spin: new T.Scene(), item: new T.Mesh(new T.BufferGeometry(), mat), who: new T.Scene(), me: new T.Mesh(new T.BufferGeometry(), mat) }; us.spin.add(us.item); us.who.add(us.me); sc.add(us.box, us.lid, us.spin, us.who); }
+  const { r, cm, item, spin, who, me } = us, fill = (m, g) => { m.geometry.dispose(); m.geometry = g; }, B = boxParts(gold); fill(us.box, glue(B.base)); fill(us.lid, glue(B.lid)); const old = { ...wear(), [tab]: BASE[tab] }, dressed = { ...wear(), [tab]: id }; fill(item, itemShape(tab, id)); fill(me, makeCoat(tab === 'hat' ? old : dressed));
+  item.geometry.computeBoundingSphere(); const bs = item.geometry.boundingSphere, c = bs.center.clone(), big = .8 / bs.radius; item.position.set(-c.x, -c.y, -c.z); for (const m of [us.box, us.lid, item, me]) m.frustumCulled = false;
+  const w = innerWidth, h = innerHeight; r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setSize(w, h, false); cm.aspect = w / h; const dist = Math.max(6.4, 3.4 / Math.tan(.2618) / 2 / Math.min(1, cm.aspect) * .62); cm.position.set(0, 1.75, dist + 1); cm.lookAt(0, 1.02, 0); cm.updateProjectionMatrix();
+  sfx('hatroll', { line: 'big', exact: 1 }); note(82, .42, .3, 'sine', .3, 45); buzz([30]);
+  return new Promise(done => {
+    const OPEN = 2.2, TRY = gold ? 6.2 : 4.7, t0 = performance.now(); let skip = 0, opened = 0, worn = 0, over = 0, bursts = gold ? [3.4, 4.7, 6.3] : [], raf = 0; const back = (k, s = 1.9) => { k = Math.min(1, Math.max(0, k)); return 1 + (s + 1) * (k - 1) ** 3 + s * (k - 1) ** 2; }, ease1 = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
+    const frame = now => {
+      if (over) return; raf = requestAnimationFrame(frame); const t = (now - t0) / 1000 + skip;
+      { /* it drops in, bounces, then shakes harder and harder */
+        const f = t / .42, y = t < .42 ? 4.4 * (1 - f * f) : t < .72 ? Math.sin((t - .42) / .3 * Math.PI) * .32 : 0, sh = t > .8 && t < OPEN ? ((t - .8) / (OPEN - .8)) ** 1.5 : 0, q = Math.sin(t * 46) * .13 * sh, sq = t > .42 && t < .58 ? 1 - .22 * Math.sin((t - .42) / .16 * Math.PI) : 1 + Math.abs(Math.sin(t * 23)) * .06 * sh, gone = ease1((t - OPEN - .5) / .5);
+        us.box.position.set(q * .5, y - gone * 3.6, 0); us.box.rotation.z = q; us.box.scale.set(1.25 / Math.sqrt(sq), 1.25 * sq, 1.25 / Math.sqrt(sq)); us.box.visible = gone < 1; const L = t - OPEN; us.lid.scale.copy(us.box.scale); us.lid.rotation.set(L > 0 ? -L * 7 : 0, 0, L > 0 ? L * 5 : q * 1.5); us.lid.position.set(q * .5 + (L > 0 ? L * 2.6 : 0), y + Math.abs(q) * .5 + (L > 0 ? L * 8 - L * L * 11 : 0), L > 0 ? L * 1.5 : 0); us.lid.visible = L < 1.4; }
+      if (t >= OPEN && !opened) { opened = 1; el.classList.add('open'); sfx(gold ? 'crownwin' : 'hatwin', { line: 'big', exact: 1 }); confetti(gold ? 220 : 150, .35); buzz(gold ? [60, 40, 60, 40, 60, 40, 220] : [50, 30, 50, 30, 140]); }
+      { /* then it hangs in the light, turning, and drops onto your head */
+        const u = t - OPEN, v = ease1((t - TRY) / .55), K = .72, LOW = .02, hop = t > TRY + .55 ? Math.abs(Math.sin((t - TRY - .55) * 5.2)) * .13 * Math.exp(-(t - TRY - .55) * .5) : 0, turn = t > TRY + .65 ? Math.sin((t - TRY - .65) * 1.1) * .5 : 0, p = back((t - TRY + .3) / .45, 1.5);
+        who.visible = t > TRY - .3; who.scale.setScalar(Math.max(.001, p * K)); who.position.y = LOW + hop; who.rotation.y = turn;
+        spin.visible = u > 0 && !(tab !== 'hat' && t > TRY - .1); if (u > 0) { const k = back(u / .6) * big, ex = K * (c.x * Math.cos(turn) + c.z * Math.sin(turn)), ez = K * (c.z * Math.cos(turn) - c.x * Math.sin(turn)), y0 = .55 + .8 * back(u / .7, 1.4) + Math.sin(u * 2.4) * .05; spin.scale.setScalar(k + (K - k) * v); spin.position.set(ex * v, y0 + (LOW + hop + K * c.y - y0) * v + Math.sin(v * Math.PI) * 1.1, ez * v); spin.rotation.set(.12 * (1 - v), v >= 1 ? turn : (TRY - OPEN) * 2.1 * (1 - v) + (v ? 0 : (t - TRY) * 2.1), 0); } }
+      if (t >= TRY + .5 && !worn) { worn = 1; el.classList.add('worn'); note(150, 0, .16, 'sine', .3, 80); popSound(); buzz([20, 20, 60]); }
+      if (bursts.length && t > bursts[0]) { bursts.shift(); confetti(160, .2 + Math.random() * .3); buzz([40, 30, 80]); }
+      const e0 = eye.value.clone(), s0 = sun.value.clone(), n0 = nightU.value; eye.value.copy(cm.position); sun.value.set(.45, .8, .6).normalize(); nightU.value = 0; aoU.value = 0; r.render(us.sc, cm); aoU.value = 1; eye.value.copy(e0); sun.value.copy(s0); nightU.value = n0;
+    };
+    raf = requestAnimationFrame(frame);
+    const shut = put => { if (over || !worn) return; over = 1; cancelAnimationFrame(raf); if (put) { const w1 = wear(); w1[tab] = id; jset('an-wear', w1); applyLook(); if (tab === 'hat' && store.get('an-name')) lbHat(); autoBackup(); if (lkSel) { lkSel = wear(); lkShowLook(); lkPaint(); } } el.className = 'hide'; unlocking = 0; hushT = 0; done(); };
+    $('ulwear').onclick = e => { e.stopPropagation(); shut(1); }; $('ullater').onclick = e => { e.stopPropagation(); shut(0); };
+    el.onclick = () => { const t = (performance.now() - t0) / 1000 + skip; if (t > .9 && t < OPEN) skip += OPEN - t; else if (t > OPEN + 1 && t < TRY) skip += TRY - t; };
+  });
+}
+/* everything still waiting to be shown, one after another */
+async function unlockAll() { if (unlocking) return; let q; while ((q = jget('an-show', [])).length) { jset('an-show', q.slice(1)); const [tab, id] = q[0].split(':'); if (SHOP[tab]?.[id]) { await unlockShow(tab, id); await wait(250); } } }
+if ($('that')) { let n = 0; $('that').onclick = () => { const l = earnedList(), q = l[n++ % l.length]; if (!unlocking) unlockShow(q.tab, q.id); }; $('tcrown').onclick = () => { if (!unlocking) unlockShow('hat', 'crown'); }; }      // testing tools

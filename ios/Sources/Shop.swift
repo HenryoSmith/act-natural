@@ -1,10 +1,10 @@
 import StoreKit
 
-/// App Store payments. Map packs are bought once and kept. Space Cash is used up, so it can be bought again. js/shop.js is the other half.
+/// App Store payments. Map packs and the Crown are bought once and kept. Space Cash is used up, so it can be bought again. js/shop.js is the other half.
 @MainActor
 final class Shop {
     /// these have to match the products made in App Store Connect, and the names in js/menus.js and js/shop.js
-    private let ids = ["pack_horror", "pack_neon", "pack_time", "pack_show", "pack_snow", "pack_mega", "cash_small", "cash_medium", "cash_large"]
+    private let ids = ["pack_horror", "pack_neon", "pack_time", "pack_show", "pack_snow", "pack_mega", "cash_small", "cash_medium", "cash_large", "hat_crown"]
     private let tell: ([String: Any]) -> Void
     private var products: [String: Product] = [:]
     private var waiting: [String: Transaction] = [:]      // Space Cash the game hasn't said it received yet
@@ -65,7 +65,7 @@ final class Shop {
 
     private func owned() async {
         var have: [String] = []
-        for await r in Transaction.currentEntitlements { if case .verified(let t) = r, t.revocationDate == nil, t.productID.hasPrefix("pack_") { have.append(t.productID) } }
+        for await r in Transaction.currentEntitlements { if case .verified(let t) = r, t.revocationDate == nil, t.productID.hasPrefix("pack_") || t.productID.hasPrefix("hat_") { have.append(t.productID) } }
         tell(["type": "owned", "ids": have])
     }
 }

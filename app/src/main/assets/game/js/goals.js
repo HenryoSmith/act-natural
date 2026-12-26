@@ -75,7 +75,7 @@ function goalsOpen() { awardCheck(); $('goalsp').classList.remove('hide'); $('go
 $('mgoals').onclick = goalsOpen; $('glclose').onclick = () => $('goalsp').classList.add('hide'); for (const b of $('gltabs').children) b.onclick = () => { glTab = b.dataset.t; goalsPaint(); };
 
 /* ---------- online backup: a long random code is the only key to your save ---------- */
-const SAVED = /^(planet-best|planet-held|an-)/, OURS = /^an-(code|packs|paid)$/, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const SAVED = /^(planet-best|planet-held|an-)/, OURS = /^an-(code|packs|paid|bought|live)$/, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const pretty = c => c.replace(/(.{4})(?=.)/g, '$1-');
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(16))].map(n => LETTERS[n % 32]).join('');
 const saveData = () => { const o = {}; try { for (const k of Object.keys(localStorage)) if (SAVED.test(k) && !OURS.test(k)) o[k] = localStorage.getItem(k); } catch {} return JSON.stringify(o); };

@@ -1,11 +1,12 @@
 // the Locker: hats, coats, masks, ship skins and trails
-/* price: bought with Space Cash. earn: yours once that planet has all three stars */
+/* price: bought with Space Cash. earn: yours after winning on that planet with all three stars, need times over. The Crown: that many wins in a row, or real money */
+const CROWNRUN = 15;
 const TIER = ['Default', 'Common', 'Rare', 'Legendary'], TIERC = ['#8f86c8', '#3fc8ff', '#b26bff', '#ffc81f'];
-const HATS = { none: { name: 'No hat', price: 0, tier: 0 }, party: { name: 'Party hat', price: 5000, tier: 1 }, cone: { name: 'Traffic cone', price: 5000, tier: 1 }, cowboy: { name: 'Cowboy hat', price: 5000, tier: 1 }, chef: { name: "Chef's hat", price: 12000, tier: 2 }, pilot: { name: 'Pilot cap', price: 12000, tier: 2 }, tophat: { name: 'Top hat', price: 12000, tier: 2 }, viking: { name: 'Viking helmet', price: 12000, tier: 2 }, crown: { name: 'Crown', price: 35000, tier: 3 },
-  hardhat: { name: 'Council hard hat', earn: 1, tier: 3 }, swat: { name: 'SWAT helmet', earn: 2, tier: 3 }, ringmaster: { name: 'Ringmaster', earn: 3, tier: 3 }, kingcrown: { name: "King's crown", earn: 5, tier: 3 }, beret: { name: "Director's beret", earn: 8, tier: 3 } };
+const HATS = { none: { name: 'No hat', price: 0, tier: 0 }, party: { name: 'Party hat', price: 5000, tier: 1 }, cone: { name: 'Traffic cone', price: 5000, tier: 1 }, cowboy: { name: 'Cowboy hat', price: 5000, tier: 1 }, chef: { name: "Chef's hat", price: 12000, tier: 2 }, pilot: { name: 'Pilot cap', price: 12000, tier: 2 }, tophat: { name: 'Top hat', price: 12000, tier: 2 }, viking: { name: 'Viking helmet', price: 12000, tier: 2 }, crown: { name: 'Crown', sku: 'hat_crown', tier: 3 },
+  hardhat: { name: 'Council hard hat', earn: 1, need: 5, tier: 3 }, swat: { name: 'SWAT helmet', earn: 2, need: 10, tier: 3 }, ringmaster: { name: 'Ringmaster', earn: 3, need: 8, tier: 3 }, kingcrown: { name: "King's crown", earn: 5, need: 8, tier: 3 }, beret: { name: "Director's beret", earn: 8, need: 8, tier: 3 } };
 const COATS = { classic: { name: 'Classic', c: ['#d9b484', '#c49b68', '#a67c48'], price: 0, tier: 0 }, noir: { name: 'Noir', c: ['#45454f', '#33333d', '#22222a'], price: 5000, tier: 1 }, grey: { name: 'Detective', c: ['#a3a9b1', '#878d96', '#6a6f78'], price: 5000, tier: 1 }, army: { name: 'Army', c: ['#84934f', '#6c7a40', '#565f33'], price: 5000, tier: 1 }, royal: { name: 'Royal', c: ['#8b4fd6', '#7239b8', '#56289a'], price: 12000, tier: 2 }, bubble: { name: 'Bubblegum', c: ['#ff8fc0', '#f06aa6', '#d4508a'], price: 12000, tier: 2 }, hivis: { name: 'Hi-vis', c: ['#ffd21f', '#f2b705', '#d49a00'], price: 12000, tier: 2 }, gold: { name: 'Solid gold', c: ['#f6cf55', '#ddb032', '#b98d1c'], price: 35000, tier: 3 },
-  uniform: { name: 'Pilot uniform', c: ['#24365f', '#ffc81f', '#17264a'], earn: 6, tier: 3 }, hazmat: { name: 'Hazmat suit', c: ['#ffe01f', '#2b2b30', '#d9b400'], earn: 7, tier: 3 } };
-const MASKS = { classic: { name: 'Classic', price: 0, tier: 0 }, tash: { name: 'Disguise specs', price: 5000, tier: 1 }, shades: { name: 'Cool shades', price: 5000, tier: 1 }, bandit: { name: 'Bandit', price: 5000, tier: 1 }, clown: { name: 'Clown', price: 12000, tier: 2 }, golden: { name: 'Golden face', price: 35000, tier: 3 }, visor: { name: 'Neon visor', earn: 4, tier: 3 }, gas: { name: 'Gas mask', earn: 7, tier: 3 } };
+  uniform: { name: 'Pilot uniform', c: ['#24365f', '#ffc81f', '#17264a'], earn: 6, need: 10, tier: 3 }, hazmat: { name: 'Hazmat suit', c: ['#ffe01f', '#2b2b30', '#d9b400'], earn: 7, need: 10, tier: 3 } };
+const MASKS = { classic: { name: 'Classic', price: 0, tier: 0 }, tash: { name: 'Disguise specs', price: 5000, tier: 1 }, shades: { name: 'Cool shades', price: 5000, tier: 1 }, bandit: { name: 'Bandit', price: 5000, tier: 1 }, clown: { name: 'Clown', price: 12000, tier: 2 }, golden: { name: 'Golden face', price: 35000, tier: 3 }, visor: { name: 'Neon visor', earn: 4, need: 8, tier: 3 }, gas: { name: 'Gas mask', earn: 7, need: 8, tier: 3 } };
 const SHIPS = { classic: { name: 'Classic', price: 0, tier: 0 }, stealth: { name: 'Stealth', price: 15000, tier: 1 }, neon: { name: 'Neon racer', price: 25000, tier: 2 }, donut: { name: 'Donut', price: 25000, tier: 2 }, golden: { name: 'Gold saucer', price: 40000, tier: 3 } };
 const TRAILS = { none: { name: 'No trail', price: 0, tier: 0 }, slime: { name: 'Slime', price: 6000, tier: 1 }, bubbles: { name: 'Bubbles', price: 6000, tier: 1 }, stars: { name: 'Sparkles', price: 15000, tier: 2 }, hearts: { name: 'Hearts', price: 15000, tier: 2 }, flames: { name: 'Flames', price: 15000, tier: 2 }, rainbow: { name: 'Rainbow', price: 35000, tier: 3 } };
 const SHOP = { hat: HATS, coat: COATS, mask: MASKS, ship: SHIPS, trail: TRAILS }, BASE = { hat: 'none', coat: 'classic', mask: 'classic', ship: 'classic', trail: 'none' };
@@ -19,7 +20,7 @@ const HATPARTS = {
   tophat: () => [on(cyl(.42, .42, .035, 26), '#1a1a1e', M4(.02, .55, 0)), on(cyl(.25, .25, .58, 20), '#1a1a1e', M4(.02, .85, 0)), on(cyl(.255, .255, .09, 20), '#d62839', M4(.02, .63, 0)), on(cyl(.26, .26, .02, 20), '#2a2a30', M4(.02, 1.14, 0))],
   viking: () => [on(new T.SphereGeometry(1, 16, 8, 0, 6.2832, 0, 1.6), '#9aa2b2', M4(.02, .48, 0, .34, .3, .32)), on(cyl(.345, .345, .07, 20), '#7a5a3a', M4(.02, .5, 0)), on(box(.06, .3, .06), '#7a5a3a', M4(.02, .64, .29, 1, 1, 1, .35)), ...[-1, 1].map(s => on(new T.ConeGeometry(.075, .36, 12), '#f1e4c4', M4(.02 + s * .38, .7, 0, 1, 1, 1, 0, -s * .75))), ...[-1, 1].map(s => on(cyl(.08, .08, .06, 12), '#c9a36a', M4(.02 + s * .3, .58, 0, 1, 1, 1, 0, -s * 1.3)))],
   crown: () => [on(cyl(.28, .26, .16, 22), '#ffc81f', M4(.02, .6, 0)), on(ball(10, 8), '#c0182c', M4(.02, .66, 0, .25, .13, .25)), ...Array.from({ length: 6 }, (_, k) => { const a = k / 6 * 6.2832; return on(new T.ConeGeometry(.055, .16, 6), '#ffc81f', M4(.02 + Math.sin(a) * .25, .74, Math.cos(a) * .25)); }), ...Array.from({ length: 6 }, (_, k) => { const a = k / 6 * 6.2832; return on(ball(6, 5), '#ffe58a', M4(.02 + Math.sin(a) * .25, .83, Math.cos(a) * .25, .03)); }), on(ball(8, 6), '#3fc8ff', M4(.02, .6, .27, .05, .05, .02)), ...[-1, 1].map(s => on(ball(6, 5), '#e5383b', M4(.02 + s * .19, .6, .19, .035, .035, .02)))],
-  /* earned by mastering a planet (all three stars) */
+  /* earned, not bought */
   hardhat: () => [on(ball(12, 8), '#ffd100', M4(.02, .6, 0, .33, .2, .32)), on(cyl(.39, .39, .03, 22), '#ffd100', M4(.02, .56, .03)), on(box(.08, .06, .6), '#ffb200', M4(.02, .77, 0))],
   swat: () => [on(new T.SphereGeometry(1, 16, 8, 0, 6.2832, 0, 1.7), '#2b3550', M4(.02, .5, 0, .39, .34, .37)), on(ball(12, 8), '#9fd8ff', M4(.02, .6, .29, .31, .1, .12, -.3)), ...[-1, 1].map(k => on(ball(8, 6), '#8f96a6', M4(.02 + k * .37, .53, .06, .07, .09, .09))), on(ball(8, 6), '#ffd23f', M4(.02, .76, .25, .065, .065, .03, -.7))],
   ringmaster: () => [on(cyl(.36, .36, .035, 26), '#1a1424', M4(.02, .55, 0)), on(cyl(.24, .22, .46, 20), '#1a1424', M4(.02, .79, 0)), on(cyl(.232, .228, .09, 20), '#e5383b', M4(.02, .64, 0)), on(ball(8, 6), '#ffd23f', M4(.02, .66, .24, .055, .055, .02)), on(ball(8, 6), '#ff5fa8', M4(.24, 1.08, 0, .09, .16, .05))],
@@ -67,9 +68,25 @@ const TRAILFX = {
   flames: { parts: () => ([[new T.ConeGeometry(.19, .55, 8), '#ffffff', 2, M4(0, .3, 0)], [ball(8, 6), '#ffffff', 2, M4(0, .1, 0, .19, .14, .19)]]), col: ['#ff6a1f', '#ffb21f', '#ff3b1f'], rise: .8, life: .6 },
   rainbow: { parts: () => ([[box(.62, .06, .42), '#ffffff', 2, M4(0, .09, 0)]]), col: ['#ff4f4f', '#ff9a1f', '#ffe01f', '#3ddc6a', '#3fa0ff', '#8b4fd6'], rise: 0, life: 1.2 }
 };
+/* ---------- keeping count ---------- */
+const countOf = k => +store.get(k) || 0, paidFor = id => jget('an-bought', []).includes(id);
+/* three-star wins on each planet. A star count from before this rule existed is worth one of them */
+const threes = () => { const t = jget('an-three', null); if (t) return t; const o = {}; for (const [p, n] of Object.entries(prog.stars())) if (n >= 3) o[p] = 1; jset('an-three', o); return o; };
+/* wins in a row, for the Crown. 'an-live' is set once the other crews appear and cleared when the game ends, so leaving a game you are losing counts as losing it */
+const runNow = () => { if (store.get('an-live') === '1') { store.set('an-live', ''); store.set('an-run', '0'); } return countOf('an-run'); };
+const earnedList = () => Object.entries(SHOP).flatMap(([tab, list]) => Object.entries(list).filter(([, it]) => it.earn).map(([id, it]) => ({ tab, id, it })));
+/* called once at the end of every game. Anything new goes on a list that waits until it has been shown */
+function feats(win, three) {
+  const before = new Set(earnedList().filter(q => has(q.tab, q.id)).map(q => q.id)), hadCrown = has('hat', 'crown'); store.set('an-live', '');
+  if (win && three) { const t = threes(); t[planet] = (t[planet] || 0) + 1; jset('an-three', t); }
+  const run = win ? countOf('an-run') + 1 : 0; store.set('an-run', String(run)); store.set('an-runbest', String(Math.max(countOf('an-runbest'), run)));
+  const fresh = earnedList().filter(q => !before.has(q.id) && has(q.tab, q.id)).map(q => keyOf2(q.tab, q.id)); if (!hadCrown && has('hat', 'crown')) fresh.push('hat:crown'); if (fresh.length) jset('an-show', [...jget('an-show', []), ...fresh]);
+}
+const keyOf2 = (tab, id) => tab + ':' + id;
+
 const own = () => jget('an-own', ['none', 'classic']), keyOf = (tab, id) => tab === 'hat' || tab === 'coat' ? id : tab + ':' + id;
-const has = (tab, id) => { const it = SHOP[tab][id]; return it.earn ? (prog.stars()[it.earn] || 0) >= 3 : it.price === 0 || own().includes(keyOf(tab, id)); };
-const wear = () => { const w = jget('an-wear', {}), o = {}; for (const t in SHOP) o[t] = SHOP[t][w[t]] ? w[t] : BASE[t]; return o; };
+const has = (tab, id) => { const it = SHOP[tab][id]; return it.earn ? (threes()[it.earn] || 0) >= it.need : it.sku ? own().includes(id) || paidFor(id) || countOf('an-runbest') >= CROWNRUN : it.price === 0 || own().includes(keyOf(tab, id)); };
+const wear = () => { const w = jget('an-wear', {}), o = {}; for (const t in SHOP) o[t] = SHOP[t][w[t]] && has(t, w[t]) ? w[t] : BASE[t]; return o; };
 const makeCoat = look => glue([...coatParts(COATS[look.coat].c), ...coatMask(look.mask), ...HATPARTS[look.hat]()]);
 /* swap a crowd's shape, keeping the per-copy values the shader needs */
 function reshape(mesh, g) { const o = mesh.geometry; for (const n of ['gait', 'smash', 'ghost']) if (o.attributes[n]) g.setAttribute(n, o.attributes[n]); mesh.geometry = g; o.dispose(); }
@@ -135,18 +152,19 @@ function lkLoop(now) { if (!pv || $('locker').classList.contains('hide')) { if (
 function lkPaint() {
   const list = SHOP[lkTab], w = wear(), cur = lkSel[lkTab];
   for (const b of $('lktabs').children) { const on = b.dataset.t === lkTab; b.classList.toggle('on', on); b.classList.toggle('soft', !on); }
-  $('lkgrid').innerHTML = Object.entries(list).map(([id, it]) => { const got = has(lkTab, id), worn = w[lkTab] === id, img = thumbs[lkTab + ':' + id]; return `<button class="lk${id === cur ? ' sel' : ''}${worn ? ' worn' : ''}${it.earn && !got ? ' earn' : ''}" data-id="${id}" style="--tc:${TIERC[it.tier]}">${img ? `<img src="${img}" alt="">` : '<i class="nohat"></i>'}<b>${it.name}</b><span class="pr">${worn ? 'Wearing' : got ? 'Owned' : it.earn ? '★★★ Mastery' : CASH_SVG + fmt(it.price)}</span></button>`; }).join('');
-  for (const b of $('lkgrid').children) b.onclick = () => { lkSel[lkTab] = b.dataset.id; lkShowLook(); lkPaint(); note(880, 0, .06, 'sine', .06); };
+  $('lkgrid').innerHTML = Object.entries(list).map(([id, it]) => { const got = has(lkTab, id), worn = w[lkTab] === id, img = thumbs[lkTab + ':' + id]; return `<button class="lk${id === cur ? ' sel' : ''}${worn ? ' worn' : ''}${(it.earn || it.sku) && !got ? ' earn' : ''}" data-id="${id}" style="--tc:${TIERC[it.tier]}">${img ? `<img src="${img}" alt="">` : '<i class="nohat"></i>'}<b>${it.name}</b><span class="pr">${worn ? 'Wearing' : got ? 'Owned' : it.earn ? `★★★ ${Math.min(it.need, threes()[it.earn] || 0)}/${it.need}` : it.sku ? `${runNow()}/${CROWNRUN} in a row` : CASH_SVG + fmt(it.price)}</span></button>`; }).join('');
+  for (const b of $('lkgrid').children) b.onclick = () => { lkSel[lkTab] = b.dataset.id; lkShowLook(); lkPaint(); note(330, 0, .08, 'sine', .1, 392); };
   const it = list[cur], got = has(lkTab, cur), worn = w[lkTab] === cur, btn = $('lkbuy');
-  $('lkname').querySelector('b').textContent = it.name; const t = $('lkname').querySelector('small'); t.textContent = it.earn ? 'Mastery' : TIER[it.tier]; t.style.background = TIERC[it.tier];
-  btn.disabled = worn || (!got && (it.earn || (prog.cash < it.price && !canShop()))); btn.innerHTML = worn ? 'Wearing' : got ? 'Wear' : it.earn ? `Get 3 stars on ${PNAME(it.earn)}` : prog.cash >= it.price ? `Buy for ${CASH_SVG}${fmt(it.price)}` : `Need ${CASH_SVG}${fmt(it.price - prog.cash)} more`;
+  $('lkname').querySelector('b').textContent = it.name; const t = $('lkname').querySelector('small'); t.textContent = it.sku ? 'Ultimate' : it.earn ? 'Mastery' : TIER[it.tier]; t.style.background = TIERC[it.tier];
+  const cost = it.sku && canShop() ? TILL.prices[it.sku] : ''; { const h = $('lkhow'), n = it.sku ? runNow() : threes()[it.earn] || 0, of = it.sku ? CROWNRUN : it.need; h.classList.toggle('hide', got || !(it.earn || it.sku)); if (!got && of) { h.querySelector('span').textContent = TILL.note && it.sku ? TILL.note : it.sku ? `Win ${CROWNRUN} games in a row${cost ? ', or buy it' : ''}. Your best run is ${countOf('an-runbest')}. Quitting a game ends the run` : `Win on ${PNAME(it.earn)} with all 3 stars, ${it.need} times`; h.querySelector('i').style.width = Math.min(100, n / of * 100) + '%'; h.querySelector('b').textContent = `${Math.min(n, of)} / ${of}`; } }
+  btn.disabled = worn || (!got && (it.sku ? !cost || !!TILL.busy : it.earn || (prog.cash < it.price && !canShop()))); btn.innerHTML = worn ? 'Wearing' : got ? 'Wear' : it.earn ? 'Keep winning' : it.sku ? TILL.busy === it.sku ? 'One moment…' : cost ? `Buy for ${cost}` : 'Keep winning' : prog.cash >= it.price ? `Buy for ${CASH_SVG}${fmt(it.price)}` : `Need ${CASH_SVG}${fmt(it.price - prog.cash)} more`;
 }
 function lkShow(tab) { lkTab = tab; makeThumbs(tab); lkSize(); lkShowLook(); lkPaint(); $('lkgrid').scrollTop = 0; }
 function lkBuy() {
   const it = SHOP[lkTab][lkSel[lkTab]], id = lkSel[lkTab];
-  if (!has(lkTab, id)) { if (it.earn) return; if (prog.cash < it.price) return canShop() && cashOpen(); prog.cash = prog.cash - it.price; jset('an-own', [...own(), keyOf(lkTab, id)]); chime([523, 659, 784, 1047], .07, .2, .14); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
+  if (!has(lkTab, id)) { if (it.earn) return; if (it.sku) return buy(it.sku); if (prog.cash < it.price) return canShop() && cashOpen(); prog.cash = prog.cash - it.price; jset('an-own', [...own(), keyOf(lkTab, id)]); chime([523, 659, 784, 1047], .07, .16); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
   const w = wear(); w[lkTab] = id; jset('an-wear', w); applyLook(); lkPaint(); awardCheck(); paintCash(); paintGoalDot(); autoBackup();
   if (lkTab === 'hat' && store.get('an-name')) lbHat();
 }
-function lockerOpen() { const L = $('locker'); L.classList.remove('hide'); paintCash(); lkSel = wear(); lkShow('hat'); if (!pv.raf) pv.raf = requestAnimationFrame(lkLoop); }
+function lockerOpen() { const L = $('locker'); L.classList.remove('hide'); paintCash(); refresh(); lkSel = wear(); lkShow('hat'); if (!pv.raf) pv.raf = requestAnimationFrame(lkLoop); }
 function lockerClose() { $('locker').classList.add('hide'); lkSel = null; }

@@ -25,10 +25,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Google Play payments. Map packs are bought once and kept. Space Cash is used up, so it can be bought again. */
+/** Google Play payments. Map packs and the Crown are bought once and kept. Space Cash is used up, so it can be bought again. */
 final class Shop {
     /** these have to match the products made in the Play Console, and the names in js/menus.js and js/shop.js */
-    private static final String[] PRODUCTS = {"pack_horror", "pack_neon", "pack_time", "pack_show", "pack_snow", "pack_mega", "cash_small", "cash_medium", "cash_large"};
+    private static final String[] PRODUCTS = {"pack_horror", "pack_neon", "pack_time", "pack_show", "pack_snow", "pack_mega", "cash_small", "cash_medium", "cash_large", "hat_crown"};
 
     private final Activity activity;
     private final Extras.Teller out;
@@ -132,7 +132,7 @@ final class Shop {
             JSONArray ids = new JSONArray();
             for (Purchase p : list) {
                 deliver(p, false);
-                if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) for (String id : p.getProducts()) if (id.startsWith("pack_")) ids.put(id);
+                if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) for (String id : p.getProducts()) if (id.startsWith("pack_") || id.startsWith("hat_")) ids.put(id);
             }
             say("owned", "ids", ids);
         })));

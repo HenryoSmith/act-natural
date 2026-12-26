@@ -52,14 +52,14 @@ def _():
     fl = bed(d, -2, 500, 2300) * (np.abs(np.sin(np.pi * cyc(d, 13) * T(d))) ** 3); return out * .6 + fl * 1.2
 @lp_('sparkle')         # a unicorn's trail
 def _():
-    d = 4.; out = np.zeros(N(d)); sc = (1568, 1760, 2093, 2349, 2637, 3136, 3520, 4186)
-    for i, a in enumerate(ticks(d, .125)): addwrap(out, modal(sc[int(rnd(0, 8))], .6, [(1, .16, 1), (2.76, .05, .25)]), a + rnd(0, .03), rnd(.15, 1))
+    d = 4.; out = np.zeros(N(d)); sc = (392, 440, 523, 587, 659, 784, 880, 1047)
+    for i, a in enumerate(ticks(d, .125)): addwrap(out, modal(sc[int(rnd(0, 8))], .6, [(1, .16, 1), (2, .05, .15)], .004), a + rnd(0, .03), rnd(.15, 1))
     return out
 @lp_('sleigh')
 def _():
     d = 3.; out = np.zeros(N(d))
     for i, a in enumerate(ticks(d, .1875)):
-        for _j in range(9): addwrap(out, modal(rnd(3300, 7600), .22, [(1, rnd(.02, .07), 1), (1.7, .02, .4)]), a + rnd(0, .035), rnd(.2, 1) * (1 if i % 2 == 0 else .45))
+        for _j in range(9): addwrap(out, modal(rnd(900, 1900), .22, [(1, rnd(.02, .07), 1), (1.7, .015, .15)], .003), a + rnd(0, .035), rnd(.2, 1) * (1 if i % 2 == 0 else .45))
     return out
 @lp_('flap')            # big wings
 def _(): d = 2.4; out = np.zeros(N(d)); [addwrap(out, sweep(pink(.42) * 2, curve(.42, (0, 260), (.14, 980), (.42, 240)), .9) * bell_env(.42, .1, .28), a, 1) for a in ticks(d, .6)]; return out
