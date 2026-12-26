@@ -1,4 +1,4 @@
-"""The music. Three tunes, each in five stages: 0 the start of a round ... 4 the last 45 seconds, 16 bars each, written to app/src/main/assets/game/music.
+"""The music. Three tunes were written and the game uses visitors. Each is in five stages: 0 the start of a round ... 4 the last 45 seconds, 16 bars each, written to app/src/main/assets/game/music.
 python3 sound/music.py [busted visitors invasion]. Needs fluidsynth, the musescore-general-soundfont package (MIT / CC0) and mido. It prints [seconds, one bar] for the table in js/music.js"""
 import os, sys, json, subprocess, numpy as np
 from band import *
@@ -81,7 +81,7 @@ EDGE = .15      # each file carries a little of itself before and after, so the 
 if __name__ == '__main__':
     from scipy.signal import resample_poly
     here = os.path.dirname(os.path.abspath(__file__)); out = here + '/../app/src/main/assets/game/music'; os.makedirs(out, exist_ok=True); table = {}
-    for k in sys.argv[1:] or ALL:
+    for k in sys.argv[1:] or ['visitors']:
         table[k] = []
         for st in range(5):
             first = st in (2, 4); parts = [ALL[k](st, h, i == 1) for i, h in enumerate((first, not first))]; L = [N(s.len) for s, _ in parts]; n = sum(L); x = np.zeros((n, 2)); a = 0
