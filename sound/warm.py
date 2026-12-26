@@ -22,11 +22,6 @@ def spark(p, d, l=.5, v=.6): return even(inst([(0, l, p, v)], 9, d))      # a gl
 def _(): d = .9; return fades(room(lp(even(inst([(0, .6, 67, .85)], 12, d)) + .20 * body(196, d, .13) + .20 * spark(79, d) + .05 * spark(91, d), 7500, 1), .55, .16, 5000, tail=False)[:N(d)], .001, .15)
 @warm('bell', -2)            # the bigger tunes: a vibraphone with a glockenspiel over it. Sounds an octave under what is written, with the written note on top. 523 Hz
 def _(): d = 1.7; return fades(room(lp(even(inst([(0, 1.3, 72, .75)], 11, d)) + .16 * body(261.6, d, .25) + .18 * spark(84, d, 1.2) + .03 * spark(96, d, 1.2), 8500, 1), .9, .2, 5500, tail=False)[:N(d)], .001, .4)
-@warm('chord', 4)           # something properly earned: D major lifting into a wide G major, on brass, vibes and drums
-def _():
-    d = 1.7; at = .17; c = lambda t, l, v, *p: [(t, l, q, v) for q in p]
-    x = even(inst(c(0, .13, .8, 50, 57, 62, 66) + c(at, .75, .95, 55, 62, 67, 71, 74), 61, d)) * .8 + even(inst(c(0, .12, .8, 74, 78, 81) + c(at, 1.2, .9, 79, 83, 86, 91), 11, d)) * .55 + even(inst(c(at, 1., .8, 91, 95), 9, d)) * .22 + even(inst([(0, .1, 50, .7), (at, .7, 43, .95)], 47, d)) * .55
-    return fades(room(lp(x, 8000, 1) * curve(d, (0, 1), (.8, .85), (d, .15), exp=False), .9, .2, 5000, tail=False)[:N(d)], .001, .5)
 @warm('tock', 1)            # the last ten seconds: a wooden clock
 def _(): d = .22; return fades(lp(even(inst([(0, .2, 64, .9)], 115, d)) + modal(494, d, [(1, .04, .8), (2.7, .015, .35), (5.2, .006, .15)]), 6500, 1), .0006, .05)
 @warm('count', -9)          # numbers running up
@@ -75,21 +70,36 @@ for k in range(4):
 def _():
     d = 2.3; k = np.arange(0, 2.05, .062); roll = even(inst([(t + rnd(0, .006), .1, 38, .28 + .6 * (t / 2.05) ** 1.6) for t in k], 48, d, True)); timp = even(inst([(t, .12, 43, .25 + .6 * (t / 2.05) ** 1.5) for t in np.arange(0, 2.05, .083)], 47, d)); st = even(inst([(0, 2.1, p, .8) for p in (43, 50, 55, 59, 62)], 44, d)) * np.clip(T(d) / 2.05, 0, 1) ** 1.4
     env = np.clip((2.12 - T(d)) / .06, 0, 1); return fades(room(lp(roll * .5 + timp * .75 + st * .85, 5500, 1) * env, .7, .16, 3600, tail=False)[:N(d)], .02, .1)
-def fanfare(d, tune_, chords, drums, choir=()):
-    x = even(inst(tune_, 56, d)) * .55 + even(inst(chords, 61, d)) * .8 + even(inst([(t, l, p - 12, v) for t, l, p, v in chords], 57, d)) * .6 + even(inst(chords, 60, d)) * .5 + even(inst(drums, 47, d)) * .9
-    if choir: x += even(inst(choir, 52, d)) * .7
-    return x
-crash = lambda d, at, g: pad(np.concatenate([np.zeros(N(at)), lp(even(inst([(0, 2., 49, .8)], 48, 2.4, True)), 6000, 1) * g]), N(d))
-@warm('hatwin', 5, 1)
+def crowd(d, front, voices, shape):
+    """people clapping: a real audience (the applause in the instrument library), a few hands close by, and some cheering over it"""
+    x = np.zeros(N(d))
+    for k, (pitch, late) in enumerate(((60, .42), (55, .62), (65, .9), (58, 1.3))[:3 + (d > 5)]): x += even(inst([(0, d + 2, pitch, .9)], 126, d + 2.5)[N(late):N(late + d)]) * (.9 ** k)
+    x = lp(hp(x, 170, 1), 5200, 1) * .5
+    for i in range(front):      # each has a pace of their own and gets tired at a different moment
+        at, gap, stop, tone_, g = rnd(0, .28), rnd(.17, .27), rnd(.55, 1.) * d, rnd(1000, 1900), rnd(.25, .8)
+        while at < stop: add(x, bp(white(.05), tone_ * .6, tone_ * 1.7) * dec(.05, rnd(.006, .011), .0006) * 1.5 + modal(tone_ * .45, .05, [(1, .008, .4)]), at, g * rnd(.75, 1)); at += gap * rnd(.93, 1.07)
+    for i in range(voices):     # woo! and yeah!
+        L = rnd(.5, .95); f = rnd(190, 400); up = curve(L, (0, .85), (L * .3, rnd(1.25, 1.5)), (L, rnd(.9, 1.1))) * f; v = ('u', 'u') if rnd() < .5 else ('e', 'a'); add(x, even(voice(up, L, *v, rnd(1., 1.2), .25, rnd(0, .2))) * bell_env(L, rnd(.05, .1), L * .5), rnd(.05, d * .55), rnd(.10, .24))
+    return x * curve(d, *shape, exp=False)
+@warm('applause', 4)        # the end-of-game prizes, and most hats
+def _(): d = 3.4; return fades(room(crowd(d, 9, 9, ((0, .35), (.12, .8), (.4, 1), (1.6, .9), (d, .12))), .9, .2, 4500, tail=False)[:N(d)], .004, .9)
+@warm('ovation', 5)         # the Crown: a stadium getting to its feet
 def _():
-    d = 3.; T_ = [(0, .12, 67, .85), (.15, .12, 67, .85), (.30, .12, 67, .85), (.45, .42, 72, .9), (.90, .2, 74, .85), (1.12, 1.5, 79, .95)]; c = lambda t, l, *p: [(t, l, q, .85) for q in p]
-    return fades(room(lp(fanfare(d, T_, c(0, .12, 55, 59, 62) + c(.30, .12, 55, 59, 62) + c(.45, .42, 60, 64, 67) + c(.90, .2, 57, 62, 66) + c(1.12, 1.4, 55, 59, 62, 67), [(0, .3, 43, .8), (.45, .3, 48, .9), (.90, .2, 50, .9), (1.12, 1.4, 43, 1.)]) + crash(d, 1.12, .35), 7500, 1), 1.1, .22, 4800, tail=False)[:N(d)], .002, .9)
-@warm('crownwin', 6, 1)
-def _():
-    d = 6.6; c = lambda t, l, *p: [(t, l, q, .9) for q in p]
-    T_ = [(0, .16, 62, .85), (.2, .16, 62, .85), (.4, .7, 67, .95), (1.15, .3, 69, .9), (1.5, .7, 71, .95), (2.25, .16, 71, .85), (2.45, .16, 72, .85), (2.65, .7, 74, .95), (3.4, .3, 72, .9), (3.75, .35, 71, .9), (4.15, 2., 79, 1.)]
-    ch = c(0, .3, 55, 59, 62) + c(.4, .7, 55, 59, 62) + c(1.15, .3, 57, 62, 66) + c(1.5, .7, 59, 62, 67) + c(2.25, .36, 60, 64, 67) + c(2.65, .7, 55, 59, 62, 67) + c(3.4, .3, 60, 64, 67) + c(3.75, .35, 57, 62, 66) + c(4.15, 2., 55, 59, 62, 67, 71)
-    dr = [(.4, .6, 43, .95), (1.15, .2, 50, .85), (1.5, .6, 47, .9), (2.65, .6, 43, .95), (3.4, .2, 48, .9)] + [(3.7 + i * .07, .08, 50, .5 + i * .07) for i in range(6)] + [(4.15, 1.8, 43, 1.)]; return fades(room(lp(fanfare(d, T_, ch, dr, c(1.5, .7, 62, 67, 71) + c(2.65, 1.4, 62, 67, 71) + c(4.15, 2.1, 67, 71, 74, 79)) + crash(d, .4, .25) + crash(d, 4.15, .5), 7500, 1), 1.4, .25, 4800, tail=False)[:N(d)], .002, 1.6)
+    d = 7.; x = crowd(d, 16, 26, ((0, .4), (.15, .9), (.6, 1), (2.6, .82), (3.4, 1.), (5., .85), (d, .1))) + even(inst([(0, 1.6, 43, 1.), (3.1, .1, 43, .7), (3.2, .1, 43, .8), (3.3, 1.5, 43, 1.)], 47, d)) * .55; return fades(room(x, 1.4, .26, 4500, tail=False)[:N(d)], .004, 2.)
+
+# ---------------- the in-game wins: bubbles climbing into a soft G major chord. He chose these
+hz = lambda p: 440 * 2 ** ((p - 69) / 12)
+def bubble(f, d=.2, up=1.5): return tone(curve(d, (0, f), (d * .55, f * up), (d, f * up))) * dec(d, d * .28, .006) + .5 * tone(curve(d, (0, f / 2), (d * .55, f * up / 2), (d, f * up / 2))) * dec(d, d * .3, .006)
+def bubbles(d, step, ps, chord, at, l, g, wet, thump=0):
+    x = np.zeros(N(d)); [add(x, bubble(hz(p) / 1.5), i * step, .75 + .25 * i / len(ps)) for i, p in enumerate(ps)]; x += g * even(inst([(at, l, q, .55 + .1 * (g > .4) + .15 * (g > .7)) for q in chord], 11, d))
+    if thump: add(x, tone(curve(.8, (0, 130), (.07, 62), (.8, 44))) * dec(.8, .16, .002), at)
+    return fades(room(x, 1.1, wet, 3600, tail=False)[:N(d)], .002, .12)
+@warm('well1', 0)           # a small win
+def _(): return bubbles(.75, .075, (67, 71, 74), (67, 71), .15, .45, .35, .14)
+@warm('well2', 0)           # a big one
+def _(): return bubbles(1.15, .065, (62, 67, 71, 74, 79), (67, 71, 74), .26, .7, .5, .16)
+@warm('well3', 0)           # a town hall
+def _(): return bubbles(1.9, .052, (57, 62, 66, 69, 62, 67, 71, 74, 79, 83), (55, 62, 67, 71, 74), .47, 1.2, .75, .2, 1)
 
 if __name__ == '__main__':
     os.environ['WARM_ONLY'] = '1'; from build import loud, limit, pack

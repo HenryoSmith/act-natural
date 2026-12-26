@@ -54,9 +54,9 @@ function goldTag() { const t = tags[1]; t.classList.remove('gold'); t.classList.
 function winsStep(dt) {
   sweepStep(dt); const me = sim.swarms[1]; if (sim.over || !me.alive) return; const n = me.count;
   /* round numbers */
-  if (!win1.mark) win1.mark = 50; if (n >= win1.mark) { while (n >= win1.mark) win1.mark += ROUND(win1.mark); goldTag(); const p = myPos(); groundRing(p, '#ffd23f', 5 + Math.sqrt(n) * .3, .6); party(...p, 21, 1.35); earn(-4); buzz([18, 20, 30]); }
+  if (!win1.mark) win1.mark = 50; if (n >= win1.mark) { while (n >= win1.mark) win1.mark += ROUND(win1.mark); goldTag(); const p = myPos(); groundRing(p, '#ffd23f', 5 + Math.sqrt(n) * .3, .6); party(...p, 21, 1.35); earn(1); buzz([18, 20, 30]); }
   /* your biggest crowd ever */
-  if (n > win1.peak) win1.peak = n; if (!win1.bestShown && sim.t > 25) { const best = num('an-peak'); if (best < 60) win1.bestShown = 1; else if (n > best) { win1.bestShown = 1; feed('Your biggest crowd ever!', 2400); goldTag(); party(...myPos(), 30, 1.6); earn(-1); chime([784, 988, 1175, 1568], .08, .13, .2); } }
+  if (n > win1.peak) win1.peak = n; if (!win1.bestShown && sim.t > 25) { const best = num('an-peak'); if (best < 60) win1.bestShown = 1; else if (n > best) { win1.bestShown = 1; feed('Your biggest crowd ever!', 2400); goldTag(); party(...myPos(), 30, 1.6); earn(1); } }
   /* people safely aboard */
   if (win1.bank && (win1.bankT -= dt) <= 0) { const b = win1.bank; win1.bank = 0; if (b >= 8) { const pad = sim.pads.slice().sort((a, c) => dist3(a.p, myPos()) - dist3(c.p, myPos()))[0]; groundRing(pad.p, '#7dff9f', 5.4, .6); shout(b + ' on board!'); chime([784, 988, 1175], .07); hush(4, .9); buzz(22); } }
   /* a mission finished mid-game */
@@ -65,11 +65,11 @@ function winsStep(dt) {
 const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 function liveGoals() {
   const list = win1.goals ||= missions().list.map(q => ({ ...q, said: q.done })), g = { hyp: RS.caught + RS.stolen, crews: RS.crews, halls: sim.fell, mega: RS.mega, win: false, score: RS.caught + RS.stolen + RS.crews * 25 + sim.fell * 50 };
-  for (const q of list) { const M = MISSIONS[q.id]; if (q.said || !M || q.id === 'games' || q.id === 'wins') continue; if ((M.best ? 0 : q.have) + M.add(g) < M.need) continue; q.said = true; feed('Mission complete! ' + M.text, 2800); party(...myPos(), 24, 1.5); earn(0); chime([784, 988, 1175, 1568], .07, .14, .22); buzz([20, 20, 20, 20, 60]); }
+  for (const q of list) { const M = MISSIONS[q.id]; if (q.said || !M || q.id === 'games' || q.id === 'wins') continue; if ((M.best ? 0 : q.have) + M.add(g) < M.need) continue; q.said = true; feed('Mission complete! ' + M.text, 2800); party(...myPos(), 24, 1.5); earn(1); buzz([20, 20, 20, 20, 60]); }
 }
 /* climbing the table: your row slides up into place */
 function rankMoved(place, row) {
   const was = win1.place, now = performance.now(); if (place === was) return; win1.place = place; if (!was || !row || place > was || now - win1.placeT < 1200) return; win1.placeT = now;
   try { row.animate([{ transform: `translateY(${row.offsetHeight * Math.min(3, was - place)}px)`, filter: 'brightness(1.6)' }, { transform: 'translateY(-3px)', filter: 'brightness(1.4)', offset: .7 }, { transform: 'none', filter: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.2,.5,1)' }); } catch {}
-  if (place > 1) chime([494, 587], .08, .11); if (place === 1) { earn(-2); party(...myPos(), 24, 1.5); buzz([20, 30, 40]); }
+  if (place > 1) chime([494, 587], .08, .11); if (place === 1) { earn(0); party(...myPos(), 24, 1.5); buzz([20, 30, 40]); }
 }

@@ -28,7 +28,7 @@ def pack(x, kbps):
     with tempfile.TemporaryDirectory() as d:
         out = d + '/a.ogg'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-c:a', 'libopus', '-b:a', f'{kbps}k', '-vbr', 'on', '-application', 'audio', '-map_metadata', '-1', '-fflags', '+bitexact', out], input=x.astype(np.float32).tobytes(), check=True); return open(out, 'rb').read()
 # made, but not in the game: what you do is played by js/acts.js instead
-OFF = set('pop1 pop2 pop3 pop4 gulp1 gulp2 gulp3 steal aboard stray grab thunk smash1 smash2 smash3 wood1 wood2 metal1 metal2 leaf1 leaf2 soft1 soft2 small1 small2 small3 stomp1 stomp2 boom swallow megaend beep go danger spotted phew scream1 scream2 scream3 scream4 wee1 wee2 wee3 trainon trainoff bite squish tap hammer feet stream lift faster tick warp launch land clang'.split())
+OFF = set('horn pop1 pop2 pop3 pop4 gulp1 gulp2 gulp3 steal aboard stray grab thunk smash1 smash2 smash3 wood1 wood2 metal1 metal2 leaf1 leaf2 soft1 soft2 small1 small2 small3 stomp1 stomp2 boom swallow megaend beep go danger spotted phew scream1 scream2 scream3 scream4 wee1 wee2 wee3 trainon trainoff bite squish tap hammer feet stream lift faster tick warp launch land clang'.split())
 EDGE = .12                                                     # loops carry a little of themselves before and after, so the join is never at the edge of the file
 def main():
     files, size, table = {}, 0, []

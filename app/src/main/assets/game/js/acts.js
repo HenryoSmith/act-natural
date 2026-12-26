@@ -18,8 +18,8 @@ const hiss = (t, len, f, q, vol, to = f, kind = 'bandpass') => {
 };
 /* a little run of notes on a wooden mallet. Anything written high is played an octave down, so it never gets shrill */
 const chime = (notes, step, vol = .13, after = 0) => tune('mallet', notes.map(f => Math.max(...notes) > 800 ? f / 2 : f), step, 20 * Math.log10(vol / .13) - 8, { line: 'you', after });      // kept just under the collecting sounds
-/* something properly earned: a G major chord, and the music steps back for it */
-const earn = (v = 0, after = 0) => { sfx('chord', { v: v - 2.5, after, exact: 1, gap: .5 }); hush(9, 1.1 + after); };
+/* something properly earned: bubbles climbing into a chord, and the music steps back for it. 0 a small win, 1 a big one, 2 a town hall */
+const earn = (size, after = 0) => { sfx('well' + (size + 1), { v: [2, 2, 5][size], after, exact: 1, gap: .5 }); hush(9, .8 + size * .3 + after); };
 /* picking people up: each one a step higher than the last */
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], topNote = n => n < 8 ? SCALE[n] : SCALE[7 - [1, 0, 2, 1][(n - 8) % 4]];      // climbs an octave and a third, then hovers there
 function popSound() { const n = performance.now(); busySnd = Math.min(1, busySnd + .05); if (n - lastPop < 60) return; chain = n - lastPop < 700 ? chain + 1 : 0; lastPop = n; const f = 392 * 2 ** (topNote(chain) / 12); note(f, 0, .11, 'sine', .11, f * 1.45); note(f / 2, 0, .1, 'sine', .07, f * .7); note(f * 2, .01, .05, 'sine', .012, f * 2.4); if (chain % 4 === 0) buzz(6); }
