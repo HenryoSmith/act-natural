@@ -19,9 +19,9 @@ def body(f, d, tau, a=.004): return tone(f, d) * dec(d, tau, a)
 # ---------------- little rewards: wood and metal with some body under them and a bit of sparkle on top. Everything that means 'well done' is in G major, the key of the music, with its third in it
 def spark(p, d, l=.5, v=.6): return even(inst([(0, l, p, v)], 9, d))      # a glockenspiel, only ever used quietly on top
 @warm('mallet', 1)          # plays every tune of the small wins. 392 Hz
-def _(): d = .9; return fades(room(lp(even(inst([(0, .6, 67, .85)], 12, d)) + .20 * body(196, d, .13) + .48 * spark(79, d) + .20 * spark(91, d), 7500, 1), .55, .16, 5000, tail=False)[:N(d)], .001, .15)
-@warm('bell', 0)            # the bigger tunes: a vibraphone with a glockenspiel over it. Sounds an octave under what is written, with the written note on top. 523 Hz
-def _(): d = 1.7; return fades(room(lp(even(inst([(0, 1.3, 72, .75)], 11, d)) + .16 * body(261.6, d, .25) + .42 * spark(84, d, 1.2) + .10 * spark(96, d, 1.2), 8500, 1), .9, .2, 5500, tail=False)[:N(d)], .001, .4)
+def _(): d = .9; return fades(room(lp(even(inst([(0, .6, 67, .85)], 12, d)) + .20 * body(196, d, .13) + .20 * spark(79, d) + .05 * spark(91, d), 7500, 1), .55, .16, 5000, tail=False)[:N(d)], .001, .15)
+@warm('bell', -2)            # the bigger tunes: a vibraphone with a glockenspiel over it. Sounds an octave under what is written, with the written note on top. 523 Hz
+def _(): d = 1.7; return fades(room(lp(even(inst([(0, 1.3, 72, .75)], 11, d)) + .16 * body(261.6, d, .25) + .18 * spark(84, d, 1.2) + .03 * spark(96, d, 1.2), 8500, 1), .9, .2, 5500, tail=False)[:N(d)], .001, .4)
 @warm('chord', 4)           # something properly earned: D major lifting into a wide G major, on brass, vibes and drums
 def _():
     d = 1.7; at = .17; c = lambda t, l, v, *p: [(t, l, q, v) for q in p]
@@ -33,10 +33,10 @@ def _(): d = .22; return fades(lp(even(inst([(0, .2, 64, .9)], 115, d)) + modal(
 def _(): d = .11; return fades(lp(modal(587, d, [(1, .024, 1), (2.0, .014, .45), (4.0, .012, .5)]) + bp(white(d), 700, 5000) * dec(d, .0025, .0003) * .6, 6000, 1), .0006, .03)
 @warm('coin', -6)           # money: small wooden chips with a bright ring
 def _(): d = .26; return fades(lp(modal(784, d, [(1, .055, 1), (1.5, .04, .55), (2.52, .03, .4), (4.0, .018, .22)]) + .4 * body(392, d, .04) + bp(white(d), 900, 4500) * dec(d, .003, .0003) * .6, 7000, 1), .0006, .06)
-@warm('buy', 2)             # the till: a drawer and a rising G major
-def _(): d = 1.2; x = even(inst([(0, .1, 67, .8), (.075, .1, 71, .8), (.15, .9, 74, .85), (.15, .9, 79, .8)], 11, d)) * .8 + .28 * even(inst([(.15, .8, 86, .7), (.15, .8, 91, .6)], 9, d)) + even(inst([(0, .3, 45, .8)], 0, d, True)) * .4 + pad(bp(white(.12), 500, 3000) * dec(.12, .02, .002) * .5, N(d)); return fades(room(lp(x, 8000, 1), .6, .16, 5000, tail=False)[:N(d)], .001, .25)
-@warm('star', 3)            # a star landing. Played three times, each one higher up the chord
-def _(): d = 1.2; x = even(inst([(0, .9, 67, .85), (0, .9, 71, .75), (0, .9, 74, .7)], 11, d)) + even(inst([(0, .5, 55, .9)], 12, d)) * .6 + .6 * even(inst([(0, .9, 91, .8), (0, .9, 95, .6)], 9, d)) + tone(curve(d, (0, 190), (.07, 98), (d, 82))) * dec(d, .05, .002) * .55; return fades(room(lp(x, 8500, 1), .8, .22, 5500, tail=False)[:N(d)], .001, .3)
+@warm('buy', 0)             # the till: a drawer and a rising G major
+def _(): d = 1.2; x = even(inst([(0, .1, 67, .8), (.075, .1, 71, .8), (.15, .9, 74, .85), (.15, .9, 79, .8)], 11, d)) * .8 + .12 * even(inst([(.15, .8, 86, .7), (.15, .8, 91, .6)], 9, d)) + even(inst([(0, .3, 45, .8)], 0, d, True)) * .4 + pad(bp(white(.12), 500, 3000) * dec(.12, .02, .002) * .5, N(d)); return fades(room(lp(x, 8000, 1), .6, .16, 5000, tail=False)[:N(d)], .001, .25)
+@warm('star', 1)            # a star landing. Played three times, each one higher up the chord
+def _(): d = 1.2; x = even(inst([(0, .9, 67, .85), (0, .9, 71, .75), (0, .9, 74, .7)], 11, d)) + even(inst([(0, .5, 55, .9)], 12, d)) * .6 + .22 * even(inst([(0, .9, 91, .8), (0, .9, 95, .6)], 9, d)) + tone(curve(d, (0, 190), (.07, 98), (d, 82))) * dec(d, .05, .002) * .55; return fades(room(lp(x, 8500, 1), .8, .22, 5500, tail=False)[:N(d)], .001, .3)
 @warm('dropin', -4)         # a crate coming down
 def _(): d = 1.5; return fades(tone(curve(d, (0, 880), (d, 294))) * bell_env(d, .15, .5) * .5 * wob(d, 5, .06) + tone(curve(d, (0, 440), (d, 147))) * bell_env(d, .15, .5) * .4 + sweep(brown(d), curve(d, (0, 900), (d, 350)), 1.2) * bell_env(d, .5, .5) * .8, .01, .2)
 

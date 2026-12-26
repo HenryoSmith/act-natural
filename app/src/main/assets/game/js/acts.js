@@ -17,9 +17,9 @@ const hiss = (t, len, f, q, vol, to = f, kind = 'bandpass') => {
   const at = ac.currentTime + t, n = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = noiseBuf; bp.type = kind; bp.Q.value = q; bp.frequency.setValueAtTime(f, at); bp.frequency.exponentialRampToValueAtTime(to, at + len); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .01); g.gain.exponentialRampToValueAtTime(.0001, at + len); n.connect(bp).connect(g).connect(room); n.start(at, Math.random() * .5); n.stop(at + len + .02);
 };
 /* a little run of notes on a wooden mallet. Anything written high is played an octave down, so it never gets shrill */
-const chime = (notes, step, vol = .13, after = 0) => tune('mallet', notes.map(f => Math.max(...notes) > 800 ? f / 2 : f), step, 20 * Math.log10(vol / .13) - 2, { line: 'you', after });
+const chime = (notes, step, vol = .13, after = 0) => tune('mallet', notes.map(f => Math.max(...notes) > 800 ? f / 2 : f), step, 20 * Math.log10(vol / .13) - 8, { line: 'you', after });      // kept just under the collecting sounds
 /* something properly earned: a G major chord, and the music steps back for it */
-const earn = (v = 0, after = 0) => { sfx('chord', { v, after, exact: 1, gap: .5 }); hush(9, 1.1 + after); };
+const earn = (v = 0, after = 0) => { sfx('chord', { v: v - 2.5, after, exact: 1, gap: .5 }); hush(9, 1.1 + after); };
 /* picking people up: each one a step higher than the last */
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], topNote = n => n < 8 ? SCALE[n] : SCALE[7 - [1, 0, 2, 1][(n - 8) % 4]];      // climbs an octave and a third, then hovers there
 function popSound() { const n = performance.now(); busySnd = Math.min(1, busySnd + .05); if (n - lastPop < 60) return; chain = n - lastPop < 700 ? chain + 1 : 0; lastPop = n; const f = 392 * 2 ** (topNote(chain) / 12); note(f, 0, .11, 'sine', .11, f * 1.45); note(f / 2, 0, .1, 'sine', .07, f * .7); note(f * 2, .01, .05, 'sine', .012, f * 2.4); if (chain % 4 === 0) buzz(6); }
