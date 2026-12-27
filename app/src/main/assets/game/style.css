@@ -387,7 +387,6 @@ body button.soft{background:rgba(255,255,255,.1);color:#fff;border:2px solid rgb
 #end.won #score{color:var(--yel)}#bestline{font:700 14px/1.2 sans-serif;color:#cfc8ff;min-height:17px}
 #newbest{position:absolute;right:-6px;top:4px;font:400 17px/1 "Luckiest Guy",Impact,sans-serif;font-style:normal;color:var(--txt);background:var(--yel);padding:7px 10px 4px;border-radius:12px;transform:rotate(12deg) scale(0);opacity:0}#newbest.on{animation:stamp .5s cubic-bezier(.2,1.8,.4,1) forwards}@keyframes stamp{0%{transform:rotate(30deg) scale(2.6);opacity:0}100%{transform:rotate(12deg) scale(1);opacity:1}}
 #gap{width:100%;display:grid;gap:4px}#gap i{display:block;height:10px;width:0;border-radius:5px;background:linear-gradient(90deg,#ff6b80,#ffb36b);transition:width 1.4s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 0 2px rgba(255,255,255,.12)}#gap span{font:700 14px/1 sans-serif;color:#ffb3bf}
-#career{font:700 13px/1 sans-serif!important;color:#a9a2d6!important;margin:0;text-shadow:none!important}
 #again.nudge{animation:nudge 1.6s ease-in-out infinite}@keyframes nudge{0%,70%,100%{transform:none}80%{transform:translateX(-5px)}90%{transform:translateX(5px)}}
 #end.lost #again{background:var(--yel);color:var(--txt);border:0!important;box-shadow:0 10px 24px rgba(255,190,40,.32)}
 .plus.one.minus{color:#c9cbe0!important}.plus.one{font-size:18px;color:#8dff6e!important;text-shadow:0 2px 5px rgba(0,0,0,.45);opacity:0;animation:none;transform:none}.plus.one.go{animation:one .75s ease-out forwards}@keyframes one{0%{opacity:0;transform:translate(-50%,4px) scale(.6)}18%{opacity:1;transform:translate(-50%,-6px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
@@ -414,7 +413,6 @@ body button.soft{background:rgba(255,255,255,.1);color:#fff;border:2px solid rgb
 #end #next{width:100%;white-space:nowrap;font-size:clamp(17px,2.8vh,24px)!important;min-height:clamp(46px,6.4vh,58px)!important;padding:4px 14px 0!important}
 #endrow{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #endrow button{width:100%;white-space:nowrap;font-size:clamp(15px,2.3vh,19px)!important;min-height:clamp(44px,6vh,52px)!important;padding:4px 10px 0!important}
-#end #career{font-size:12px!important}
 
 /* map logos: one for each planet, shown during the countdown */
 #maplogo{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + clamp(14px,3vh,34px));z-index:7;pointer-events:none;display:none;font-family:"Luckiest Guy",Impact,sans-serif;text-align:center;white-space:nowrap;filter:drop-shadow(0 8px 14px #0007)}

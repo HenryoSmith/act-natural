@@ -17,22 +17,22 @@ for (const b of $('s-gfx').children) b.onclick = () => { SET.gfx = b.dataset.v; 
 if (SET.gfx === 'low') applyGfx();
 
 /* ---------- steering ---------- */
-const keys = new Set(); let stick = null, aim = null;
-/* two ways to steer. small: a little circle that trails your thumb, always at full speed. big: a wide circle that stays put, where how far you push is how fast you go */
+const keys = new Set(); let stick = null, aim = null, pace = 1;
+/* two ways to steer. small: a little circle that trails your thumb, always at full speed. big: a wide circle that stays put, where how far you push is how fast you go. Both keep you running when you let go */
 const REACH = 46, bigReach = () => Math.max(78, Math.min(104, innerWidth * .25)), DEAD = 7;
 $('touch').addEventListener('pointerdown', e => {
-  const big = SET.stick === 'big', r = big ? bigReach() : 0, s = $('stick').style; stick = { id: e.pointerId, x: e.clientX, y: e.clientY, r, pace: big ? 0 : 1 }; try { e.target.setPointerCapture(e.pointerId); } catch {}
+  const big = SET.stick === 'big', r = big ? bigReach() : 0, s = $('stick').style; stick = { id: e.pointerId, x: e.clientX, y: e.clientY, r, out: false }; try { e.target.setPointerCapture(e.pointerId); } catch {}
   $('stick').classList.toggle('roomy', big); s.width = s.height = big ? r * 2 + 'px' : ''; s.margin = big ? `${-r}px 0 0 ${-r}px` : ''; s.transform = `translate(${stick.x}px,${stick.y}px)`; $('stick').firstElementChild.style.transform = ''; s.opacity = 1;
 });
 $('touch').addEventListener('pointermove', e => {
   if (!stick || e.pointerId !== stick.id) return; const big = stick.r > 0, r = big ? stick.r : REACH, trail = big ? r * 1.6 : r; let dx = e.clientX - stick.x, dy = e.clientY - stick.y, l = Math.hypot(dx, dy);
-  if (l < DEAD) { if (big) { stick.pace = 0; $('stick').firstElementChild.style.transform = `translate(${dx}px,${dy}px)`; } return; }
+  if (l < DEAD) { if (big) { if (stick.out) pace = 0; $('stick').firstElementChild.style.transform = `translate(${dx}px,${dy}px)`; } return; }
   aim = [dx / l, -dy / l];
   if (l > trail) { stick.x += dx * (1 - trail / l); stick.y += dy * (1 - trail / l); dx *= trail / l; dy *= trail / l; l = trail; $('stick').style.transform = `translate(${stick.x}px,${stick.y}px)`; }   // the small one trails your thumb, so turning back is instant; the big one only moves if you go well past its edge
-  if (big) { stick.pace = Math.min(1, .16 + .84 * (l - DEAD) / (r * .9 - DEAD)); const k = Math.min(1, r / l); $('stick').firstElementChild.style.transform = `translate(${dx * k}px,${dy * k}px)`; }
+  if (big) { stick.out = true; pace = Math.min(1, .16 + .84 * (l - DEAD) / (r * .9 - DEAD)); const k = Math.min(1, r / l); $('stick').firstElementChild.style.transform = `translate(${dx * k}px,${dy * k}px)`; }
   else $('stick').firstElementChild.style.transform = `translate(${dx * .7}px,${dy * .7}px)`;
 });
-const pushed = () => keys.size || SET.stick !== 'big' ? 1 : stick ? stick.pace : 0;      // how fast you are asking to go, from 0 to 1
+const pushed = () => keys.size || SET.stick !== 'big' ? 1 : pace;      // how fast you last asked to go, from 0 to 1. Pulling back to the middle stops you; lifting your thumb does not
 for (const n of ['pointerup', 'pointercancel']) $('touch').addEventListener(n, e => { if (stick && e.pointerId === stick.id) { stick = null; $('stick').style.opacity = 0; } });
 const KEY = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
 addEventListener('keydown', e => { if (KEY[e.code]) { keys.add(e.code); if (mode === 'play') e.preventDefault(); } if (e.code === 'Escape' || e.code === 'KeyP') mode === 'play' ? pause() : mode === 'rest' && resume(); });

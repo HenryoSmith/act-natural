@@ -39,7 +39,7 @@ const play = (page, seconds) => page.evaluate(seconds => {
   return { mode: G.mode, count: G.sim.swarms[1].count };
 }, seconds);
 
-/* the big movement circle: how far you push is how fast you go, lifting stops you, and the circle stays where you put your thumb */
+/* the big movement circle: how far you push is how fast you go, you keep running when you let go, and the circle stays where you put your thumb */
 await test('movement: the big circle walks, runs and stops, and the normal one still runs flat out', async page => {
   await page.evaluate(() => store.set('an-tut', '1')); await page.tap('#mset'); await page.waitForTimeout(300); await page.tap('#s-stick [data-v="big"]'); check(await page.evaluate(() => JSON.parse(store.get('an-settings')).stick === 'big'), 'the choice is not saved'); await page.tap('#setclose');
   const got = await page.evaluate(() => {
@@ -47,9 +47,9 @@ await test('movement: the big circle walks, runs and stops, and the normal one s
     const T = $('touch'), send = (type, x, y) => T.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: x, clientY: y, bubbles: true })), me = () => sim.swarms[1], run = n => { let top = 0; for (let i = 0; i < n; i++) { me().docked = false; game.tick(1 / 60); top = Math.max(top, me().speed); } return me().speed; }, at = () => $('stick').style.transform, out = {};
     out.waits = run(20); send('pointerdown', 195, 500); out.touch = run(20); const spot = at(); out.size = $('stick').offsetWidth;
     send('pointermove', 195, 482); out.walk = run(50); send('pointermove', 195, 452); out.jog = run(50); send('pointermove', 195, 405); out.sprint = run(50); out.stayed = at() === spot; send('pointermove', 195, 512); out.back = run(50); out.turned = aim[1] < 0;
-    send('pointerup', 195, 512); out.lift = run(60); SET.stick = 'small'; send('pointerdown', 195, 500); send('pointermove', 195, 485); out.normal = run(50); out.small = $('stick').offsetWidth; send('pointerup', 195, 485); out.keeps = run(30); return out;
+    send('pointermove', 195, 502); out.middle = run(60); send('pointermove', 195, 452); run(60); send('pointerup', 195, 452); out.lift = run(90); send('pointerdown', 150, 560); out.again = run(60); send('pointerup', 150, 560); SET.stick = 'small'; send('pointerdown', 195, 500); send('pointermove', 195, 485); out.normal = run(50); out.small = $('stick').offsetWidth; send('pointerup', 195, 485); out.keeps = run(30); return out;
   });
-  console.log('     ' + JSON.stringify(got)); check(got.waits === 0 && got.touch === 0, 'moved before being asked to'); check(got.walk > .5 && got.walk < got.jog * .8 && got.jog < got.sprint * .85, 'pushing further does not go faster'); check(got.stayed, 'the circle moved'); check(got.size > got.small * 1.6, 'the circle is not bigger'); check(got.turned && got.back > 0, 'cannot turn back'); check(got.lift === 0, 'does not stop when you lift'); check(got.normal > got.sprint * .85 && got.keeps > 0, 'the normal circle has changed');
+  console.log('     ' + JSON.stringify(got)); check(got.waits === 0 && got.touch === 0, 'moved before being asked to'); check(got.walk > .5 && got.walk < got.jog * .8 && got.jog < got.sprint * .85, 'pushing further does not go faster'); check(got.stayed, 'the circle moved'); check(got.size > got.small * 1.6, 'the circle is not bigger'); check(got.turned && got.back > 0, 'cannot turn back'); check(got.middle === 0, 'the middle of the circle does not stop you'); check(Math.abs(got.lift - got.jog) < .3, 'does not keep running when you let go'); check(Math.abs(got.again - got.lift) < .3, 'touching the screen again changes the speed'); check(got.normal > got.sprint * .85 && got.keeps > 0, 'the normal circle has changed');
 });
 
 /* phones put the sound to sleep (another app, a call, a locked screen): it has to come back, and this listens to what is really playing */
