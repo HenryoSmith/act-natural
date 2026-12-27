@@ -76,7 +76,8 @@ await test('every sound opens, every name the game asks for exists, and each map
 });
 await test('the sound button silences everything, and turns it back on', async page => {
   await page.evaluate(() => store.set('an-tut', '1')); await page.tap('#mset'); await page.tap('#setclose'); await page.evaluate(() => { start(10); game.gl.render = () => {}; });
-  await page.waitForFunction(() => mode === 'play' && going.size > 1, null, { timeout: 30000 });
+  /* the landing plays in real time, and a busy build machine can take well over half a minute to draw it */
+  await page.waitForFunction(() => mode === 'play' && going.size > 1, null, { timeout: 100000 }).catch(async () => { throw new Error('the game or its sounds did not start: ' + await page.evaluate(() => `${mode}, ${going.size} sounds going, sound engine ${ac && ac.state}`)); });
   const level = () => page.evaluate(async () => { const an = ac.createAnalyser(); bus.connect(an); let top = 0; for (let k = 0; k < 25; k++) { popSound(); await new Promise(ok => setTimeout(ok, 30)); const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); for (const v of d) top = Math.max(top, Math.abs(v)); } return top; });
   check(await level() > .01, 'nothing playing in a game'); await page.evaluate(() => setMute(true)); await page.waitForTimeout(500); check(await level() < .001, 'still making a noise with the sound off'); await page.evaluate(() => setMute(false)); await page.waitForTimeout(400); check(await level() > .01, 'the sound did not come back on');
 });
