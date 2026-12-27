@@ -186,7 +186,7 @@ function tick(dt) {
   if (mode === 'intro' && intro) introStep(dt);
   if (mode === 'play') {
     let x = 0, y = 0; for (const k of keys) { x += KEY[k][0]; y += KEY[k][1]; } if (x || y) { const l = Math.hypot(x, y); aim = [x / l, y / l]; }
-    if (aim && !sim.over) sim.steer([Rt.x * aim[0] + F.x * aim[1], Rt.y * aim[0] + F.y * aim[1], Rt.z * aim[0] + F.z * aim[1]]);
+    if (aim && !sim.over) sim.steer([Rt.x * aim[0] + F.x * aim[1], Rt.y * aim[0] + F.y * aim[1], Rt.z * aim[0] + F.z * aim[1]], pushed());
   }
   if (mode !== 'rest' && mode !== 'offer' && mode !== 'menu' && mode !== 'crew' && mode !== 'fly' && mode !== 'intro') { const n = dt > .02 ? 2 : 1; for (let i = 0; i < n; i++) try { sim.step(dt / n); } catch (err) { logErr('step', err && err.message, err && err.stack); } }      // a slip in the rules goes in the error report instead of stopping the screen
   for (const e of sim.events) {

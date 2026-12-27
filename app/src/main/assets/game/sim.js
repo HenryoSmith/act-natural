@@ -699,7 +699,7 @@
     }
 
     let spawnAcc = 0, turn = 0, odd = 0; const huts = props.filter(p => p.kind === 'hut'); let reached = 0; const menu = [...new Set(Object.entries(TUNE.eat).filter(([k]) => !BUILT[k]).map(([, e]) => e[0]))].sort((a, b) => a - b);
-    S.hold = 1; S.steer = v => { S.hold = 0; const l = me.lead * 3; me.want = flat(v.slice(), P[l], P[l + 1], P[l + 2]); };
+    S.hold = 1; S.gas = S.thumb = 1; S.steer = (v, push = 1) => { S.hold = 0; S.thumb = push; const l = me.lead * 3; me.want = flat(v.slice(), P[l], P[l + 1], P[l + 2]); };
     S.auto = null;
 
     /* apocalypse: zombie hordes shamble along the streets. Small crowds get nibbled, big ones knock them flat */
@@ -895,6 +895,7 @@
         if (S.belts.length) { const l = w.lead * 3, d = [P[l] / R, P[l + 1] / R, P[l + 2] / R]; for (const b of S.belts) { const sn = d[0] * b.n[0] + d[1] * b.n[1] + d[2] * b.n[2]; if (Math.abs(sn) * R > b.hw + .2) continue; if (gapTo(d, b.a) + gapTo(d, b.b) > b.g + .6) continue; w.speed *= TUNE.belt || TUNE.plane.belt; w.onBelt = 1; break; } }
         if (w.rush > 0) { w.rush -= dt; w.speed *= TUNE.drop ? TUNE.drop.rush : 1; } if (w.zedT > 0) { w.zedT -= dt; w.speed *= .74; } if (w.star > 0) w.star -= dt;
         if (s === 1 && S.hold && !S.auto) w.speed = 0;
+        if (s === 1 && !S.auto) { S.gas += (S.thumb - S.gas) * (1 - Math.exp(-dt * 12)); if (Math.abs(S.thumb - S.gas) < .01) S.gas = S.thumb; w.speed *= S.gas; }      // the big movement circle: a gentle push is a walk
         if (s > 1) {
           if (w.go < 2.5 && live && w.mood !== 'snack') w.stuck = (w.stuck || 0) + dt; else if (!(w.round > 0)) w.stuck = 0;
           if (w.stuck > .35) { w.stuck = 0; w.round = .7; w.side = rnd() < .5 ? -1 : 1; }
