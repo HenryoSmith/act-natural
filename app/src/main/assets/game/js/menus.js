@@ -66,7 +66,8 @@ function reward(win, score, record, prev, earned) {
   let found = 0; if (win && planet === FREE[prog.n - 1] && prog.n < FREE.length) { prog.n = prog.n + 1; found = FREE[prog.n - 1]; store.set('an-fresh', String(found)); c += 100; why.push('New planet +100'); }
   c = Math.max(win ? 20 : 5, c); prog.cash = prog.cash + c; return { c, why, found, next: tourPlan(true) };
 }
-function paintNext() { const p = tourPlan(), b = $('mnext'); if (!b) return; b.style.setProperty('--c', MAPC[p] || '#fff'); b.querySelector('b').textContent = PNAME(p); b.classList.toggle('new', +store.get('an-fresh') === p); }
+/* the way in to the Galaxy Tour. It says when there is a new planet, but not which one is next */
+function paintNext() { const p = tourPlan(), b = $('mnext'); if (!b) return; const fresh = +store.get('an-fresh') === p; b.classList.toggle('new', fresh); b.querySelector('b').textContent = fresh ? 'New planet!' : 'Galaxy Tour'; }
 function galaxyShow() {
   const n = prog.n, st = prog.stars(), nx = tourPlan(), open = openMaps(), fresh = +store.get('an-fresh'), full = fullDone(), fb = findBest();
   let i = 0;
@@ -244,7 +245,7 @@ function finish(win, by, why = '') { snapCrowd(); trainOff();
     const tally = $('tally'); tally.replaceChildren(...parts.map(([a, n, m]) => { const d = document.createElement('div'); d.innerHTML = `<span></span><b>0</b>`; d.firstChild.textContent = a === 'Town halls' ? `${n}/${sim.stations.length} town halls taken` : m > 1 && n !== 1 ? `${a} ×${m}` : a; d.dataset.v = n * m; return d; }));
     $('score').textContent = '0'; $('lbline').textContent = ''; $('namebox').classList.add('hide'); $('newbest').className = ''; $('dbl').classList.add('hide'); $('bestline').textContent = '';
     const gap = $('gap'); gap.classList.toggle('hide', win || !first); if (!win && first) { const top = cnt[order[0]], k = Math.max(.04, Math.min(1, cnt[1] / Math.max(1, top))); gap.firstElementChild.style.width = '0%'; gap.lastElementChild.textContent = order[0] === 1 ? '' : `${top - cnt[1]} short of 1st place`; setTimeout(() => gap.firstElementChild.style.width = (k * 100).toFixed(0) + '%', 600); }
-    $('next').classList.toggle('hide', !win); $('next').textContent = `Fly to ${PNAME(rw.next)}`; $('again').classList.toggle('hide', win); $('again').textContent = 'Try again'; $('cashrow').classList.add('hide'); $('cashgot').textContent = '+0'; $('cashwhy').textContent = ''; { const d = $('discover'); d.classList.add('hide'); if (rw.found) { d.innerHTML = `New planet discovered: <b></b>`; d.lastElementChild.textContent = PNAME(rw.found); d.style.setProperty('--c', MAPC[rw.found] || '#ffd23f'); } }
+    $('next').classList.toggle('hide', !win); $('next').textContent = 'Next game'; $('again').classList.toggle('hide', win); $('again').textContent = 'Try again'; $('cashrow').classList.add('hide'); $('cashgot').textContent = '+0'; $('cashwhy').textContent = ''; { const d = $('discover'); d.classList.add('hide'); if (rw.found) { d.innerHTML = `New planet discovered: <b></b>`; d.lastElementChild.textContent = PNAME(rw.found); d.style.setProperty('--c', MAPC[rw.found] || '#ffd23f'); } }
     show('end'); requestAnimationFrame(() => end.classList.add('on'));
     if (win) { await wait(450); const earned = [true, allHalls, RS.crews >= 1]; for (let n = 0; n < 3; n++) { st[n].className = earned[n] ? 'got' : 'miss'; if (earned[n]) { sfx('star', { line: 'big', rate: [1, 1.26, 1.5][n], exact: 1 }); buzz(25); } await wait(380); } }
     else await wait(500);

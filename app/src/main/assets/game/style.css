@@ -473,8 +473,8 @@ svg.cash{width:30px;height:19px;flex:none;display:inline-block;vertical-align:-3
 @keyframes swing{0%,70%,100%{transform:none}78%{transform:rotate(9deg)}86%{transform:rotate(-7deg)}93%{transform:rotate(3deg)}}
 #menu.intro #mlocker{animation:popb .45s 1.5s cubic-bezier(.34,1.56,.64,1) both}
 #mnext{position:static;display:flex;align-items:center;gap:7px;min-height:0;padding:5px 10px 3px 12px!important;border-radius:99px!important;background:rgba(20,13,63,.86)!important;border:2px solid rgba(255,255,255,.28)!important;box-shadow:0 4px 14px #0006!important;color:#fff!important;text-decoration:none!important;font:400 16px/1 "Luckiest Guy",Impact,sans-serif!important;letter-spacing:.02em}
-#mnext small{font:700 11px/1 "Roboto Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#cfc8ff;margin-top:-2px}#mnext i{width:13px;height:13px;margin-top:-3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,var(--c) 45%,#0007);box-shadow:0 0 8px var(--c)}#mnext svg{width:15px;height:15px;margin-top:-3px}
-#mnext.new{border-color:#ffd23f!important;box-shadow:0 0 0 3px #ffd23f55,0 4px 14px #0006!important}#mnext.new small::after{content:' · NEW';color:#ffd23f}
+#mnext i{width:13px;height:13px;margin-top:-3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,#b07aff 45%,#0007);box-shadow:0 0 8px #b07aff}#mnext svg{width:15px;height:15px;margin-top:-3px}
+#mnext.new{color:#ffd23f!important}
 #galaxy{position:absolute;inset:0;width:auto!important;z-index:8;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:radial-gradient(circle at 20% 30%,#fff 1px,transparent 1.6px) 0 0/57px 61px,radial-gradient(circle,#c9b8ff 1px,transparent 1.4px) 21px 33px/83px 79px,radial-gradient(ellipse at 50% 30%,#4a24a8,#140d3f 72%);animation:lbin .3s cubic-bezier(.3,1.3,.5,1)}#galaxy.hide{display:none}
 #gain{display:flex;flex-direction:column;gap:10px;width:min(100%,460px);margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px);color:#fff;text-align:left}
 #gasum{margin:0 4px;font:700 14px/1.2 "Roboto Condensed",sans-serif;color:#cfc8ff}.gahelp{margin:4px 6px 0;font:700 13px/1.35 "Roboto Condensed",sans-serif;color:#8f86c8;text-align:center}
@@ -536,7 +536,7 @@ svg.cash{width:30px;height:19px;flex:none;display:inline-block;vertical-align:-3
 .pdav{position:relative}.pdav .lbhat{position:absolute;left:50%;translate:-50% 0;top:-46%;width:104%;height:auto;pointer-events:none}
 #lbrows li span .lbhat{width:28px;height:28px;margin:-10px 0 -8px 6px;vertical-align:middle}
 /* the label sits above the planet name, so long names fit between the two round buttons */
-#mnext{display:grid!important;grid-template-columns:auto auto auto;justify-items:center;row-gap:3px;border-radius:18px!important}#mnext small{grid-column:1/-1;margin:0;font-size:9px}
+
 #hud.beaming,#hud.beaming~#feed{opacity:0;transition:opacity .3s}
 #haul{position:fixed;left:0;right:0;top:9%;z-index:42;text-align:center;pointer-events:none;font-family:"Luckiest Guy",Impact,sans-serif;color:#fff;-webkit-text-stroke:8px #110d2e;paint-order:stroke fill;animation:haulin .45s cubic-bezier(.3,1.7,.5,1)}#haul.hide{display:none}#haul b{display:block;font-weight:400;font-size:88px;line-height:1;color:#ffd21f}#haul span{display:block;font-size:26px}@keyframes haulin{from{opacity:0;transform:scale(.4)}}
 /* a goal paying out */
