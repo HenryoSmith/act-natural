@@ -96,20 +96,20 @@ await test('the music picks up as the round goes on, and has its own switch', as
   await page.evaluate(() => { setMute(false); setMusic(true); }); await until('visitors-3', 45); await page.evaluate(() => { clearInterval(window.holdClock); goMenu(); }); await until('visitors-0', 20);
 });
 await test('menus open and stay on screen', async page => {
-  for (const [open, panel, close] of [['mset', 'settings', 'setclose'], ['mstore', 'store', 'lkclose'], ['mcash', 'space cash', 'lkclose'], ['mboard', 'board', 'lbclose'], ['mgoals', 'goals', 'glclose'], ['mhow', 'how to play', 'hoclose']]) {
+  for (const [open, panel, close] of [['mset', 'settings', 'setclose'], ['mstore', 'store', 'lkclose'], ['mcash', 'space cash', 'lkclose'], ['mboard', 'board', 'lbclose'], ['mgoals', 'missions', 'glclose'], ['mhow', 'how to play', 'hoclose']]) {
     await page.evaluate(id => document.getElementById(id).click(), open);
     await page.waitForTimeout(600);
     const wide = await page.evaluate(() => document.scrollingElement.scrollWidth);
     check(wide <= 390, `${panel} is wider than the screen (${wide}px)`);
     await page.evaluate(id => document.getElementById(id).click(), close);
   }
-  /* the Store: every pack has its logo and planets, the three cash packs are there, and nothing hangs over an edge. The planets are in Goals */
+  /* the Store: every pack has its logo and planets, the three cash packs are there, and nothing hangs over an edge. The planets are in Missions */
   await page.evaluate(() => { document.getElementById('mstore').click(); document.getElementById('shb-maps').click(); }); await page.waitForTimeout(900);
   const maps = await page.evaluate(() => ({ n: document.querySelectorAll('.pk').length, broken: [...document.querySelectorAll('.pk img')].filter(i => !i.naturalWidth).map(i => i.getAttribute('src')), over: [...document.querySelectorAll('.pk small')].filter(e => e.getBoundingClientRect().right > e.parentElement.querySelector('.gbuy,em').getBoundingClientRect().left + 2 || e.scrollHeight > 40).map(e => e.textContent), same: !document.getElementById('shlock').offsetHeight }));
   check(maps.n === 6 && !maps.broken.length && !maps.over.length && maps.same, 'the Maps tab is wrong: ' + JSON.stringify(maps));
   check(await page.evaluate(() => { document.getElementById('cashadd').click(); return document.querySelectorAll('.cs .gbuy').length === 3 && !document.getElementById('shmaps').offsetHeight; }), 'the Space Cash tab should have three packs');
   await page.evaluate(() => { document.getElementById('lkclose').click(); store.set('an-locked', '1'); document.getElementById('mgoals').click(); document.querySelector('#gltabs [data-t=pla]').click(); });
-  check(await page.evaluate(() => document.querySelectorAll('.galist li').length) === PLANETS.length, 'the Planets tab should list every planet'); check(await page.evaluate(() => { const t = document.getElementById('gltabs'); return t.scrollWidth <= t.clientWidth + 1 && [...t.children].every(b => b.scrollWidth <= b.clientWidth + 1); }), 'the Goals tabs do not fit');
+  check(await page.evaluate(() => document.querySelectorAll('.galist li').length) === PLANETS.length, 'the Planets tab should list every planet'); check(await page.evaluate(() => { const t = document.getElementById('gltabs'); return t.scrollWidth <= t.clientWidth + 1 && [...t.children].every(b => b.scrollWidth <= b.clientWidth + 1); }), 'the Missions tabs do not fit');
   check(await page.evaluate(() => { document.querySelector('.gosee').click(); const ok = document.getElementById('goalsp').classList.contains('hide') && !!document.getElementById('shmaps').offsetHeight; document.getElementById('lkclose').click(); store.set('an-locked', ''); return ok; }), 'In the Store should open the Maps tab');
   /* the test version's map list: every planet is on it and can be reached */
   await page.evaluate(() => { document.getElementById('mset').click(); document.getElementById('tpick').click(); });
@@ -190,6 +190,19 @@ await test('the home screen buttons are clear of the logo, the character and eac
     });
     check(!hits.length, `at ${width}x${height}: ${hits.join(', ')}`);
   }
+  /* phones with a camera cut-out push the top row down, and the logo has to follow. Its letters start 13% of the way down: above that there are only the two antennas in the middle */
+  const cdp = await page.context().newCDPSession(page);
+  for (const [width, height, top] of [[360, 780, 0], [360, 780, 28], [360, 780, 48], [390, 844, 59], [320, 568, 0]]) {
+    await page.setViewportSize({ width, height }); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top } }); await page.waitForTimeout(600);
+    const over = await page.evaluate(() => { dispatchEvent(new Event('resize')); const L = document.getElementById('logo'), t = L.offsetTop, w = L.offsetWidth, h = L.offsetHeight, x = innerWidth / 2 - w / 2, up = 7, out = [], parts = [[.4, 0, .6, .14], [.255, .13, .745, .56], [.01, .5, 1, 1]].map(p => [x + p[0] * w, t + p[1] * h - up, x + p[2] * w, t + p[3] * h]);
+      for (const id of ['mhow', 'mset', 'mcash', 'mstore']) { const e = document.getElementById(id), r = id === 'mcash' ? 0 : 4, a = [e.offsetLeft - r, e.offsetTop - r, e.offsetLeft + e.offsetWidth + r, e.offsetTop + e.offsetHeight + r]; if (parts.some(q => q[0] < a[2] && a[0] < q[2] && q[1] < a[3] && a[1] < q[3])) out.push(id); } return out; });
+    check(!over.length, `at ${width}x${height} with a ${top}px cut-out the logo covers: ${over}`);
+  }
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+  /* and they all behave alike */
+  const alike = await page.evaluate(() => { const svg = id => getComputedStyle(document.querySelector('#' + id + ' svg')), all = ['mstore', 'mgoals', 'mboard', 'mhow', 'mset'], one = l => new Set(l).size === 1, sky = ['locker', 'goalsp', 'lbscreen', 'howto', 'setscreen'].map(id => getComputedStyle(document.getElementById(id)).backgroundImage);
+    return { wiggle: one(all.map(id => svg(id).animation)), side: one(['mstore', 'mgoals', 'mboard'].map(id => svg(id).width + svg(id).marginTop)), corner: one(['mhow', 'mset'].map(id => svg(id).width + svg(id).marginTop)), sky: one(sky) }; });
+  check(Object.values(alike).every(Boolean), 'the buttons or pages do not match: ' + JSON.stringify(alike));
 });
 
 /* buying things, with the pretend store the test version has */
@@ -230,7 +243,7 @@ await test('watching an ad doubles the cash, and gives two more minutes once', a
   await page.click('#offyes'); await page.waitForFunction(() => mode === 'play', null, { timeout: 15000 }); check(await page.evaluate(() => sim.limit === 360 && !sim.over && RS.par > 0), 'two minutes were not added');
   await play(page, 3); check(await page.evaluate(() => !sim.rush && /^1:5/.test(document.getElementById('timer').textContent)), 'the clock should show just under two minutes');
   await page.evaluate(() => { sim.swarms[1].stored += 2500; RS.caught += 400; sim.t = sim.limit - .1; }); await play(page, 5); check(await page.evaluate(() => sim.over === 1), 'extra time should only be offered once');
-  await page.waitForFunction(() => !document.getElementById('dbl').classList.contains('hide'), null, { timeout: 60000 }); const was = await page.evaluate(() => [prog.cash, parseInt(document.getElementById('cashgot').textContent.replace(/\D/g, '')) - +(document.getElementById('cashwhy').textContent.match(/Goals \+(\d+)/)?.[1] || 0), bestOf(1), RS.par, parseInt(document.getElementById('dbl').textContent.replace(/\D/g, '')), document.getElementById('cashwhy').textContent]); check(was[1] === was[4] && /Goals/.test(was[5]), 'the ad should offer the cash from the game without the goals: ' + JSON.stringify(was));
+  await page.waitForFunction(() => !document.getElementById('dbl').classList.contains('hide'), null, { timeout: 60000 }); const was = await page.evaluate(() => [prog.cash, parseInt(document.getElementById('cashgot').textContent.replace(/\D/g, '')) - +(document.getElementById('cashwhy').textContent.match(/Missions \+(\d+)/)?.[1] || 0), bestOf(1), RS.par, parseInt(document.getElementById('dbl').textContent.replace(/\D/g, '')), document.getElementById('cashwhy').textContent]); check(was[1] === was[4] && /Missions/.test(was[5]), 'the ad should offer the cash from the game without the missions: ' + JSON.stringify(was));
   check(was[2] === was[3], 'the best score should be the one from four minutes'); await page.click('#dbl'); await page.waitForFunction(n => prog.cash === n, was[0] + was[1], { timeout: 15000 });
 });
 
