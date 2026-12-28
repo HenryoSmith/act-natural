@@ -88,7 +88,7 @@ const between = ([a, b]) => a + Math.random() * (b - a);
 let scene1 = null, sky1 = null;
 /* once per map: work out what is there to hear, and get those sounds ready */
 function soundScene() {
-  for (const k of [...going.keys()]) drop(k, .6); const S = scene1 = { bg: 'bg' + planet, spots: [], calls: [], afar: (AFAR[planet] || []).map(([n, a, b]) => ({ n, a, b, t: between([a * .5, b]) })), look: 0, near: [], ride: RIDESSnd[planet] || ['cart', 'cart'], cry: 0, burnt: 0, rest: { hard: 2, soft: 1 } };
+  for (const k of [...going.keys()]) drop(k, .6); const S = scene1 = { bg: 'bg' + (planet === 99 ? 12 : planet), spots: [], calls: [], afar: (AFAR[planet] || []).map(([n, a, b]) => ({ n, a, b, t: between([a * .5, b]) })), look: 0, near: [], ride: RIDESSnd[planet] || ['cart', 'cart'], cry: 0, burnt: 0, rest: { hard: 2, soft: 1 } };
   sky1 = { hard: null, soft: null }; for (const k in packed) if (k.startsWith('bg') && k !== S.bg && packed[k]) delete packed[k]; want(S.bg);      // only one map's background is kept in memory
   for (const [name, d] of Object.entries(PLACES)) { const looks = d.looks.split(' '), all = sim.props.filter(p => { const k = p.look || p.kind; return k && looks.some(l => k === l || (k.startsWith(l) && k.length <= l.length + 1)); }); if (!all.length) continue; for (const k in HOW) if (name === k) for (let i = 1; i <= HOW[k]; i++) want(k + i); want(name); const o = { name, d, all: all.map(p => ({ p, at: [p.x, p.y, p.z] })), t: d.every ? between(d.every) * .6 : 0 }; (d.every ? S.calls : S.spots).push(o); }
   if (sim.coasters?.length) { want('coaster'); S.spots.push({ name: 'coaster', d: { v: 0, reach: 22 }, all: sim.coasters.map(c => ({ p: c, at: c.pts[0].slice(0, 3).map(v => v) })) }); }

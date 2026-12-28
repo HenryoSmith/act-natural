@@ -16,6 +16,9 @@ The game itself lives in `app/src/main/assets/game/`.
 | `js/audio.js` | sound, settings and steering |
 | `js/gear.js` | everything in the Locker: hats, coats, masks, ship skins and trails, with prices and shapes |
 | `js/locker.js` | the Locker screen, and what you own, earn and wear |
+| `js/setup.js` | what a brand new player is asked first: name, steering, camera, graphics |
+| `js/diary.js` | test version only: notes on how someone plays, for "Copy gameplay info" in Testing tools |
+| `js/map-moon.js` | the Training Moon, planet 99, only ever seen in training (its rules are at the end of `maps.js`) |
 | `js/train.js` | the training level, lesson by lesson, and the How to play page (pictures in `help/`) |
 | `js/finds.js` | the five things hidden on every planet, the counter and 100% mastery |
 | `js/menus.js` | menus, galaxy tour, tutorial and results |

@@ -198,4 +198,19 @@
   P[6].sights = { show: ['globeA', 2.4, 2.4, 6, 2.3], n: 11, sets: { fireA: [2.3, 2.7, 3.6], planeA: [3, 2.9, 5], caseA: [1.5, 2, 5.4] }, noDoor: ['globeA', 'planeA', 'fireA'], arch: strung('archA', .5, .08) };
   P[7].sights = { arch: strung('archR', .6, .4) };
   P[8].sights = { arch: strung('archS', .55, .3) };
+  /* ---------- 99: the Training Moon ---------- */
+  /* only ever seen in training, so it is kept out of every list of planets: goals, leaderboards, the Galaxy Tour and the map picker */
+  const LESSON = ['propH', 'propH', 'podT', 'classT'];
+  Object.defineProperty(P, 99, { enumerable: false, value: {
+    name: 'Training Moon', boss: 'the Head Teacher', city: 1, size: 34, racers: crews(['Rookie', 'Bruiser', 'Swot', 'Prefect', 'Truant', 'Bookworm']), grid: { n: 3, cut: .16, bend: 2.2, bendMain: 1.2, jitter: 2 },
+    tune: tune({ coneT: [40, 0], lampT: [50, 0], crateT: [70, 0], kioskT: [90, 2], rover: [100, 2], island: [160, 0], haulT: [180, 5], treeT: [200, 0], rockT: [200, 0], globeT: [220, 0] }, { humans: 700, minHumans: 620, spawnRate: 10 }),
+    kit: {
+      lamp: 'lampT', cart: 'crateT', hydrant: 'coneT', car: 'rover', bus: 'haulT', cells: { cup: 1, square: 4, set: 9, park: 4 }, square: [['globeT', 1.3, 3.2]], cup: ['academyT', 3, 3, 9.4, 2.9], looks: { island: ['islandT'] },
+      low: ['propH', 'podT', 'classT', 'kioskT', 'saucersT'], tree: ['treeT'], wild: ['rockT', 'rockT', 'treeT'], wildGap: .9, trees: 210, treeGap: 1.1, ponds: 0, dense: .42, plain: 1, court: ['treeT', 'lampT'], scatter: [['craterT', 120, .75, .8], ['pebbleT', 260, .4, .7]],
+      sets: { rocketT: [1.8, 1.8, 7.4, 1], dishT: [2.2, 2.2, 4.6, 1], hoopsT: [1.5, 3, 4.6], saucersT: [2.8, 2.8, 2.2] }, noDoor: ['rocketT', 'dishT', 'hoopsT', 'saucersT', 'academyT', 'podT'],
+      front: ({ deep, main, square, rnd }) => { const z = rnd(); return deep < 1.5 ? ['kioskT', 1.3 + rnd() * .2] : square && z < .45 ? ['podT', 1.7 + rnd() * .5] : main && z < .7 ? ['classT', 1.9 + rnd() * .5] : [of(rnd, LESSON), 1.6 + rnd() * .5]; },
+      gap: rnd => .5 + rnd() * .9, fill: ({ z, rnd }) => z < 1.5 ? ['kioskT', 1.3] : [rnd() < .5 ? 'podT' : 'propH', 1.6 + rnd() * .5],
+      people: 'moon', ride: null, shield: 'Homework'
+    }
+  } });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

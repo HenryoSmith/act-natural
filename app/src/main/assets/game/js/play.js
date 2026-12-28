@@ -3,7 +3,7 @@
 const v = (a, b, c) => new T.Vector3(a, b, c), C = v(0, 1, 0), F = v(0, 0, 1), Rt = v(1, 0, 0), pos = v(), tgt = v(), tmp = v(); const outside = () => mode === 'menu' || mode === 'end' || mode === 'crew' || mode === 'fly'; let zoom = 15, shake = 0; const off = [0, 0];
 function frameUp(snap, dt = .016) {
   const me = sim.swarms[1], big = me.drawn, want = ((sim.fly ? (sim.fly.train ? 4 : 15) * Math.sin(Math.PI * Math.min(1, sim.fly.t / sim.fly.T)) : 0) + 13.2 - 3.6 * Math.max(0, 1 - big / 60) + .88 * Math.sqrt(big) + (me.size - 1) * 3.3 + (W > H ? 4 : 0) + theme.back) * SET.cam;
-  const L = Math.max(0, me.lead) * 3; tmp.set(me.c[0] + sim.P[L] * 1.2, me.c[1] + sim.P[L + 1] * 1.2, me.c[2] + sim.P[L + 2] * 1.2).normalize(); if (intro && !intro.hop) tmp.set(...sim.pads[0].p).normalize(); const k = snap ? 1 : 1 - Math.exp(-dt * 7);
+  const L = Math.max(0, me.lead) * 3; tmp.set(me.c[0] + sim.P[L] * 1.2, me.c[1] + sim.P[L + 1] * 1.2, me.c[2] + sim.P[L + 2] * 1.2).normalize(); if (intro && !intro.hop) tmp.set(...sim.pads[0].p).normalize(); if (coach && coach.eye) tmp.set(...coach.eye).normalize(); const k = snap ? 1 : 1 - Math.exp(-dt * (coach && coach.eye ? 3.6 : 7));
   if (outside()) tmp.copy(C).addScaledVector(Rt, dt * .16).normalize();
   C.lerp(tmp, outside() ? 1 : k).normalize();
   if (snap && sim.show) F.set(...sim.show);              // the newer maps open looking towards their centrepiece
@@ -14,7 +14,7 @@ function frameUp(snap, dt = .016) {
   pos.copy(C).multiplyScalar(R + zoom * Math.sin(a)).addScaledVector(F, -zoom * Math.cos(a)); tgt.copy(C).multiplyScalar(R).addScaledVector(F, zoom * .1);
   tmp.copy(C).multiplyScalar(D * .9).addScaledVector(F, -D * .43); pos.lerp(tmp, e); tgt.multiplyScalar(1 - e);
   if (shake > 0 && !calm) { shake -= dt; pos.addScaledVector(Rt, Math.sin(shake * 70) * shake * .6).addScaledVector(F, Math.cos(shake * 57) * shake * .5); }
-  const wide = W > H, m = mode === 'menu' ? 1 : 0, g = snap ? 1 : 1 - Math.exp(-dt * 4); off[0] += (m * (wide ? -.23 : 0) - off[0]) * g; off[1] += (m * (wide ? -.33 : -.4) - off[1]) * g;
+  const wide = W > H, m = mode === 'menu' ? 1 : 0, g = snap ? 1 : 1 - Math.exp(-dt * 4); out2 = coach && coach.wait && coach.lift ? 1 : 0; off[0] += (m * (wide ? -.23 : 0) + (wide ? -.13 * out2 : 0) - off[0]) * g; off[1] += (m * (wide ? -.33 : -.4) + (wide ? 0 : (H < 700 ? .11 : .03) * out2) - off[1]) * g;      // out2: while something is explained, what you are looking at moves clear of the card
   if (Math.abs(off[0]) + Math.abs(off[1]) > .002) cam.setViewOffset(W, H, off[0] * W, off[1] * H, W, H); else if (cam.view?.enabled) cam.clearViewOffset();
   cam.position.copy(pos); cam.up.copy(F).addScaledVector(C, .6).normalize(); cam.lookAt(tgt); cam.updateMatrixWorld();
   eye.value.copy(pos); sun.value.copy(C).multiplyScalar(1.25).addScaledVector(Rt, -.62).addScaledVector(F, -.4).normalize();
@@ -110,7 +110,7 @@ function draw(dt) {
   let nr = 0; for (let s = 1; s < SW; s++) { const w = sim.swarms[s]; if (!w.alive) continue; const a = w.lead * 3; stand(leads.instanceMatrix.array, nr, P[a], P[a + 1], P[a + 2], D[a], D[a + 1], D[a + 2], .08, s === 1 ? .4 + coatK(w) * .8 : w.coat ? .62 : w.size * .42, 1); leads.instanceColor.setXYZ(nr++, ...(s === 1 ? [1, 1, 1] : w.eff > me.count ? [1, .18, .29] : mix(teamOf(s), [1, 1, 1], .35))); } leads.count = mode === 'menu' || mode === 'fly' ? 0 : nr; sendUp(leads);
   let np = 0; const pm = sparks.instanceMatrix.array, pc = sparks.instanceColor.array;
   for (const s of spark) { if (s.t > .6) continue; s.t += dt; for (let k = 0; k < 3; k++) { s.v[k] -= s.p[k] / R * 17 * dt; s.p[k] += s.v[k] * dt; } const g = Math.max(0, 1 - s.t / .6) * 1.2, o = np * 16; pm.fill(0, o, o + 16); pm[o] = pm[o + 5] = pm[o + 10] = g; pm[o + 12] = s.p[0]; pm[o + 13] = s.p[1]; pm[o + 14] = s.p[2]; pm[o + 15] = 1; pc.set(SPARK[s.c], np * 3); np++; }
-  trailStep(dt); findStep(); guideStep(); ringStep(dt);
+  trailStep(dt); findStep(); guideStep(realDt); ringStep(dt);
   sparks.count = np; sendUp(sparks);
   /* slime creeping over the ground */
   for (const f of sim.painted) { kind4[f] = sim.land[f]; wake(f); for (const q of mesh.near[f]) wake(q); } sim.painted.length = 0;
@@ -124,7 +124,9 @@ function shout(text, big) { const d = document.createElement('div'); d.className
 const say = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 let slow = 0, siren = 0, leader = 0, leadT = 0;
 const onScreen = (x, y, z, up) => { tmp.set(x, y, z); const seen = tmp.dot(pos) / (R * pos.length()) > R / pos.length() - .02; tmp.multiplyScalar(1 + up / R).project(cam); return { seen, x: (tmp.x + 1) / 2 * W, y: (1 - tmp.y) / 2 * H, z: tmp.z }; };
-function pin(el, on, p, text) { el.classList.toggle('hide', !on); if (on) { if (text !== undefined) say(el.lastElementChild || el, text); el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`; } }
+/* the same grow and wiggle as the arrows at the edge (callyou in style.css), for a sign that is on the screen */
+const callOut = el => { const t = (performance.now() - (el._c ||= performance.now())) % 2800 / 1000, up = Math.min(1, t / .16) * (1 - Math.max(0, Math.min(1, (t - .9) / .3))); return ` scale(${(1.06 + .44 * up).toFixed(3)}) rotate(${(up * Math.sin(t * 19) * 9).toFixed(1)}deg)`; };
+function pin(el, on, p, text, call) { if (!call) el._c = 0; el.classList.toggle('hide', !on); if (on) { if (text !== undefined) say(el.lastElementChild || el, text); el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)${call ? callOut(el) : ''}`; } }
 function point(el, q, text) {                              // an arrow at the edge of the screen towards q
   const n = (q[0] * C.x + q[1] * C.y + q[2] * C.z) / R;
   // right round the back of the planet every direction leads there, so only the ship pointer stays (frozen); the others hide
@@ -135,7 +137,7 @@ function point(el, q, text) {                              // an arrow at the ed
   // ignore small wobbles; when the direction really changes, swing there quickly
   if (fresh || el._a === undefined) el._a = el._g = want; else if (Math.abs(gap(want, el._g)) > (n < -.55 ? .9 : .12)) el._g = want;
   if (el._a !== el._g) { const d = gap(el._g, el._a); el._a = Math.abs(d) < .01 ? el._g : el._a + d * Math.min(1, dt * 14); }
-  const ux = Math.cos(el._a), uy = Math.sin(el._a), top = W > H ? 120 : 196, hw = W / 2 - 32, hh = (H - top - 34) / 2, k = Math.min(hw / Math.abs(ux || 1e-6), hh / Math.abs(uy || 1e-6));
+  const ux = Math.cos(el._a), uy = Math.sin(el._a), room = el._room = (el._room ?? 32) + ((el.classList.contains('full') ? 50 : 32) - (el._room ?? 32)) * Math.min(1, dt * 10), top = (W > H ? 120 : 196) + room - 32, hw = W / 2 - room, hh = (H - top - room - 2) / 2, k = Math.min(hw / Math.abs(ux || 1e-6), hh / Math.abs(uy || 1e-6));
   el.style.transform = `translate(${W / 2 + ux * k}px,${top + hh + uy * k}px)`; el.firstElementChild.style.transform = `rotate(${Math.atan2(uy, ux)}rad)`; if (text !== undefined) say(el.lastElementChild, text);
 }
 function hud(dt) {
@@ -155,7 +157,7 @@ function hud(dt) {
   for (let s = 2; s < SW; s++) { const w = sim.swarms[s], el = peeks[s]; if (!sim.arrived) { el.classList.add('hide'); continue; } const v = [w.c[0] - you[0], w.c[1] - you[1], w.c[2] - you[2]], g = Math.hypot(...v) - w.rad, a = w.lead * 3, p = onScreen(P[a], P[a + 1], P[a + 2], 1.6); if (!live || !w.alive || g > 46 || g < 4 || fits(p)) { el.classList.add('hide'); continue; }
     let dx = v[0] * Rt.x + v[1] * Rt.y + v[2] * Rt.z, dy = -(v[0] * F.x + v[1] * F.y + v[2] * F.z); const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const cx = W / 2, cy = (H + 230) / 2, k = Math.min(dx ? (dx > 0 ? W - 34 - cx : cx - 34) / Math.abs(dx) : 1e9, dy ? (dy > 0 ? H - 44 - cy : cy - 232) / Math.abs(dy) : 1e9);
     el.classList.remove('hide'); el.style.transform = `translate(${cx + dx * k}px,${cy + dy * k}px) translate(-50%,-50%)`; el.style.background = sim.racers[s - 2] ? sim.racers[s - 2].color : '#20264f'; el.classList.toggle('bad', w.eff > me.count); say(el.lastChild, String(w.eff)); el.firstChild.style.transform = `rotate(${Math.atan2(dy, dx) * 180 / Math.PI + 90}deg)`; el.style.opacity = g > 36 ? .75 : 1; }
-  sim.stations.forEach((st, i) => { const p = onScreen(...st.p, 3.1); pin(tags[SW + i], live && st.alive && fits(p), p, me.count >= st.need ? CAPTURE : String(st.need)); tags[SW + i].style.opacity = me.count >= st.need ? '' : '.5'; });
+  sim.stations.forEach((st, i) => { const p = onScreen(...st.p, 3.1), ok = live && st.alive && fits(p); if (ok && me.count >= st.need) p.x = Math.max(76, Math.min(W - 76, p.x)); pin(tags[SW + i], ok, p, me.count >= st.need ? CAPTURE : String(st.need), me.count >= st.need); tags[SW + i].style.opacity = me.count >= st.need ? '' : '.5'; });
   const home = sim.pads.slice().sort((a, b) => far(a.p) - far(b.p))[0], hp = onScreen(...home.p, 0), hideHome = !live || me.carry < 5 || (hp.seen && hp.x > W * .05 && hp.x < W * .95 && hp.y > 190 && hp.y < H - 20);
   if (hideHome) ways[0].classList.add('hide'); else point(ways[0], home.p); ways[0].classList.toggle('full', me.carry >= me.limit);
   const gp = goal && onScreen(...goal.p, 0); if (live && goal && !(gp.seen && gp.x > 0 && gp.x < W && gp.y > 170 && gp.y < H)) point(ways[1], goal.p); else ways[1].classList.add('hide'); ways[1].classList.toggle('full', !!goal && me.count >= goal.need); ways[1].style.opacity = goal && me.count < goal.need ? '.5' : '';
@@ -165,10 +167,11 @@ function hud(dt) {
   if ((slow -= dt) > 0) return; slow = .32; if (plus) { shout('+' + plus); plus = 0; }
   const full = me.carry >= me.limit; say($('count'), String(me.count));
   { const g = $('megabar'), m = me.mega || 0; g.classList.toggle('hide', !(m > 0) || !live); if (m > 0) { say(g.children[1], String(Math.ceil(m))); g.lastElementChild.firstElementChild.style.width = (m / sim.TUNE.mega.time * 100).toFixed(1) + '%'; g.classList.toggle('low', m < 5); } }
-  { const left = Math.max(0, sim.limit - sim.t), el = $('timer'); say(el, clock(Math.ceil(left))); $('clock').classList.toggle('low', left < 30); $('clock').classList.toggle('tick', left < 10.5 && left > 0); if (live && left < 10.5 && Math.ceil(left) !== tickAt) { tickAt = Math.ceil(left); sfx('tock', { rate: left < 4 ? 1.335 : 1, v: left < 4 ? 2 : 0, exact: 1 }); } }
+  if (!training) { const left = Math.max(0, sim.limit - sim.t), el = $('timer'); say(el, clock(Math.ceil(left))); $('clock').classList.toggle('low', left < 30); $('clock').classList.toggle('tick', left < 10.5 && left > 0); if (live && left < 10.5 && Math.ceil(left) !== tickAt) { tickAt = Math.ceil(left); sfx('tock', { rate: left < 4 ? 1.335 : 1, v: left < 4 ? 2 : 0, exact: 1 }); } }
   say($('held'), full ? 'Full!' : `${Math.max(0, me.carry)}/${me.limit}`); $('mine').classList.toggle('full', full); { const [a, b] = $('load').children, f = Math.min(1, me.belly / me.limit); a.style.width = Math.max(0, Math.min(1, me.carry / me.limit) - f) * 100 + '%'; b.style.width = f * 100 + '%'; } if (full) tell('full', 'Full! Run back to your ship', 2600);
   const rows = sim.stations.map(q => q.alive ? [me.count >= q.need ? 'ready' : '', String(q.need)] : ['out', 'Ours']), gb = $('goals'); while (gb.children.length < 3) { const e = document.createElement('span'); e.innerHTML = SHIELD('#2196ff', 14) + '<b style="display:contents"></b>'; gb.append(e); }
   [...gb.children].forEach((e, i) => { const q = rows[i]; e.style.display = q ? '' : 'none'; if (!q) e.classList.add('hide'); else { e.className = q[0]; say(e.lastElementChild, q[1]); } });
+  if (training) return;      // nobody to race in training
   const order = []; for (let s = 1; s < SW; s++) if (sim.swarms[s].alive) order.push(s); order.sort((a, b) => sim.swarms[b].count - sim.swarms[a].count || a - b);
   if (!sim.over) lastStand = order.filter(q => q < CHIEF).map(q => [q, sim.swarms[q].count]); const place = order.indexOf(1) + 1, list = order.slice(0, 5); if (place > 5) list[4] = 1; const box = $('ranks'); box.classList.toggle('wait', !sim.arrived); while (box.children.length < 5) { const li = document.createElement('li'); li.append(document.createElement('i'), document.createElement('span'), Object.assign(document.createElement('b'), { className: 'n' })); box.append(li); }
   [...box.children].forEach((li, i) => { const s = list[i]; li.className = !s ? 'hide' : s === 1 ? 'me' : ''; if (!s) return; li.style.setProperty('--c', s === 1 ? '#22d450' : s === CHIEF ? '#ff2d4a' : sim.racers[s - 2].color); say(li.children[0], String(order.indexOf(s) + 1)); say(li.children[1], s === CHIEF ? 'Boss' : nameOf(s)); li.children[1].className = nameOf(s).length > 7 ? 'long' : ''; say(li.children[2], String(sim.swarms[s].count)); }); if (sim.arrived && live) rankMoved(place, [...box.children].find(li => li.className === 'me'));
@@ -180,8 +183,9 @@ const FOOD = { apron: 'parked planes', dino: 'the dinosaur set', haunted: 'the h
 
 const mark = (who, text, cls) => { const w = sim.swarms[who], a = w.lead * 3, q = onScreen(sim.P[a], sim.P[a + 1], sim.P[a + 2], w.size * 1.1 + 1.9); if (!q.seen) return; const d = document.createElement('div'); d.className = 'mark ' + cls; d.textContent = text; d.style.left = Math.max(30, Math.min(W - 40, q.x)) + 'px'; d.style.top = Math.max(230, q.y - 62) + 'px'; $('marks').append(d); setTimeout(() => d.remove(), 900); };
 let fullT = -9, busyCops = 0;
+let realDt = 0;
 function tick(dt) {
-  if (!sim) return;
+  if (!sim) return; realDt = dt;
   if (mode === 'fly') journey(dt);
   if (mode === 'intro' && intro) introStep(dt);
   if (mode === 'play') {
@@ -189,19 +193,19 @@ function tick(dt) {
     if (aim) count2.played = 1; else if (count2.auto && !count2.played && !sim.over && sim.t > 12) { count2.auto = 0; pause(); }
     if (aim && !sim.over) sim.steer([Rt.x * aim[0] + F.x * aim[1], Rt.y * aim[0] + F.y * aim[1], Rt.z * aim[0] + F.z * aim[1]], pushed());
   }
-  if (mode !== 'rest' && mode !== 'offer' && mode !== 'menu' && mode !== 'crew' && mode !== 'fly' && mode !== 'intro') { const n = dt > .02 ? 2 : 1; for (let i = 0; i < n; i++) try { sim.step(dt / n); } catch (err) { logErr('step', err && err.message, err && err.stack); } }      // a slip in the rules goes in the error report instead of stopping the screen
+  if (mode !== 'rest' && mode !== 'offer' && mode !== 'menu' && mode !== 'crew' && mode !== 'fly' && mode !== 'intro') { const go = dt * slowNow(), n = go > .02 ? 2 : 1; if (go > 0) for (let i = 0; i < n; i++) try { sim.step(go / n); } catch (err) { logErr('step', err && err.message, err && err.stack); } }      // a slip in the rules goes in the error report instead of stopping the screen
   for (const e of sim.events) {
     const at = u => [sim.P[u * 3], sim.P[u * 3 + 1], sim.P[u * 3 + 2]], k = e.type;
     if (k === 'catch' && e.to === 1) { if (e.from > 1) RS.stolen++; else RS.caught++; }
     if (k === 'wipe' && e.by === 1) RS.crews++;
-    if (coach) coachHear(e);
+    if (coach) coachHear(e); else diaryHear(e);
     if (k === 'catch') { if (e.to === 1) { const won = e.from > 1; burst(...at(e.unit), won ? 5 : [1, 4, 5][e.unit % 3], won ? 5 : 3, won ? 1.15 : .85); if (won) shake = Math.max(shake, .06); sweepAdd(at(e.unit)); popSound(); } else if (sim.arrived && busyCops++ % 3 === 0) burst(...at(e.unit), 6, 2, .6); }
     else if (k === 'loose' && e.from === 1 && mode === 'play') { plusOne(at(e.unit), 1); if (!told.stray) { told.stray = 1; feed('Stragglers snap out of it! Keep your crowd together'); } note(300, 0, .18, 'sine', .05, 180); }
     else if (k === 'gulp') { if (e.who > 1 && !sim.arrived) continue; ghosts.push({ t: 0, s: e.who, p: [e.x, e.y, e.z] }); if (e.who === 1) { win1.bank++; win1.bankT = .45; const n = sim.swarms[1].gave % 20, q = performance.now(); if (win1.bank === 1) hush(4, .8); if (q - (window.gulpT || 0) > 45) { window.gulpT = q; note(294 + n * 20, 0, .14, 'sine', .1, 587 + n * 32); note(147 + n * 10, 0, .12, 'sine', .05, 294 + n * 16); } buzz(9); } }
     else if (k === 'eat' && e.prop.signs) { for (const q of e.prop.signs) if (q.mesh) { stand(q.mesh.instanceMatrix.array, q.at, q.x, q.y, q.z, 1, 0, 0, 0, 0, 0, 0); q.mesh.instanceMatrix.needsUpdate = true; } }
     if (k === 'eat' && e.who > 1) { bites.push({ t: 0, p: e.prop, who: e.who }); castOff(e.prop); }
     else if (k === 'eat') { const p = e.prop, big = e.worth > 4; if (p.box || big) { const sd = punch[punchSide] < .3 ? 1 - punchSide : punchSide; if (punch[sd] >= .3) { punch[sd] = 0; punchSide = 1 - sd; } } bites.push({ t: 0, p }); castOff(p); burst(p.x, p.y, p.z, { tree: 8, pine: 8, donut: 7, wall: 3 }[p.kind] ?? 5, big ? 16 : 6, big ? 1.4 : 1); if (big) { sfx('fall', { gap: .16 }); if (sim.swarms[1].mega > 0) sfx('grunt', { gap: .5, after: .02, rate: .94 + Math.random() * .12, exact: 1 }); hush(5, .7); } else { hiss(0, .12, 700, 1.1, .16, 260); note(170, 0, .1, 'sine', .14, 80); } buzz(big ? 35 : 12); if (p.box || big) tell('belly', 'Buildings fill you up! Drop them off too', 2600); if (big) { shake = Math.max(shake, .22); shout('+' + e.worth); } else plus += e.worth; }
-    else if (k === 'arrive') { if (!window.arrivedT || clockT - window.arrivedT > 5) { window.arrivedT = clockT; if (!training) store.set('an-live', '1'); sfx('reveal', { v: sim.t < 25 ? -3 : -9 }); if (sim.t < 25) hush(6, 1.2); buzz([30, 60, 30]); } burst(...at(sim.swarms[e.who].lead), 3, 24, 1.3); }
+    else if (k === 'arrive') { if (!window.arrivedT || clockT - window.arrivedT > 5) { window.arrivedT = clockT; if (!training) store.set('an-live', '1'); sfx('reveal', { v: sim.t < 25 ? -3 : -9 }); if (sim.t < 25) hush(6, 1.2); buzz([30, 60, 30]); } if (!training) burst(...at(sim.swarms[e.who].lead), 3, 24, 1.3); }
     else if (k === 'faster') { if (e.who === 1) { const sp = Math.round((1 + sim.TUNE.boost * e.n) * 100 - 100); toast(`Milestone ${sim.TUNE.stations[e.n - 1]}! Speed +${sp}%`, 2200); note(196, 0, .35, 'sine', .14, 587); note(294, .12, .3, 'triangle', .1, 784); hiss(0, .4, 700, .8, .07, 2400); earn(0, .16); hush(5, .9); buzz([20, 30, 20]); burst(...at(sim.swarms[1].lead), 6, 18, 1.1); } }
     else if (k === 'scream') { if (clockT - (window.screamT || 0) > .7 && dist3([e.x, e.y, e.z], sim.swarms[1].c) < 26) { window.screamT = clockT; const v = Math.min(.07, .02 + e.n * .004); for (let j = 0; j < Math.min(4, 1 + (e.n / 6 | 0)); j++) { const f0 = 440 + Math.random() * 280; note(f0, j * .09 + Math.random() * .05, .36, 'triangle', v * 1.6, f0 * 1.5); } buzz(10); } }
     else if (k === 'find') findGot(e);
@@ -245,7 +249,7 @@ function tick(dt) {
     else if (k === 'end') finish(e.result > 0, e.by, e.why);
   }
   if (coach) document.body.classList.toggle('coachaway', mode !== 'play');
-  sim.events.length = 0; frameUp(false, dt); if (mode === 'play') { hud(dt); winsStep(dt); if (coach) coachStep(dt); } try { soundStep(dt); } catch (err) { logErr('sound', err && err.message, err && err.stack); } try { if (mode !== 'menu') draw(dt); } catch (err) { logErr('draw', err && err.message, err && err.stack); try { gl.render(scene, cam); } catch (e2) { logErr('render', e2 && e2.message, e2 && e2.stack); } } if (dt > 0) { fps.push(1 / dt); if (fps.length > 120) fps.shift(); }
+  sim.events.length = 0; frameUp(false, dt); if (mode === 'play') { hud(dt); winsStep(dt); if (coach) coachStep(dt); else diaryStep(); } try { soundStep(dt); } catch (err) { logErr('sound', err && err.message, err && err.stack); } try { if (mode !== 'menu') draw(dt * slowNow()); } catch (err) { logErr('draw', err && err.message, err && err.stack); try { gl.render(scene, cam); } catch (e2) { logErr('render', e2 && e2.message, e2 && e2.stack); } } if (dt > 0) { fps.push(1 / dt); if (fps.length > 120) fps.shift(); }
 }
 let last = 0, acc = 0, frames = 0, stop = false;
 function loop(now) {
@@ -254,4 +258,4 @@ function loop(now) {
 }
 /* no world is built until you press Play: the menu has its own painted backdrop */
 show('menu'); requestAnimationFrame(loop);
-window.game = { coach: () => coach, train: n => start(1, n || 1), prog, own, wear, tourPlan, tourBegin, rs: () => RS, hypC, punch, coatMesh: coat, shapes, crowd, toon, gl, choose, garrison, takeOff, journeyed: () => fly, snap() { far = 0; frameUp(true); }, get sim() { return sim; }, tick, halt() { stop = true; }, start: () => start(planet), get mode() { return mode; }, steer(a) { aim = a; }, info: gl.info };
+window.game = { coach: () => coach, train: n => start(MOON, n || 1), prog, own, wear, tourPlan, tourBegin, rs: () => RS, hypC, punch, coatMesh: coat, shapes, crowd, toon, gl, choose, garrison, takeOff, journeyed: () => fly, snap() { far = 0; frameUp(true); }, get sim() { return sim; }, tick, halt() { stop = true; }, start: () => start(planet), get mode() { return mode; }, steer(a) { aim = a; }, info: gl.info };

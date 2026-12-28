@@ -725,8 +725,8 @@
       S.train = S.arrived = 1; S.finds = []; TUNE.grace = TUNE.peace = 0;
       const leave = s => { swarms[s].alive = false; swarms[s].tame = 0; for (let i = 0; i < MAX; i++) if (owner[i] === s) owner[i] = -1; }; for (let s = 2; s < SW; s++) leave(s);
       const you = () => { const l = me.lead * 3; return [P[l], P[l + 1], P[l + 2]]; };
-      /* a street corner between lo and hi away: one that is on the screen (ok) if possible, or else ahead of you */
-      const spot = (lo, hi, ok = () => 0) => { const y = you(), h = me.h, n = net.live.map(i => net.nodes[i]).map(n => { const g = far(n.p, y); return { n, g, ahead: ((n.p[0] - y[0]) * h[0] + (n.p[1] - y[1]) * h[1] + (n.p[2] - y[2]) * h[2]) / (g || 1) }; }).filter(q => gapTo(q.n.d, home) > 6), fit = n.filter(q => q.g >= lo && q.g <= hi).sort((a, b) => !!ok(b.n.p) - !!ok(a.n.p) || b.ahead - a.ahead)[0]; return (fit || n.sort((a, b) => Math.abs(a.g - (lo + hi) / 2) - Math.abs(b.g - (lo + hi) / 2))[0]).n; };
+      /* a street corner (not a roundabout) between lo and hi away: one that is on the screen (ok) if possible, or else ahead of you */
+      const spot = (lo, hi, ok = () => 0) => { const y = you(), h = me.h, n = net.live.filter(i => !net.round?.includes(i)).map(i => net.nodes[i]).map(n => { const g = far(n.p, y); return { n, g, ahead: ((n.p[0] - y[0]) * h[0] + (n.p[1] - y[1]) * h[1] + (n.p[2] - y[2]) * h[2]) / (g || 1) }; }).filter(q => gapTo(q.n.d, home) > 6), fit = n.filter(q => q.g >= lo && q.g <= hi).sort((a, b) => !!ok(b.n.p) - !!ok(a.n.p) || b.ahead - a.ahead)[0]; return (fit || n.sort((a, b) => Math.abs(a.g - (lo + hi) / 2) - Math.abs(b.g - (lo + hi) / 2))[0]).n; };
       S.school = {
         you, spot, leave,
         crowd: (n, at) => huddle(at.d, n),

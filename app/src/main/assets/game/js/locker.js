@@ -94,7 +94,7 @@ function lkPaint() {
 function lkShow(tab) { lkTab = tab; makeThumbs(tab); lkSize(); lkShowLook(); lkPaint(); $('lkgrid').scrollTop = 0; }
 function lkBuy() {
   const it = SHOP[lkTab][lkSel[lkTab]], id = lkSel[lkTab];
-  if (!has(lkTab, id)) { if (it.earn) return; if (it.sku) return buy(it.sku); if (prog.cash < it.price) return canShop() && cashOpen(); prog.cash = prog.cash - it.price; jset('an-own', [...own(), keyOf(lkTab, id)]); chime([784, 988, 1175, 1568], .07, .18); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
+  if (!has(lkTab, id)) { if (it.earn) return; if (it.sku) return buy(it.sku); if (prog.cash < it.price) return canShop() && cashOpen(); prog.cash = prog.cash - it.price; diaryNote(`bought ${it.name || id} (${lkTab})`); jset('an-own', [...own(), keyOf(lkTab, id)]); chime([784, 988, 1175, 1568], .07, .18); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
   const w = wear(); w[lkTab] = id; jset('an-wear', w); applyLook(); lkPaint(); awardCheck(); paintCash(); paintGoalDot(); autoBackup();
   if (lkTab === 'hat' && store.get('an-name')) lbHat();
 }

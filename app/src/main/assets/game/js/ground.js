@@ -89,7 +89,8 @@ const skyU = { top: { value: new T.Vector3() }, low: { value: new T.Vector3() },
     void main(){ vec3 n=normalize(d-eye), e=normalize(eye); float h=acos(clamp(-dot(n,e),-1.,1.))-asin(rad/length(eye)); float k=smoothstep(0.,.95,h); vec3 c=mix(low,top,k);
       if(orb.w>.001){ float o=acos(clamp(dot(n,orb.xyz),-1.,1.)), in1=smoothstep(orb.w,orb.w*.975,o); vec3 u=normalize(e-orb.xyz*dot(e,orb.xyz)), r=cross(u,orb.xyz); vec2 v=vec2(dot(n,r),dot(n,u))/sin(orb.w); vec3 oc=mix(orbB,orbC.rgb,smoothstep(-.9,.7,v.y));
         if(orbM>.5&&orbM<1.5){ float m=smoothstep(.24,.2,length(v-vec2(.38,.34)))+smoothstep(.15,.12,length(v-vec2(-.1,.62)))+smoothstep(.31,.27,length(v-vec2(-.42,-.12)))+smoothstep(.13,.1,length(v-vec2(.16,-.1)))+smoothstep(.2,.16,length(v-vec2(.3,-.55)))+smoothstep(.1,.07,length(v-vec2(-.5,.42))); oc*=1.-.13*min(m,1.); oc*=.82+.18*smoothstep(1.,.4,length(v-vec2(.12,.12))); }
-        if(orbM>1.5) in1*=1.-step(v.y,.22)*step(fract(v.y*5.4+.05),.14+.42*clamp(.22-v.y,0.,1.));
+        if(orbM>2.5){ float g=smoothstep(.36,.3,length((v-vec2(-.34,.36))*vec2(1.,1.35)))+smoothstep(.26,.2,length((v-vec2(-.1,-.22))*vec2(1.5,.8)))+smoothstep(.3,.24,length((v-vec2(.52,.12))*vec2(1.1,.8)))+smoothstep(.2,.15,length(v-vec2(.3,.62)))+smoothstep(.17,.12,length(v-vec2(-.72,-.18))); oc=mix(oc,mix(vec3(.12,.42,.2),vec3(.3,.8,.36),smoothstep(-.8,.7,v.y)),min(g,1.)); float cl=smoothstep(.1,.05,abs(v.y-.12-.1*sin(v.x*5.)))*smoothstep(.75,.4,abs(v.x+.1))+smoothstep(.08,.04,abs(v.y+.5-.07*sin(v.x*6.+1.)))*smoothstep(.6,.3,abs(v.x-.15)); oc=mix(oc,vec3(1.),min(cl,1.)*.75); }
+        if(orbM>1.5&&orbM<2.5) in1*=1.-step(v.y,.22)*step(fract(v.y*5.4+.05),.14+.42*clamp(.22-v.y,0.,1.));
         c+=orbC.rgb*orbC.a*exp(-max(0.,o-orb.w)*5.5)*(1.-in1*.8); c=mix(c,oc,in1); }
       vec3 q=n*3.1; float a=sin(q.x*1.7+sin(q.y*2.1+clock*.02)*1.3)+sin(q.y*2.3+sin(q.z*1.9)*1.6)+sin(q.z*2.7+sin(q.x*2.9+clock*.015)*1.1), b=sin(q.x*7.+a*2.)*sin(q.y*6.1-a)*sin(q.z*6.7+a*1.3);
       c=mix(c,cloud.rgb,cloud.a*smoothstep(.35,1.9,a+b*.7)*(1.-.45*k));
@@ -99,7 +100,7 @@ const skyU = { top: { value: new T.Vector3() }, low: { value: new T.Vector3() },
 function paintSky(theme) {
   const night = theme.night, set = (u, h) => u.value.set(...rgb(h)), base = theme.sky || '#17123f';
   set(skyU.top, theme.skyTop || base); set(skyU.low, theme.skyLow || base); const c = rgb(theme.cloud || (night ? '#5a2f9a' : '#4a3aa0')); skyU.cloud.value = [...c, theme.cloudy ?? .3]; const a = rgb(theme.aurora || '#000000'); skyU.aur.value = [...a, theme.aurora ? 1 : 0];
-  gl.setClearColor(new T.Color(base)); const o = theme.orb; if (o) { skyU.orbC.value = [...rgb(o.c), o.glow ?? .4]; skyU.orbB.value.set(...rgb(o.low || o.c)); skyU.orbM.value = { moon: 1, stripes: 2 }[o.look] || 0; }
+  gl.setClearColor(new T.Color(base)); const o = theme.orb; if (o) { skyU.orbC.value = [...rgb(o.c), o.glow ?? .4]; skyU.orbB.value.set(...rgb(o.low || o.c)); skyU.orbM.value = { moon: 1, stripes: 2, earth: 3 }[o.look] || 0; }
 }
 /* a big sun or moon that always hangs over the horizon in front of you. orb: { c, low: colour at its bottom, size, up, side, glow, look } */
 function orbStep() {
