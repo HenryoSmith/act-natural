@@ -110,7 +110,7 @@ function draw(dt) {
   let nr = 0; for (let s = 1; s < SW; s++) { const w = sim.swarms[s]; if (!w.alive) continue; const a = w.lead * 3; stand(leads.instanceMatrix.array, nr, P[a], P[a + 1], P[a + 2], D[a], D[a + 1], D[a + 2], .08, s === 1 ? .4 + coatK(w) * .8 : w.coat ? .62 : w.size * .42, 1); leads.instanceColor.setXYZ(nr++, ...(s === 1 ? [1, 1, 1] : w.eff > me.count ? [1, .18, .29] : mix(teamOf(s), [1, 1, 1], .35))); } leads.count = mode === 'menu' || mode === 'fly' ? 0 : nr; sendUp(leads);
   let np = 0; const pm = sparks.instanceMatrix.array, pc = sparks.instanceColor.array;
   for (const s of spark) { if (s.t > .6) continue; s.t += dt; for (let k = 0; k < 3; k++) { s.v[k] -= s.p[k] / R * 17 * dt; s.p[k] += s.v[k] * dt; } const g = Math.max(0, 1 - s.t / .6) * 1.2, o = np * 16; pm.fill(0, o, o + 16); pm[o] = pm[o + 5] = pm[o + 10] = g; pm[o + 12] = s.p[0]; pm[o + 13] = s.p[1]; pm[o + 14] = s.p[2]; pm[o + 15] = 1; pc.set(SPARK[s.c], np * 3); np++; }
-  trailStep(dt); findStep(); ringStep(dt);
+  trailStep(dt); findStep(); guideStep(); ringStep(dt);
   sparks.count = np; sendUp(sparks);
   /* slime creeping over the ground */
   for (const f of sim.painted) { kind4[f] = sim.land[f]; wake(f); for (const q of mesh.near[f]) wake(q); } sim.painted.length = 0;
@@ -186,6 +186,7 @@ function tick(dt) {
   if (mode === 'intro' && intro) introStep(dt);
   if (mode === 'play') {
     let x = 0, y = 0; for (const k of keys) { x += KEY[k][0]; y += KEY[k][1]; } if (x || y) { const l = Math.hypot(x, y); aim = [x / l, y / l]; }
+    if (aim) count2.played = 1; else if (count2.auto && !count2.played && !sim.over && sim.t > 12) { count2.auto = 0; pause(); }
     if (aim && !sim.over) sim.steer([Rt.x * aim[0] + F.x * aim[1], Rt.y * aim[0] + F.y * aim[1], Rt.z * aim[0] + F.z * aim[1]], pushed());
   }
   if (mode !== 'rest' && mode !== 'offer' && mode !== 'menu' && mode !== 'crew' && mode !== 'fly' && mode !== 'intro') { const n = dt > .02 ? 2 : 1; for (let i = 0; i < n; i++) try { sim.step(dt / n); } catch (err) { logErr('step', err && err.message, err && err.stack); } }      // a slip in the rules goes in the error report instead of stopping the screen
@@ -193,14 +194,14 @@ function tick(dt) {
     const at = u => [sim.P[u * 3], sim.P[u * 3 + 1], sim.P[u * 3 + 2]], k = e.type;
     if (k === 'catch' && e.to === 1) { if (e.from > 1) RS.stolen++; else RS.caught++; }
     if (k === 'wipe' && e.by === 1) RS.crews++;
-    if (k === 'gulp' && e.who === 1 && coach) coach.gulped = 1;
+    if (coach) coachHear(e);
     if (k === 'catch') { if (e.to === 1) { const won = e.from > 1; burst(...at(e.unit), won ? 5 : [1, 4, 5][e.unit % 3], won ? 5 : 3, won ? 1.15 : .85); if (won) shake = Math.max(shake, .06); sweepAdd(at(e.unit)); popSound(); } else if (sim.arrived && busyCops++ % 3 === 0) burst(...at(e.unit), 6, 2, .6); }
     else if (k === 'loose' && e.from === 1 && mode === 'play') { plusOne(at(e.unit), 1); if (!told.stray) { told.stray = 1; feed('Stragglers snap out of it! Keep your crowd together'); } note(300, 0, .18, 'sine', .05, 180); }
     else if (k === 'gulp') { if (e.who > 1 && !sim.arrived) continue; ghosts.push({ t: 0, s: e.who, p: [e.x, e.y, e.z] }); if (e.who === 1) { win1.bank++; win1.bankT = .45; const n = sim.swarms[1].gave % 20, q = performance.now(); if (win1.bank === 1) hush(4, .8); if (q - (window.gulpT || 0) > 45) { window.gulpT = q; note(294 + n * 20, 0, .14, 'sine', .1, 587 + n * 32); note(147 + n * 10, 0, .12, 'sine', .05, 294 + n * 16); } buzz(9); } }
     else if (k === 'eat' && e.prop.signs) { for (const q of e.prop.signs) if (q.mesh) { stand(q.mesh.instanceMatrix.array, q.at, q.x, q.y, q.z, 1, 0, 0, 0, 0, 0, 0); q.mesh.instanceMatrix.needsUpdate = true; } }
     if (k === 'eat' && e.who > 1) { bites.push({ t: 0, p: e.prop, who: e.who }); castOff(e.prop); }
     else if (k === 'eat') { const p = e.prop, big = e.worth > 4; if (p.box || big) { const sd = punch[punchSide] < .3 ? 1 - punchSide : punchSide; if (punch[sd] >= .3) { punch[sd] = 0; punchSide = 1 - sd; } } bites.push({ t: 0, p }); castOff(p); burst(p.x, p.y, p.z, { tree: 8, pine: 8, donut: 7, wall: 3 }[p.kind] ?? 5, big ? 16 : 6, big ? 1.4 : 1); if (big) { sfx('fall', { gap: .16 }); if (sim.swarms[1].mega > 0) sfx('grunt', { gap: .5, after: .02, rate: .94 + Math.random() * .12, exact: 1 }); hush(5, .7); } else { hiss(0, .12, 700, 1.1, .16, 260); note(170, 0, .1, 'sine', .14, 80); } buzz(big ? 35 : 12); if (p.box || big) tell('belly', 'Buildings fill you up! Drop them off too', 2600); if (big) { shake = Math.max(shake, .22); shout('+' + e.worth); } else plus += e.worth; }
-    else if (k === 'arrive') { if (!window.arrivedT || clockT - window.arrivedT > 5) { window.arrivedT = clockT; store.set('an-live', '1'); sfx('reveal', { v: sim.t < 25 ? -3 : -9 }); if (sim.t < 25) hush(6, 1.2); buzz([30, 60, 30]); } burst(...at(sim.swarms[e.who].lead), 3, 24, 1.3); }
+    else if (k === 'arrive') { if (!window.arrivedT || clockT - window.arrivedT > 5) { window.arrivedT = clockT; if (!training) store.set('an-live', '1'); sfx('reveal', { v: sim.t < 25 ? -3 : -9 }); if (sim.t < 25) hush(6, 1.2); buzz([30, 60, 30]); } burst(...at(sim.swarms[e.who].lead), 3, 24, 1.3); }
     else if (k === 'faster') { if (e.who === 1) { const sp = Math.round((1 + sim.TUNE.boost * e.n) * 100 - 100); toast(`Milestone ${sim.TUNE.stations[e.n - 1]}! Speed +${sp}%`, 2200); note(196, 0, .35, 'sine', .14, 587); note(294, .12, .3, 'triangle', .1, 784); hiss(0, .4, 700, .8, .07, 2400); earn(0, .16); hush(5, .9); buzz([20, 30, 20]); burst(...at(sim.swarms[1].lead), 6, 18, 1.1); } }
     else if (k === 'scream') { if (clockT - (window.screamT || 0) > .7 && dist3([e.x, e.y, e.z], sim.swarms[1].c) < 26) { window.screamT = clockT; const v = Math.min(.07, .02 + e.n * .004); for (let j = 0; j < Math.min(4, 1 + (e.n / 6 | 0)); j++) { const f0 = 440 + Math.random() * 280; note(f0, j * .09 + Math.random() * .05, .36, 'triangle', v * 1.6, f0 * 1.5); } buzz(10); } }
     else if (k === 'find') findGot(e);
@@ -253,4 +254,4 @@ function loop(now) {
 }
 /* no world is built until you press Play: the menu has its own painted backdrop */
 show('menu'); requestAnimationFrame(loop);
-window.game = { coach: () => coach, prog, own, wear, tourPlan, tourBegin, rs: () => RS, hypC, punch, coatMesh: coat, shapes, crowd, toon, gl, choose, garrison, takeOff, journeyed: () => fly, snap() { far = 0; frameUp(true); }, get sim() { return sim; }, tick, halt() { stop = true; }, start: () => start(planet), get mode() { return mode; }, steer(a) { aim = a; }, info: gl.info };
+window.game = { coach: () => coach, train: n => start(1, n || 1), prog, own, wear, tourPlan, tourBegin, rs: () => RS, hypC, punch, coatMesh: coat, shapes, crowd, toon, gl, choose, garrison, takeOff, journeyed: () => fly, snap() { far = 0; frameUp(true); }, get sim() { return sim; }, tick, halt() { stop = true; }, start: () => start(planet), get mode() { return mode; }, steer(a) { aim = a; }, info: gl.info };

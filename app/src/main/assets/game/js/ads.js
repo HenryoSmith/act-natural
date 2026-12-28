@@ -9,10 +9,10 @@ function adEvent(e) {
 function watchAd(then) { if (!adReady()) return; ADS.ready = false; ADS.then = then; adOn = true; restSound(); if (!appAsk('ad')) adEvent({ type: 'adDone', got: false }); }
 $('adset').onclick = () => appAsk('adPrivacy');
 
-/* double your Space Cash, on the results screen */
-function offerDouble(cash) {
-  const b = $('dbl'), round = sim; if (!adReady() || !cash) return; b.classList.remove('hide');
-  b.onclick = () => watchAd(got => { b.classList.add('hide'); if (!got) return; prog.cash = prog.cash + cash; autoBackup(); if (sim !== round || mode !== 'end') return; countUp($('cashgot'), cash * 2, 700, () => sfx('coin', { gap: .06, v: -2 }), '+', cash); $('cashwhy').textContent = [$('cashwhy').textContent, 'Doubled!'].filter(Boolean).join(' · '); tune('bell', [784, 988, 1175, 1568], .08, 0); confetti(80, .3); buzz([30, 30, 80]); });
+/* double the cash from the game itself, on the results screen. Missions and awards are not doubled. shown: the total on the screen */
+function offerDouble(cash, shown) {
+  const b = $('dbl'), round = sim; if (!adReady() || !cash) return; b.lastElementChild.textContent = `Watch an ad: +${fmt(cash)} cash`; b.classList.remove('hide');
+  b.onclick = () => watchAd(got => { b.classList.add('hide'); if (!got) return; prog.cash = prog.cash + cash; autoBackup(); if (sim !== round || mode !== 'end') return; countUp($('cashgot'), shown + cash, 700, () => sfx('coin', { gap: .06, v: -2 }), '+', shown); $('cashwhy').textContent = [$('cashwhy').textContent, `Ad +${fmt(cash)}`].filter(Boolean).join(' · '); tune('bell', [784, 988, 1175, 1568], .08, 0); confetti(80, .3); buzz([30, 30, 80]); });
 }
 
 /* two more minutes, offered once when the clock runs out. The leaderboard keeps the score from the normal four minutes, so nobody can watch their way up it */

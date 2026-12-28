@@ -94,7 +94,7 @@ await test('the music picks up as the round goes on, and has its own switch', as
   await page.evaluate(() => { setMute(false); setMusic(true); }); await until('visitors-3', 45); await page.evaluate(() => goMenu()); await until('visitors-0', 20);
 });
 await test('menus open and stay on screen', async page => {
-  for (const [open, panel, close] of [['mset', 'settings', 'setclose'], ['mlocker', 'locker', 'lkclose'], ['mboard', 'board', 'lbclose'], ['mnext', 'galaxy', 'gaclose'], ['mgoals', 'goalsp', 'glclose']]) {
+  for (const [open, panel, close] of [['mset', 'settings', 'setclose'], ['mlocker', 'locker', 'lkclose'], ['mboard', 'board', 'lbclose'], ['mnext', 'galaxy', 'gaclose'], ['mgoals', 'goalsp', 'glclose'], ['mhow', 'how to play', 'hoclose']]) {
     await page.evaluate(id => document.getElementById(id).click(), open);
     await page.waitForTimeout(600);
     const wide = await page.evaluate(() => document.scrollingElement.scrollWidth);
@@ -173,7 +173,7 @@ await test('the Goals button is clear of the logo and the other buttons', async 
   for (const [width, height] of [[360, 640], [360, 780], [390, 844], [412, 915]]) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(2500);
     const hits = await page.evaluate(() => {
-      const ids = ['mgoals', 'logo', 'mset', 'mlocker', 'mboard', 'mplay', 'mnext'], box = ids.map(id => [id, document.getElementById(id).getBoundingClientRect()]), out = [];
+      const ids = ['mgoals', 'mhow', 'logo', 'mset', 'mlocker', 'mboard', 'mplay', 'mnext'], box = ids.map(id => [id, document.getElementById(id).getBoundingClientRect()]), out = [];
       for (let i = 0, j = 1; j < box.length; j++) { if (box[j][0] === 'mgoals') continue; const [a, p] = box[i], [b, q] = box[j]; if (p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) out.push(a + ' over ' + b); }
       return out;
     });
@@ -219,7 +219,7 @@ await test('watching an ad doubles the cash, and gives two more minutes once', a
   await page.click('#offyes'); await page.waitForFunction(() => mode === 'play', null, { timeout: 15000 }); check(await page.evaluate(() => sim.limit === 360 && !sim.over && RS.par > 0), 'two minutes were not added');
   await play(page, 3); check(await page.evaluate(() => !sim.rush && /^1:5/.test(document.getElementById('timer').textContent)), 'the clock should show just under two minutes');
   await page.evaluate(() => { sim.swarms[1].stored += 2500; RS.caught += 400; sim.t = sim.limit - .1; }); await play(page, 5); check(await page.evaluate(() => sim.over === 1), 'extra time should only be offered once');
-  await page.waitForFunction(() => !document.getElementById('dbl').classList.contains('hide'), null, { timeout: 60000 }); const was = await page.evaluate(() => [prog.cash, parseInt(document.getElementById('cashgot').textContent.replace(/\D/g, '')), bestOf(1), RS.par]);
+  await page.waitForFunction(() => !document.getElementById('dbl').classList.contains('hide'), null, { timeout: 60000 }); const was = await page.evaluate(() => [prog.cash, parseInt(document.getElementById('cashgot').textContent.replace(/\D/g, '')) - +(document.getElementById('cashwhy').textContent.match(/Goals \+(\d+)/)?.[1] || 0), bestOf(1), RS.par, parseInt(document.getElementById('dbl').textContent.replace(/\D/g, '')), document.getElementById('cashwhy').textContent]); check(was[1] === was[4] && /Goals/.test(was[5]), 'the ad should offer the cash from the game without the goals: ' + JSON.stringify(was));
   check(was[2] === was[3], 'the best score should be the one from four minutes'); await page.click('#dbl'); await page.waitForFunction(n => prog.cash === n, was[0] + was[1], { timeout: 15000 });
 });
 
@@ -247,11 +247,46 @@ await test('pause and resume', async page => {
   check(r.mode === 'play', 'resume did not return to the round');
 });
 
-await test('the tutorial can be finished', async page => {
-  /* the test player wanders at random and now and then takes too long to find its way home, so it gets three goes */
-  let done = false;
-  for (let go = 0; go < 3 && !done; go++) { await page.evaluate(() => { const G = window.game; G.halt(); G.choose(1); G.start(); }); await play(page, 110); done = await page.evaluate(() => localStorage.getItem('an-tut') === '1'); }
-  check(done, 'the tutorial did not finish');
+await test('the next game starts by itself 25 seconds after the results, unless you are busy or were never there', async page => {
+  await page.evaluate(() => { store.set('an-tut', '1'); store.set('an-name', 'Tester'); store.set('an-games', '9'); jset('an-ach', AWARDS.map(a => a.id)); ADS.ready = false; });
+  const end = async (win, there) => { await page.evaluate(([win, there]) => { game.halt(); start(1); for (let i = 0; i < 60 * 9 && mode !== 'play'; i++) game.tick(1 / 60); if (there) { aim = [0, 1]; game.tick(1 / 60); aim = null; } RS.caught = 60; if (win) sim.swarms[1].stored += 900; else sim.swarms[3].stored += 700; sim.ask = null; sim.t = sim.limit - .02; for (let i = 0; i < 20 && !sim.over; i++) game.tick(1 / 60); }, [win, there]); await page.waitForFunction(() => mode === 'end' && document.getElementById('lbline').textContent !== '', null, { timeout: 60000 }); await page.waitForTimeout(500); };
+  const left = () => page.evaluate(() => +(document.querySelector('#end .cd b')?.textContent || 0));
+  await end(false, true); check(await left() >= 24, 'no count to the next game: ' + await left()); await page.waitForTimeout(3000); const a = await left(); check(a < 24 && a > 15, 'the count is not running: ' + a);
+  await page.evaluate(() => document.getElementById('end').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await page.waitForTimeout(400); check(await left() >= 24, 'touching the screen should start the count again');
+  await page.evaluate(() => { const d = document.createElement('div'); d.id = 'sharebox'; document.body.append(d); }); await page.waitForTimeout(400); const b = await left(); await page.waitForTimeout(2200); check(await left() === b, 'the count should wait while something is open'); await page.evaluate(() => document.getElementById('sharebox').remove());
+  await page.evaluate(() => { count2.t = .5; }); await page.waitForFunction(() => mode === 'intro', null, { timeout: 20000 });
+  check(await page.evaluate(() => { for (let i = 0; i < 60 * 30 && mode !== 'rest'; i++) game.tick(1 / 60); return mode === 'rest' && sim.t < 15 && store.get('an-live') !== '1'; }), 'a game nobody turns up for should pause before it counts');
+  await end(true, false); check(await left() === 0, 'it should not carry on for someone who never touched the last game');
+});
+/* the training level: a player who runs at whatever the arrow points to */
+const lessons = (page, max) => page.evaluate(max => {
+  const R0 = game.gl.render; game.gl.render = () => {}; const took = []; let was = -1, t = 0;
+  for (let k = 0; k < 60 * max && coach; k++) {
+    if (coach.i !== was) { if (was >= 0) took.push(+t.toFixed(1)); was = coach.i; t = 0; } t += 1 / 60; const L = LESSONS[coach.i], y = youAt(), q = coach.ok ? null : L.icon === 'danger' ? y.map((v, n) => 2 * v - sim.swarms[3].c[n]) : L.icon === 'finds' ? coach.f.p : L.at?.(coach);
+    if (q) { const v = L.icon !== 'smash' && away(q) > 5 ? sim.nav(y, q) : q, a = v.map((c, n) => c - y[n]), x = a[0] * Rt.x + a[1] * Rt.y + a[2] * Rt.z, z = a[0] * F.x + a[1] * F.y + a[2] * F.z, m = Math.hypot(x, z) || 1; aim = [x / m, z / m]; } else aim = null;
+    game.tick(1 / 60);
+  }
+  game.gl.render = R0; return { left: coach ? LESSONS[coach.i].title : '', took, mode };
+}, max);
+const intoTraining = async page => { await page.waitForFunction(() => mode === 'intro' && !hyper.busy, null, { timeout: 40000 }); await page.evaluate(() => { game.halt(); for (let i = 0; i < 60 * 9 && mode !== 'play'; i++) game.tick(1 / 60); }); };
+await test('the training level: a new player starts there, can finish every lesson, and it counts for nothing', async page => {
+  await page.evaluate(() => { ADS.ready = false; store.set('an-run', '4'); }); await page.evaluate(() => document.getElementById('mplay').click()); await intoTraining(page);
+  const first = await page.evaluate(() => ({ training, lesson: coach && coach.i, crews: sim.swarms.slice(2).filter(w => w.alive).length, limit: sim.limit })); check(first.training === 1 && first.lesson === 0 && !first.crews && first.limit > 1e6, 'a new player should start in a quiet training level: ' + JSON.stringify(first));
+  const off = () => page.evaluate(() => { const out = []; for (const id of ['coach', 'coskip', 'pause', 'mine']) { const q = document.getElementById(id).getBoundingClientRect(); if (q.width && (q.left < 0 || q.right > innerWidth || q.top < 0)) out.push(id); } const a = document.getElementById('coach').getBoundingClientRect(), b = document.getElementById('pause').getBoundingClientRect(), c = document.getElementById('coskip').getBoundingClientRect(), m = document.getElementById('mine').getBoundingClientRect(); if (a.right > b.left || a.right > c.left) out.push('card over the buttons'); if (m.width && m.top < a.bottom) out.push('card over the crowd bar'); return out; });
+  await page.waitForTimeout(900); check(!(await off()).length, 'the lesson card is off the screen or over something: ' + await off());
+  const all = await lessons(page, 240); check(!all.left && all.mode === 'done', `stuck on "${all.left}" after ${all.took}`);
+  const after = await page.evaluate(() => ({ tut: store.get('an-tut'), games: num('an-games'), cash: prog.cash, live: store.get('an-live'), run: store.get('an-run'), hyp: stats().hyp, shown: !document.getElementById('graduate').classList.contains('hide'), fits: document.getElementById('grmenu').getBoundingClientRect().bottom <= innerHeight }));
+  check(after.tut === '1' && !after.games && !after.cash && after.live !== '1' && after.run === '4' && !after.hyp, 'training should not count as a game: ' + JSON.stringify(after)); check(after.shown && after.fits, 'the finish screen is missing or too tall');
+  await page.evaluate(() => document.getElementById('grplay').click()); await page.waitForFunction(() => mode === 'intro' && !sim.train, null, { timeout: 40000 }); check(await page.evaluate(() => !training && sim.limit < 1e6 && sim.swarms.slice(2, 8).every(w => w.alive)), 'the first real game is not a normal one');
+});
+await test('training can be skipped, restarted and played again, and How to play shows its pictures', async page => {
+  await page.evaluate(() => { ADS.ready = false; }); await page.evaluate(() => document.getElementById('mplay').click()); await intoTraining(page);
+  await page.evaluate(() => { for (let i = 0; i < 60; i++) game.tick(1 / 60); pause(); document.getElementById('restart').click(); document.getElementById('restart').click(); }); check(await page.evaluate(() => training === 1 && sim.train === 1 && mode === 'intro'), 'restart should start the training again'); await intoTraining(page);
+  await page.evaluate(() => { document.getElementById('coskip').click(); document.getElementById('coskip').click(); }); await page.waitForFunction(() => mode === 'intro' && !sim.train, null, { timeout: 40000 }); check(await page.evaluate(() => store.get('an-tut') === '1' && !coach), 'skipping should lead to a real game');
+  await page.evaluate(() => { goMenu(); document.getElementById('mhow').click(); });
+  for (const t of ['bas', 'big', 'pri']) { await page.evaluate(t => helpTab(t), t); await page.waitForFunction(() => [...document.querySelectorAll('#holist img')].length === 4 && [...document.querySelectorAll('#holist img')].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 10000 }); await page.waitForTimeout(900); check(await page.evaluate(() => document.getElementById('howto').scrollWidth <= innerWidth), 'How to play is wider than the screen'); }
+  await page.evaluate(() => document.getElementById('hoagain').click()); await intoTraining(page); check(await page.evaluate(() => training === 2 && coach.i === 0), 'the training level did not start from How to play');
+  await page.evaluate(() => { document.getElementById('coskip').click(); document.getElementById('coskip').click(); }); check(await page.evaluate(() => mode === 'menu' && !training), 'leaving a replay should go back to the menu');
 });
 
 await browser.close();

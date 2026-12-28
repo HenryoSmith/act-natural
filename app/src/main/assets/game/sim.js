@@ -503,6 +503,7 @@
 
     function meet(i, j) {
       const oi = owner[i], oj = owner[j]; if (oi === oj || oi < 0 || oj < 0) return;
+      if (S.train) { const a = oi ? swarms[oi].tame : 0, b = oj ? swarms[oj].tame : 0; if (a === 2 || b === 2 || ((a || b) && !(oi && oj))) return; }      // training: the big crew can't hurt you, and nobody else collects people
       if (!S.arrived && oi !== CHIEF && oj !== CHIEF) { if ((oi === 1 && oj > 1) || (oj === 1 && oi > 1)) return; if ((oi > 1 && !oj) || (oj > 1 && !oi)) { const u = (oi ? j : i) * 3, l = me.lead * 3; if (Math.hypot(P[u] - P[l], P[u + 1] - P[l + 1], P[u + 2] - P[l + 2]) < TUNE.hide) return; } }
       if (!oi || !oj) { const u = oi ? j : i, w = swarms[oi || oj]; if (cool[u] > 0 || !room(w)) return;
         if (w.id > 1) { if (w.hire > 0) return; const gap = w.count / Math.max(8, me.count); w.hire = (w.sarge ? w.sarge.pick : .3) * TUNE.pace * TUNE.edge.hire * (S.arrived ? 1 : .7) * (gap > 1.8 ? 3.5 : gap > 1.4 ? 1.6 : gap < .5 ? .55 : gap < .8 ? .75 : 1) * (w.id === S.chaser ? .45 : 1) * RIV.hire * (w.count > me.count * RIV.lead ? 1 + 3 * RIV.brake : 1); }      // signing up a new officer takes a moment; the race tightens up if someone runs away with it
@@ -541,13 +542,16 @@
         let left = n; for (let i = 0; i < MAX && left; i++) if (owner[i] === 0 && !stay[i]) { const x = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]; if (far(x, me.c) > 45 && !swarms.some(w => w && w.alive && far(x, w.c) < 16)) { owner[i] = -1; S.total--; S.humans--; left--; } }
         if (left > n / 2) return;
       }
+      groups.push({ p: d.map(v => v * R), who: huddle(d, n) });
+    }
+    function huddle(d, n) {
       const t = flat([rnd() - .5, rnd() - .5, rnd() - .5], d[0] * R, d[1] * R, d[2] * R), b = cross(d, t), who = [];
       for (let k = 0; k < n; k++) {
         const u = free(); if (u < 0) break; const r = .47 * Math.sqrt(k + .4) / R, a = k * 2.4, c = Math.cos(a) * r, e = Math.sin(a) * r;
         place(u, unit([0, 1, 2].map(q => d[q] + t[q] * c + b[q] * e)), 0); dodge(u, .28); fix(u); stay[u] = 1; S.total++; S.humans++; who.push(u);
         D.set(flat([d[0] * R - P[u * 3] + rnd() * .4, d[1] * R - P[u * 3 + 1] + rnd() * .4, d[2] * R - P[u * 3 + 2] + rnd() * .4], P[u * 3], P[u * 3 + 1], P[u * 3 + 2]), u * 3);      // huddled up, facing in
       }
-      groups.push({ p: d.map(v => v * R), who });
+      return who;
     }
     function rush(dt) {
       if (!S.rush) { S.rush = 1; S.gatherT = 0; }
@@ -579,6 +583,7 @@
       w.hunting = false; w.hunted = 0; w.lost = 0; w.bored = TUNE.sulk; w.rest = 9; w.visit = 0; w.mood = 'bored'; w.think = 0; S.truce = TUNE.truce; S.events.push({ type: 'giveup', who: w.id });
     }
     function think(w, dt) {
+      if (w.tame) { const l = w.lead * 3; w.think -= dt; w.budget = Math.max(w.budget, 2); if (w.tame === 2) { w.mood = 'chase'; w.hunting = true; w.hunted = 0; w.want = go(w.lead, ...me.c); return; } w.mood = 'bored'; if (far(w.c, me.c) < 7) w.want = runFrom(w.lead, me.c, w.h); else if (w.think <= 0) { w.think = 2.5; const n = net.live.map(i => net.nodes[i]).filter(n => gapTo(n.d, w.post) < 9); if (n.length) w.want = go(w.lead, ...n[(rnd() * n.length) | 0].p); } return; }
       w.visit -= dt; w.bored -= dt; if (w.hunting) { w.hunted += dt; if (w.hunted > TUNE.hunt || w.from - me.count > Math.max(20, w.from * TUNE.bite) || (S.brawl > 0 && far(w.c, me.c) - w.rad - me.reach > 2.5) || (w.hunted > 4 && far(w.c, me.c) - w.rad > 15)) giveUp(w); } w.think -= dt; w.foodT -= dt; w.tired -= dt; w.hire -= dt; w.rest -= dt; if (w.mood === 'chase') { w.legs -= dt; if (w.legs < 0) { w.rest = 7; w.legs = TUNE.stamina; } } else w.legs = Math.min(TUNE.stamina, w.legs + dt * .7); if (w.mood === 'flee') w.puff -= dt; else w.puff = Math.min(RIV.run, w.puff + dt * .6);
       if (w.think > 0) return; w.think = .2 + rnd() * .12;
       const L = w.lead * 3, x = P[L], y = P[L + 1], z = P[L + 2], at = [x, y, z], pl = me.lead * 3, you = [P[pl], P[pl + 1], P[pl + 2]], d = far(you, at) - w.rad * .4 - me.reach;
@@ -712,8 +717,26 @@
       const rides = [...S.cannons.filter(c => c.to).map(c => ({ c })), ...S.rails.map(L => ({ L }))];
       if (rides.length) { const { c, L } = rides[(fr() * rides.length) | 0]; let d, up; if (L) { d = railPt(L, L.L / 2); up = railH(L.L / 2, L.L) + 1; } else { const ang = gapTo(c.d, c.to.d) / R; d = unit([0, 1, 2].map(k => c.d[k] + c.to.d[k])); up = 6 + ang * 3 + .6; } S.finds.push({ d, up, p: d.map(v => v * (R + up)), air: L ? 'rail' : 'launch', got: 0 }); }
       for (const gap of [.55, .38, .2, 0]) for (const c of pool) { if (S.finds.length >= want) break; if (c.used || S.finds.some(f => gapTo(f.d, c.d) < R * gap)) continue; if (c.ok === undefined) c.ok = walkIn(c.q); if (!c.ok) continue; c.used = 1; S.finds.push({ d: c.d, up: 0, p: c.q, air: '', got: 0 }); }
+      S.hideout = (from, lo) => { const c = pool.filter(c => far(c.q, from) > lo).sort((a, b) => far(a.q, from) - far(b.q, from)).find(c => walkIn(c.q)); return c && { d: c.d, up: 0, p: c.q, air: '', got: 0 }; };
     }
     const lookIn = () => { const l = me.lead * 3, at = [P[l], P[l + 1], P[l + 2]]; for (const f of S.finds) if (!f.got && far(at, f.p) < (f.air ? 2.6 : .85 + me.reach * .5)) { f.got = 1; S.found++; S.events.push({ type: 'find', n: S.found, of: S.finds.length, x: f.p[0], y: f.p[1], z: f.p[2] }); } };
+    /* ---- the training level: the same planet with no clock and nobody to race. js/train.js brings each thing on when its lesson comes round ---- */
+    if (opts.train) {
+      S.train = S.arrived = 1; S.finds = []; TUNE.grace = TUNE.peace = 0;
+      const leave = s => { swarms[s].alive = false; swarms[s].tame = 0; for (let i = 0; i < MAX; i++) if (owner[i] === s) owner[i] = -1; }; for (let s = 2; s < SW; s++) leave(s);
+      const you = () => { const l = me.lead * 3; return [P[l], P[l + 1], P[l + 2]]; };
+      /* a street corner between lo and hi away: one that is on the screen (ok) if possible, or else ahead of you */
+      const spot = (lo, hi, ok = () => 0) => { const y = you(), h = me.h, n = net.live.map(i => net.nodes[i]).map(n => { const g = far(n.p, y); return { n, g, ahead: ((n.p[0] - y[0]) * h[0] + (n.p[1] - y[1]) * h[1] + (n.p[2] - y[2]) * h[2]) / (g || 1) }; }).filter(q => gapTo(q.n.d, home) > 6), fit = n.filter(q => q.g >= lo && q.g <= hi).sort((a, b) => !!ok(b.n.p) - !!ok(a.n.p) || b.ahead - a.ahead)[0]; return (fit || n.sort((a, b) => Math.abs(a.g - (lo + hi) / 2) - Math.abs(b.g - (lo + hi) / 2))[0]).n; };
+      S.school = {
+        you, spot, leave,
+        crowd: (n, at) => huddle(at.d, n),
+        crew: (s, strength, at, tame) => { const w = muster(s, at.d, strength, Math.min(24, strength - 3)); w.tame = tame; w.post = at.d; for (let i = 0; i < MAX; i++) if (owner[i] === s) pop[i] = 0; S.events.push({ type: 'arrive', who: s }); return w; },
+        hall: () => { const y = you(), st = stations.filter(q => q.alive).sort((a, b) => far(a.p, y) - far(b.p, y))[0]; st.need = Math.max(10, Math.min(st.need, Math.floor(me.count / 10) * 10)); return st; },
+        orb: at => { const b = { d: at.d, p: at.p.slice(), alive: true, t: 0 }; S.boosts.push(b); return b; },
+        house: () => { const y = you(); let best = null, bd = 1e9; for (const o of props) { if (o.gone || !o.box || !TUNE.eat[o.kind]) continue; const g = far([o.x, o.y, o.z], y) - Math.max(o.box.h, o.box.g); if (g < bd) { bd = g; best = o; } } return best; },
+        hide: () => { const f = S.hideout(you(), 16); S.finds = [f]; S.found = 0; return f; }
+      };
+    }
     const BUILT = { apron: 1, dino: 1, haunted: 1, ufo: 1, premiere: 1, ruinA: 1, ruinB: 1, ruinC: 1, mast: 1, stage: 1, office: 1, trailer: 1, saloon: 1, arena: 1, galleon: 1, rocket: 1, hill: 1, terminal: 1, hangar: 1, carpark: 1, ctower: 1, tudor: 1, keep: 1, fort: 1, stall: 1, teacups: 1, carousel: 1, hall: 1, helter: 1, drop: 1, wheel: 1, castle: 1, house: 1, hut: 1, flat: 1, towerA: 1, towerB: 1, towerC: 1 }; if (SIGHTS) for (const o of props) if (o.box) { BUILT[o.kind] = 1; TUNE.eat[o.kind] ||= [0, 10]; } const canEat = (o, e) => e && (me.mega > 0 || (!BUILT[o.kind] && me.count >= e[0]));
     function eat(o, worth, me = swarms[1]) {
       const left = me.limit - (me.drawn - 1 + me.belly); if (left < 1 && worth > 1) { S.events.push({ type: 'stuffed' }); return false; }      // no room: buildings and cars stay put, small street stuff just gets flattened
@@ -884,7 +907,7 @@
       if (k >= 1) { for (const [i] of f.units) if (owner[i] === 1) fix(i); S.fly = null; S.events.push({ type: 'land', x: P[l], y: P[l + 1], z: P[l + 2] }); }
     }
     /* extra time: S.ask is called when the clock runs out. If it says yes the round waits for more() or enough() */
-    S.limit = TUNE.time; S.held = false; S.ask = null; S.more = s => { S.limit += s; S.held = false; S.ask = null; }; S.enough = () => { S.held = false; S.ask = null; };
+    S.limit = S.train ? 1e9 : TUNE.time; S.held = false; S.ask = null; S.more = s => { S.limit += s; S.held = false; S.ask = null; }; S.enough = () => { S.held = false; S.ask = null; };
     S.step = dt => {
       S.t += dt; if (!S.arrived && S.t >= TUNE.arrive) { S.arrived = 1; for (let q = 2; q < CHIEF; q++) if (swarms[q].alive) S.events.push({ type: 'arrive', who: q }); } S.truce = (S.truce || 0) - dt; S.brawl = (S.brawl || 0) - dt; tally(); const live = !S.over;
       if (S.fly) flying(dt);
@@ -900,6 +923,7 @@
         const k = 1 - Math.exp(-dt * (s === 1 ? 13 : 6)); for (let a = 0; a < 3; a++) h[a] += (w.want[a] - h[a]) * k; flat(h, P[l], P[l + 1], P[l + 2]);
         w.speed = s === 1 ? TUNE.speed - TUNE.sizeSlow * Math.min(1, w.count / 400) : s === CHIEF ? 7.3 : TUNE.policeSpeed * (w.mood === 'chase' || w.mood === 'flee' ? 1 : .95) - .5 * Math.min(1, w.count / 400);
         if (w.hunting) w.speed *= 1.22 - .42 * Math.min(1, w.hunted / TUNE.hunt); if (w.bored > 0) w.speed *= .8; if (w.mood === 'flee') { w.speed *= 1.09; if (w.fear === 1) w.speed = Math.max(w.speed, me.speed * .97); } if (w.tired > 0) w.speed *= .8; if (w.caught > 0) w.speed *= s === 1 ? .95 : .82; w.caught -= dt;
+        if (w.tame) w.speed *= w.tame === 2 ? .6 : .42;
         if (s > 1 && me.count > w.eff * 2) w.speed *= .88;
         if (s === S.chaser) w.speed *= 1.28;
         if (s !== CHIEF) { let k = 0; for (const n of TUNE.stations) if (w.peak >= n) k++; if (k > (w.spd || 0)) { w.spd = k; S.events.push({ type: 'faster', who: s, n: k }); } w.speed *= TUNE.slow * (1 + TUNE.boost * k) * (s > 1 ? TUNE.edge.speed : 1); }   // start slow, get quicker at each milestone
@@ -943,7 +967,7 @@
         if (st.near && me.count >= st.need) { st.bite = 1; if (st.bite >= 1) { st.alive = false; S.fell++; me.stored += 30; me.count += 30; S.pads.push({ d: st.d, p: st.p }); if (false) S.waves.push({ x: st.p[0], y: st.p[1], z: st.p[2], r: 0, to: 1, max: 17 }); S.events.push({ type: 'station', id: st.id, left: stations.length - S.fell }); } } else st.bite = Math.max(0, st.bite - dt);
       }
       if (live) for (let s = 2; s < CHIEF; s++) {
-        const w = swarms[s]; if (w.alive || (w.wait -= dt) > 0) continue; const c = unit(you.slice()); let d = null;
+        const w = swarms[s]; if (S.train || w.alive || (w.wait -= dt) > 0) continue; const c = unit(you.slice()); let d = null;
         if (w.fresh) { w.fresh = 0; const nw = muster(s, w.home0, 3, 0); if (nw && nw.alive) { clearAround(nw); pop[nw.lead] = 0; } S.arrived = 1; S.events.push({ type: 'arrive', who: s }); continue; }
         if (CITY) { const n = net.live.map(i => net.nodes[i]).filter(n => { const q = gapTo(n.d, c); return q > 48; }); if (n.length) d = n[(rnd() * n.length) | 0].d; } else for (let k = 0; k < 20; k++) { d = ring(c, 50 + rnd() * 40); if (clear(d, 2, 1)) break; }
         if (!d) continue; const hard = false && S.t > 80 && me.count > 120 && me.count < TUNE.chief.strength * 1.1 && !swarms.some((q, i) => i > 1 && i < CHIEF && q.alive && q.count > me.count * .95);      // always someone out there worth running from
@@ -965,7 +989,7 @@
         if (S.t >= S.limit && !S.held) { if (S.ask && S.ask()) S.held = true; else { let b = 1, n = me.count; for (let s = 2; s < CHIEF; s++) if (swarms[s].alive && swarms[s].count > n) { n = swarms[s].count; b = s; } if (b === 1 && me.alive) end(1, 1, 'time'); else end(-1, b, 'time'); } }
         if (S.runways.length) planes(dt);
         if (HAS.drops) dropStep(dt);
-        if ((boostT -= dt) <= 0 && S.boosts.filter(b => b.alive).length < TUNE.mega.n && (me.count >= TUNE.mega.from || S.boostOn)) { if (!S.boostOn) { S.boostOn = 1; S.events.push({ type: 'orbs' }); } boostT = TUNE.mega.every * (.7 + rnd() * .6);
+        if (!S.train && (boostT -= dt) <= 0 && S.boosts.filter(b => b.alive).length < TUNE.mega.n && (me.count >= TUNE.mega.from || S.boostOn)) { if (!S.boostOn) { S.boostOn = 1; S.events.push({ type: 'orbs' }); } boostT = TUNE.mega.every * (.7 + rnd() * .6);
           for (let k = 0; k < 30; k++) { const d = CITY ? net.spot() : randDir(); if (gapTo(d, home) < 14 || gapTo(d, unit(you.slice())) < 12 || (!CITY && !clear(d, 1.2, 1)) || S.boosts.some(b => b.alive && gapTo(b.d, d) < 25)) continue; S.boosts.push({ d, p: d.map(a => a * R), alive: true, t: 0 }); break; } }
         for (const b of S.boosts) if (b.alive) { b.t += dt; for (let s = 1; s < CHIEF && b.alive; s++) { const w = swarms[s], q = w.lead * 3; if (!w.alive || w.coat || w.mega > 0 || (s === 1 && S.fly)) continue; if (far([P[q], P[q + 1], P[q + 2]], b.p) < 1.5 + w.reach) { b.alive = false; w.mega = TUNE.mega.time; S.events.push({ type: 'mega', who: s, x: b.p[0], y: b.p[1], z: b.p[2] }); } } }
         S.boosts = S.boosts.filter(b => b.alive || b.t < 0);
