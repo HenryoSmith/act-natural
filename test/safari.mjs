@@ -3,7 +3,7 @@ import { webkit } from 'playwright';
 import http from 'http';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-const dir = fileURLToPath(new URL('../app/src/main/assets/game/', import.meta.url)), TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', jpg: 'image/jpeg' };
+const dir = process.argv[2] ? process.argv[2].replace(/\/?$/, '/') : fileURLToPath(new URL('../app/src/main/assets/game/', import.meta.url)), TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', jpg: 'image/jpeg' };
 const server = http.createServer((q, r) => { const file = dir + (q.url.split('?')[0].slice(1) || 'index.html'); if (!fs.existsSync(file)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] || 'application/octet-stream' }); r.end(fs.readFileSync(file)); });
 await new Promise(ok => server.listen(0, ok));
 const browser = await webkit.launch(), page = await browser.newPage({ viewport: { width: 390, height: 760 } }); let bad = 0; const say = t => { bad++; console.log('::error title=Safari::' + t.replace(/\n/g, '%0A').slice(0, 1500)); };

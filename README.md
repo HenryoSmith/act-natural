@@ -25,3 +25,7 @@ The game itself lives in `app/src/main/assets/game/`.
 ## Tests
 
 `npm install && npm test` plays every map through to the results, opens every menu and finishes the tutorial. The build runs this first, so a broken version is never released.
+
+## Playing online
+
+`web/prepare.py` makes the version for browsers and iPhone Home Screens. The "Play online" job puts it at henryosmith.github.io/act-natural/play after each new version passes its tests.

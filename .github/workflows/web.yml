@@ -1,0 +1,41 @@
+name: Play online
+
+# puts the test version at henryosmith.github.io/act-natural/play, each time a new version has passed its tests
+on:
+  workflow_run:
+    workflows: ['Build APK']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: { group: pages, cancel-in-progress: false }
+
+jobs:
+  play:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: { name: github-pages, url: '${{ steps.out.outputs.page_url }}play/' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.event.workflow_run.head_sha || github.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Get it ready for the browser
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 web/prepare.py "${{ github.event.workflow_run.head_sha || github.sha }}"
+      - name: Try it in Safari's engine
+        run: |
+          npm install --no-audit --no-fund && npx playwright install --with-deps webkit
+          node test/safari.mjs web/site/play
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: web/site }
+      - id: out
+        uses: actions/deploy-pages@v4
