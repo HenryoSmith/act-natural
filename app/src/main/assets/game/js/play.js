@@ -110,7 +110,7 @@ function draw(dt) {
   let nr = 0; for (let s = 1; s < SW; s++) { const w = sim.swarms[s]; if (!w.alive) continue; const a = w.lead * 3; stand(leads.instanceMatrix.array, nr, P[a], P[a + 1], P[a + 2], D[a], D[a + 1], D[a + 2], .08, s === 1 ? .4 + coatK(w) * .8 : w.coat ? .62 : w.size * .42, 1); leads.instanceColor.setXYZ(nr++, ...(s === 1 ? [1, 1, 1] : w.eff > me.count ? [1, .18, .29] : mix(teamOf(s), [1, 1, 1], .35))); } leads.count = mode === 'menu' || mode === 'fly' ? 0 : nr; sendUp(leads);
   let np = 0; const pm = sparks.instanceMatrix.array, pc = sparks.instanceColor.array;
   for (const s of spark) { if (s.t > .6) continue; s.t += dt; for (let k = 0; k < 3; k++) { s.v[k] -= s.p[k] / R * 17 * dt; s.p[k] += s.v[k] * dt; } const g = Math.max(0, 1 - s.t / .6) * 1.2, o = np * 16; pm.fill(0, o, o + 16); pm[o] = pm[o + 5] = pm[o + 10] = g; pm[o + 12] = s.p[0]; pm[o + 13] = s.p[1]; pm[o + 14] = s.p[2]; pm[o + 15] = 1; pc.set(SPARK[s.c], np * 3); np++; }
-  trailStep(dt); ringStep(dt);
+  trailStep(dt); findStep(); ringStep(dt);
   sparks.count = np; sendUp(sparks);
   /* slime creeping over the ground */
   for (const f of sim.painted) { kind4[f] = sim.land[f]; wake(f); for (const q of mesh.near[f]) wake(q); } sim.painted.length = 0;
@@ -203,6 +203,7 @@ function tick(dt) {
     else if (k === 'arrive') { if (!window.arrivedT || clockT - window.arrivedT > 5) { window.arrivedT = clockT; store.set('an-live', '1'); sfx('reveal', { v: sim.t < 25 ? -3 : -9 }); if (sim.t < 25) hush(6, 1.2); buzz([30, 60, 30]); } burst(...at(sim.swarms[e.who].lead), 3, 24, 1.3); }
     else if (k === 'faster') { if (e.who === 1) { const sp = Math.round((1 + sim.TUNE.boost * e.n) * 100 - 100); toast(`Milestone ${sim.TUNE.stations[e.n - 1]}! Speed +${sp}%`, 2200); note(196, 0, .35, 'sine', .14, 587); note(294, .12, .3, 'triangle', .1, 784); hiss(0, .4, 700, .8, .07, 2400); earn(0, .16); hush(5, .9); buzz([20, 30, 20]); burst(...at(sim.swarms[1].lead), 6, 18, 1.1); } }
     else if (k === 'scream') { if (clockT - (window.screamT || 0) > .7 && dist3([e.x, e.y, e.z], sim.swarms[1].c) < 26) { window.screamT = clockT; const v = Math.min(.07, .02 + e.n * .004); for (let j = 0; j < Math.min(4, 1 + (e.n / 6 | 0)); j++) { const f0 = 440 + Math.random() * 280; note(f0, j * .09 + Math.random() * .05, .36, 'triangle', v * 1.6, f0 * 1.5); } buzz(10); } }
+    else if (k === 'find') findGot(e);
     else if (k === 'launch') { burst(e.x, e.y, e.z, 4, 34, 1.6); shake = .35; note(90, 0, .35, 'sawtooth', .16, 40); hiss(0, .5, 500, 1, .16, 1500); note(262, .15, .9, 'sine', .11, 784); hush(6, 1); buzz([40, 30, 60]); toast('Wheee!', 1300); }
     else if (k === 'board') { chime([392, 494], .2, .15); hiss(.25, 1.4, 350, .8, .11, 1200); note(70, .3, 1.2, 'sawtooth', .07, 140); buzz([20, 40, 20]); toast('All aboard!', 1300); }
     else if (k === 'land' && e.train) { burst(e.x, e.y, e.z, 2, 18, 1.1); chime([494, 392], .18, .15); hiss(0, .5, 1000, .8, .09, 300); buzz(25); }

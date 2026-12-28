@@ -1,5 +1,5 @@
 // daily missions, awards, stats and the online backup
-const stats = () => ({ hyp: 0, crews: 0, halls: 0, secs: 0, mega: 0, sweeps: 0, bestHyp: 0, bestCrews: 0, streak: 0, won: [], ...jget('an-stats', {}) });
+const stats = () => ({ hyp: 0, crews: 0, halls: 0, secs: 0, mega: 0, sweeps: 0, bestHyp: 0, bestCrews: 0, streak: 0, finds: 0, bestFinds: 0, mis: 0, days: 0, day: '', won: [], ...jget('an-stats', {}) });
 const num = k => +store.get(k) || 0;
 
 /* three a day, the same three all day */
@@ -20,6 +20,9 @@ function missions() {
   const made = { day, list }; jset('an-mis', made); return made;
 }
 
+/* the first thirteen are done in a week or two. The rest are ladders that take weeks, months and for the last few a year or more */
+const bestScore = () => Math.max(0, ...Object.keys(PlanetSim.PLANETS).map(n => Math.max(num('an-best-' + n), bestOf(+n)))), starWins = () => { const t = jget('an-three', null); return t ? Object.values(t).reduce((a, b) => a + b, 0) : Object.values(prog.stars()).filter(n => n >= 3).length; };
+const bought = () => own().filter(k => k !== 'none' && k !== 'classic').length, forSale = Object.values(SHOP).reduce((t, list) => t + Object.values(list).filter(q => q.price > 0).length, 0);
 const AWARDS = [
   { id: 'first', name: 'First contact', text: 'Win a game', need: 1, pay: 100, have: () => num('an-wins') },
   { id: 'crowd', name: 'Crowd pleaser', text: 'Hypnotise 200 humans in one game', need: 200, pay: 200, have: s => s.bestHyp },
@@ -32,9 +35,34 @@ const AWARDS = [
   { id: 'regular', name: 'Frequent flyer', text: 'Play 25 games', need: 25, pay: 400, have: () => num('an-games') },
   { id: 'tourist', name: 'Galaxy tourist', text: 'Win on 4 different planets', need: 4, pay: 400, have: s => s.won.length },
   { id: 'perfect', name: 'Perfectionist', text: 'Get all 3 stars on a planet', need: 1, pay: 300, have: () => Object.values(prog.stars()).filter(n => n >= 3).length },
-  { id: 'disguise', name: 'Master of disguise', text: 'Buy 10 things in the Locker', need: 10, pay: 300, have: () => own().filter(k => k !== 'none' && k !== 'classic').length },
-  { id: 'overlord', name: 'Overlord', text: 'Hypnotise 5,000 humans altogether', need: 5000, pay: 1000, have: s => s.hyp }
+  { id: 'disguise', name: 'Master of disguise', text: 'Buy 10 things in the Locker', need: 10, pay: 300, have: bought },
+  { id: 'overlord', name: 'Overlord', text: 'Hypnotise 5,000 humans altogether', need: 5000, pay: 1000, have: s => s.hyp },
+  /* humans */
+  ...[[25000, 'Crowd control', 1000], [100000, 'Mind bender', 3000], [250000, 'World domination', 7500], [1000000, 'One in a million', 25000]].map(([n, name, pay], k) => ({ id: 'hyp' + k, name, text: `Hypnotise ${n.toLocaleString('en-GB')} humans altogether`, need: n, pay, have: s => s.hyp })),
+  ...[[1000, 'Packed house', 1000], [2000, 'Standing room only', 2500], [3500, 'Mass hysteria', 7500]].map(([n, name, pay], k) => ({ id: 'house' + k, name, text: `Hypnotise ${n.toLocaleString('en-GB')} humans in one game`, need: n, pay, have: s => s.bestHyp })),
+  ...[[1500, 'Showing off', 750], [3000, 'High flyer', 3000], [4500, 'Off the scale', 8000]].map(([n, name, pay], k) => ({ id: 'score' + k, name, text: `Score ${n.toLocaleString('en-GB')} in one game`, need: n, pay, have: bestScore })),
+  /* rival crews and town halls */
+  ...[[100, 'Crew cut', 1000], [500, 'Gang buster', 4000], [2000, 'Last crew standing', 15000]].map(([n, name, pay], k) => ({ id: 'crews' + k, name, text: `Swallow ${n.toLocaleString('en-GB')} rival crews altogether`, need: n, pay, have: s => s.crews })),
+  ...[[6, 'Greedy guts', 1500], [10, 'Bottomless pit', 7500]].map(([n, name, pay], k) => ({ id: 'feast' + k, name, text: `Swallow ${n} rival crews in one game`, need: n, pay, have: s => s.bestCrews })),
+  ...[[50, 'Council house', 500], [300, 'Mayor of everywhere', 3000], [1000, 'Property tycoon', 10000]].map(([n, name, pay], k) => ({ id: 'halls' + k, name, text: `Take ${n.toLocaleString('en-GB')} town halls altogether`, need: n, pay, have: s => s.halls })),
+  ...[[25, 'Clean sweep', 1500], [150, 'Total takeover', 7500]].map(([n, name, pay], k) => ({ id: 'sweep' + k, name, text: `Take every town hall in ${n} games`, need: n, pay, have: s => s.sweeps })),
+  ...[[50, 'Heavy footed', 500], [250, 'Demolition crew', 3000], [1000, 'Giant among humans', 10000]].map(([n, name, pay], k) => ({ id: 'giant' + k, name, text: `Go MEGA ${n.toLocaleString('en-GB')} times`, need: n, pay, have: s => s.mega })),
+  /* playing and winning */
+  ...[[100, 'Season ticket', 1000], [500, 'Part of the furniture', 5000], [1000, 'Local celebrity', 10000], [2500, 'Never going home', 25000]].map(([n, name, pay], k) => ({ id: 'games' + k, name, text: `Play ${n.toLocaleString('en-GB')} games`, need: n, pay, have: () => num('an-games') })),
+  ...[[50, 'Winner, winner', 1000], [250, 'Serial winner', 5000], [1000, 'Galactic legend', 20000]].map(([n, name, pay], k) => ({ id: 'wins' + k, name, text: `Win ${n.toLocaleString('en-GB')} games`, need: n, pay, have: () => num('an-wins') })),
+  ...[[5, 'On fire', 1000], [10, 'Unstoppable', 4000]].map(([n, name, pay], k) => ({ id: 'run' + k, name, text: `Win ${n} games in a row`, need: n, pay, have: s => s.streak })),
+  ...[[7, 'Settling in', 500], [30, 'Neighbourhood regular', 3000], [100, 'Deep cover', 10000], [365, 'A year in disguise', 30000]].map(([n, name, pay], k) => ({ id: 'days' + k, name, text: `Play on ${n} different days`, need: n, pay, have: s => s.days })),
+  ...[[15, 'Reporting for duty', 500], [100, 'Secret agent', 3000], [365, 'Mission control', 10000]].map(([n, name, pay], k) => ({ id: 'mis' + k, name, text: `Complete ${n} daily missions`, need: n, pay, have: s => s.mis })),
+  /* mastering planets */
+  ...[[10, 'Star collector', 1000], [50, 'Constellation', 4000], [200, 'Supernova', 15000]].map(([n, name, pay], k) => ({ id: 'stars' + k, name, text: `Win with all 3 stars ${n} times`, need: n, pay, have: starWins })),
+  { id: 'five', name: 'Eagle eyes', text: 'Find all 5 hidden things in one game', need: 5, pay: 1000, have: s => s.bestFinds },
+  ...[[50, 'Finders keepers', 1500], [250, 'Treasure hunter', 5000], [1000, 'Nothing stays hidden', 15000]].map(([n, name, pay], k) => ({ id: 'finds' + k, name, text: `Find ${n.toLocaleString('en-GB')} hidden things altogether`, need: n, pay, have: s => s.finds })),
+  ...[[1, 'Flawless', 1500], [4, 'Home galaxy hero', 5000], [8, 'Planet collector', 10000], [16, 'Master of the galaxy', 25000]].map(([n, name, pay], k) => ({ id: 'full' + k, name, text: `100% master ${n === 1 ? 'a planet' : n + ' planets'}`, need: n, pay, have: () => fullDone().length })),
+  /* the Locker, and the last one of all */
+  ...[[25, 'Walk-in wardrobe', 2000], [50, 'Costume department', 5000], [forSale, 'Nothing left to buy', 20000]].map(([n, name, pay], k) => ({ id: 'own' + k, name, text: n === forSale ? 'Buy everything in the Locker' : `Buy ${n} things in the Locker`, need: n, pay, have: bought })),
+  { id: 'every', name: 'Act Natural!', text: 'Earn every other award', need: 0, pay: 50000, have: () => jget('an-ach', []).filter(k => k !== 'every').length }
 ];
+AWARDS[AWARDS.length - 1].need = AWARDS.length - 1;
 /* pay out anything newly earned */
 function awardCheck() {
   const got = jget('an-ach', []), s = stats(), fresh = AWARDS.filter(a => !got.includes(a.id) && a.have(s) >= a.need);
@@ -43,11 +71,10 @@ function awardCheck() {
 }
 /* called once at the end of every game */
 function goalsAfter(g) {
-  const s = stats(); s.hyp += g.hyp; s.crews += g.crews; s.halls += g.halls; s.mega += g.mega; s.secs += Math.round(g.secs); s.sweeps += +g.sweep; s.bestHyp = Math.max(s.bestHyp, g.hyp); s.bestCrews = Math.max(s.bestCrews, g.crews); s.streak = Math.max(s.streak, g.streak); if (g.win && !s.won.includes(g.planet)) s.won.push(g.planet); jset('an-stats', s);
-  const won = [];
+  const s = stats(); s.hyp += g.hyp; s.crews += g.crews; s.halls += g.halls; s.mega += g.mega; s.secs += Math.round(g.secs); s.sweeps += +g.sweep; s.bestHyp = Math.max(s.bestHyp, g.hyp); s.bestCrews = Math.max(s.bestCrews, g.crews); s.streak = Math.max(s.streak, g.streak); s.finds += g.finds || 0; s.bestFinds = Math.max(s.bestFinds, g.finds || 0); { const d = new Date().toDateString(); if (s.day !== d) { s.day = d; s.days++; } } if (g.win && !s.won.includes(g.planet)) s.won.push(g.planet); const won = [];
   const m = missions();
-  for (const q of m.list) { const M = MISSIONS[q.id]; if (!M || q.done) continue; q.have = Math.min(M.need, M.best ? Math.max(q.have, M.add(g)) : q.have + M.add(g)); if (q.have >= M.need) { q.done = true; won.push({ kind: 'mis', name: M.text, pay: M.pay }); prog.cash = prog.cash + M.pay; store.set('an-new', String(num('an-new') + 1)); } }
-  jset('an-mis', m);
+  for (const q of m.list) { const M = MISSIONS[q.id]; if (!M || q.done) continue; q.have = Math.min(M.need, M.best ? Math.max(q.have, M.add(g)) : q.have + M.add(g)); if (q.have >= M.need) { q.done = true; s.mis++; won.push({ kind: 'mis', name: M.text, pay: M.pay }); prog.cash = prog.cash + M.pay; store.set('an-new', String(num('an-new') + 1)); } }
+  jset('an-mis', m); jset('an-stats', s);
   for (const a of awardCheck()) won.push({ kind: 'ach', name: a.name, text: a.text, pay: a.pay });
   setTimeout(autoBackup, 500); paintGoalDot();
   return { won };
@@ -64,10 +91,10 @@ function goalsPaint() {
     L.innerHTML = '<p class="glnote">Three new missions every day</p>' + missions().list.map(q => { const M = MISSIONS[q.id]; return `<div class="glrow${q.done ? ' done' : ''}"><div><b>${M.text}</b>${bar(q.have, M.need)}<small>${q.done ? 'Done!' : `${fmt(q.have)} / ${fmt(M.need)}`}</small></div><em>${q.done ? '✓' : CASH_SVG + M.pay}</em></div>`; }).join('');
   } else if (glTab === 'ach') {
     const got = jget('an-ach', []);
-    L.innerHTML = `<p class="glnote">${got.length} of ${AWARDS.length} earned</p>` + [...AWARDS].sort((a, b) => got.includes(b.id) - got.includes(a.id)).map(a => { const done = got.includes(a.id), have = Math.min(a.need, a.have(s)); return `<div class="glrow${done ? ' done' : ''}"><div><b>${a.name}</b><span>${a.text}</span>${done || a.need === 1 ? '' : bar(have, a.need) + `<small>${fmt(have)} / ${fmt(a.need)}</small>`}</div><em>${done ? '✓' : CASH_SVG + fmt(a.pay)}</em></div>`; }).join('');
+    L.innerHTML = `<p class="glnote">${got.length} of ${AWARDS.length} earned</p>` + [...AWARDS].map(a => [a, got.includes(a.id) ? -1 : Math.min(1, a.have(s) / a.need)]).sort((a, b) => b[1] - a[1]).map(q => q[0]).map(a => { const done = got.includes(a.id), have = Math.min(a.need, a.have(s)); return `<div class="glrow${done ? ' done' : ''}"><div><b>${a.name}</b><span>${a.text}</span>${done || a.need === 1 ? '' : bar(have, a.need) + `<small>${fmt(have)} / ${fmt(a.need)}</small>`}</div><em>${done ? '✓' : CASH_SVG + fmt(a.pay)}</em></div>`; }).join('');
   } else {
-    const games = num('an-games'), wins = num('an-wins'), mins = Math.round(s.secs / 60), stars = Object.values(prog.stars());
-    const rows = [['Games played', games], ['Games won', wins], ['Win rate', games ? Math.round(100 * wins / games) + '%' : '—'], ['Best winning streak', s.streak], ['Best score', Math.max(0, ...Object.keys(PlanetSim.PLANETS).map(n => Math.max(num('an-best-' + n), bestOf(+n))))], ['Humans hypnotised', s.hyp], ['Rival crews swallowed', s.crews], ['Town halls taken', s.halls], ['Most crews in one game', s.bestCrews], ['Times gone MEGA', s.mega], ['Planets mastered', `${stars.filter(n => n >= 3).length} of ${Object.keys(PlanetSim.PLANETS).length}`], ['Time played', mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`]];
+    const games = num('an-games'), wins = num('an-wins'), mins = Math.round(s.secs / 60), stars = Object.values(prog.stars()), all = Object.keys(PlanetSim.PLANETS).length;
+    const rows = [['Games played', games], ['Games won', wins], ['Win rate', games ? Math.round(100 * wins / games) + '%' : '—'], ['Best winning streak', s.streak], ['Best score', bestScore()], ['Humans hypnotised', s.hyp], ['Rival crews swallowed', s.crews], ['Town halls taken', s.halls], ['Most crews in one game', s.bestCrews], ['Times gone MEGA', s.mega], ['Hidden things found', s.finds], ['Planets with 3 stars', `${stars.filter(n => n >= 3).length} of ${all}`], ['Planets 100% mastered', `${fullDone().length} of ${all}`], ['Time played', mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`]];
     L.innerHTML = rows.map(([a, v]) => `<div class="glstat"><span>${a}</span><b>${typeof v === 'number' ? fmt(v) : v}</b></div>`).join('');
   }
 }
@@ -102,4 +129,4 @@ $('bkload').onclick = () => {
   }).catch(() => msg("Couldn't restore. Check your connection")); });
 };
 $('mset').addEventListener('click', () => { $('bkmsg').textContent = ''; paintBackup(); });
-paintGoalDot(); paintBackup();
+awardCheck(); paintGoalDot(); paintBackup();      // awards added in an update are paid the moment it opens, for anything already done

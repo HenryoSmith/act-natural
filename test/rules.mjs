@@ -57,6 +57,24 @@ for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) {
   } catch (e) { bad.push(`planet ${p}: ${e.message}`); }
   if (bad.length || tried < 20) { failed++; console.log(`FAIL getting stuck (${tried} tight spots): ` + bad.join('; ')); } else console.log(`ok   ${tried} tight spots between buildings, and none of them can hold you`);
 }
+/* the hidden five: every planet has them, well apart and off the streets. You can walk out from each one, and riding collects the one in the sky */
+{
+  let seen = 0, rides = 0; const bad = [], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) for (const seed of [6, 7]) try {
+    const S = PlanetSim.create(seed, { planet: p, sparse: .03 }), me = S.swarms[1], l = me.lead * 3, P = S.P, name = `${S.place.name} (layout ${seed})`; S.TUNE.time = 1e9; for (let s = 2; s < 8; s++) { S.swarms[s].alive = false; S.swarms[s].wait = 1e9; }
+    if (S.finds.length !== 5) bad.push(`${name}: ${S.finds.length} things hidden`); if (!!S.finds[0].air !== !!(S.cannons.length || S.rails.length)) bad.push(`${name}: nothing hangs over the ride`);
+    S.finds.forEach((f, i) => S.finds.slice(i + 1).forEach(g => { if (far(f.d, g.d) * S.R < 8) bad.push(`${name}: two hidden side by side`); }));
+    const kerb = q => Math.min(...S.net.segs.map(e => { const a = S.net.nodes[e.a].p, b = S.net.nodes[e.b].p, d = [0, 1, 2].map(k => b[k] - a[k]), t = Math.max(0, Math.min(1, [0, 1, 2].reduce((n, k) => n + (q[k] - a[k]) * d[k], 0) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1))); return Math.hypot(...[0, 1, 2].map(k => a[k] + d[k] * t - q[k])) - e.hw; }));
+    for (const f of S.finds) {
+      let got = 0, out = 0; const put = q => { for (let k = 0; k < 3; k++) P[l + k] = me.c[k] = q[k]; me.trail = []; me.out = me.jamAt = me.penAt = S.fly = null; };
+      if (f.air) { for (const c of [...S.cannons, ...S.trains]) { if (got || (S.cannons.includes(c) ? 'launch' : 'rail') !== f.air) continue; for (const o of [...S.cannons, ...S.trains]) o.armed = true; put(c.p); for (let i = 0, went = 0; i < 540 && !(went && !S.fly); i++) { S.step(1 / 60); if (S.fly) went = 1; for (const e of S.events) if (e.type === 'find') got = 1; S.events.length = 0; } } if (!got) bad.push(`${name}: riding misses the one in the sky`); else rides++; continue; }
+      put(f.p); for (let i = 0; i < 600 && !(got && out); i++) { const at = [P[l], P[l + 1], P[l + 2]], g = S.pads[0].p; S.steer([0, 1, 2].map(k => g[k] - at[k])); S.step(1 / 60); for (const e of S.events) if (e.type === 'find') got = 1; S.events.length = 0; if (S.fly || far(at, f.p) > 6 || kerb(at) < .9) out = 1; }
+      if (!got) bad.push(`${name}: one cannot be picked up`); if (!out) bad.push(`${name}: one is shut in`); seen++;
+    }
+    if (S.found !== 5) bad.push(`${name}: only ${S.found} counted`);
+  } catch (e) { bad.push(`planet ${p}: ${e.message}`); }
+  if (bad.length) { failed++; console.log('FAIL the hidden five: ' + bad.join('; ')); } else console.log(`ok   ${seen} hidden things can be walked to and ${rides} are collected by riding`);
+}
 /* the drawing library is cut down to what the game uses, so check that every part of it the code asks for is really there */
 try {
   const T = new Function('window', 'self', 'document', 'navigator', readFileSync(game + 'three-lite.js', 'utf8') + ';return typeof THREE !== "undefined" ? THREE : self.THREE;')({}, {}, { createElementNS: () => ({}) }, {});

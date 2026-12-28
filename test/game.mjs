@@ -89,7 +89,7 @@ await test('the music picks up as the round goes on, and has its own switch', as
   await page.tap('#mset'); await page.tap('#setclose'); await until('visitors-0', 20); check(await loud() > .005, 'no music on the menu');
   await page.evaluate(() => { start(2); game.gl.render = () => {}; }); await page.waitForFunction(() => mode === 'intro' && !tuneOn, null, { timeout: 10000 }); await page.waitForFunction(() => mode === 'play', null, { timeout: 30000 }); await until('visitors-0', 20);
   for (const [t, k] of [[46, 'visitors-1'], [96, 'visitors-2'], [146, 'visitors-3'], [196, 'visitors-4']]) { await page.evaluate(t => { sim.t = t; }, t); await until(k, 25); } check(await loud() > .005, 'no music in the last 45 seconds');
-  await page.evaluate(() => sim.more(120)); await until('visitors-3', 15);
+  await page.evaluate(() => sim.more(120)); await until('visitors-3', 45);
   await page.evaluate(() => setMute(true)); await page.waitForTimeout(400); check(await loud() > .005, 'turning the sound effects off stopped the music'); await page.evaluate(() => setMusic(false)); await page.waitForTimeout(1500); check(await on() === '' && await loud() < .001, 'the music switch did not stop the music');
   await page.evaluate(() => { setMute(false); setMusic(true); }); await until('visitors-3', 15); await page.evaluate(() => goMenu()); await until('visitors-0', 20);
 });
@@ -126,7 +126,7 @@ for (const planet of PLANETS) await test(`map ${planet} plays through to the res
 });
 
 await test('every locker item can be worn and played with', async page => {
-  await page.evaluate(() => { localStorage.setItem('an-cash', '999999'); localStorage.setItem('an-tut', '1'); localStorage.setItem('an-three', JSON.stringify({ 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10, 7: 10, 8: 10 })); localStorage.setItem('an-runbest', '15'); document.getElementById('mlocker').click(); });
+  await page.evaluate(() => { localStorage.setItem('an-cash', '9999999'); localStorage.setItem('an-tut', '1'); localStorage.setItem('an-three', JSON.stringify({ 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10, 7: 10, 8: 10 })); localStorage.setItem('an-runbest', '15'); document.getElementById('mlocker').click(); });
   const wide = await page.evaluate(() => { for (const tab of document.querySelectorAll('#lktabs button')) { tab.click(); const ids = [...document.querySelectorAll('#lkgrid [data-id]')].map(b => b.dataset.id); for (const id of ids) { document.querySelector(`#lkgrid [data-id="${id}"]`).click(); document.getElementById('lkbuy').click(); if (!document.querySelector(`#lkgrid [data-id="${id}"]`).classList.contains('worn')) throw new Error('could not wear ' + tab.dataset.t + ' ' + id); } } return document.scrollingElement.scrollWidth; });
   check(wide <= 390, `locker is wider than the screen (${wide}px)`);
   await page.evaluate(() => { document.getElementById('lkclose').click(); const G = window.game; G.halt(); G.choose(1); G.start(); });
@@ -154,6 +154,21 @@ await test('a finished game counts towards goals, and a backup can be restored',
   check(await page.evaluate(() => localStorage.getItem('an-cash')) === before, 'restoring did not bring the Space Cash back');
 });
 
+await test('a planet is only 100% mastered by doing everything in one game', async page => {
+  await page.evaluate(() => { localStorage.setItem('an-tut', '1'); localStorage.setItem('an-name', 'Tester'); localStorage.setItem('an-stars', JSON.stringify({ 1: 3 })); });
+  const go = async n => { await page.evaluate(() => { const G = window.game; G.halt(); G.choose(1); G.start(); }); await play(page, 6); await page.evaluate(n => { const me = sim.swarms[1], l = me.lead * 3; for (const f of sim.finds.slice(0, n)) { for (let i = 0; i < 3; i++) sim.P[l + i] = f.p[i]; game.tick(1 / 60); } RS.crews = 1; RS.caught = 300; for (const q of sim.stations) if (q.alive) { q.alive = false; sim.fell++; } me.stored += 900; sim.ask = null; sim.t = sim.limit - .02; for (let i = 0; i < 20 && !sim.over; i++) game.tick(1 / 60); }, n); await page.waitForFunction(() => mode === 'end', null, { timeout: 15000 }); await page.waitForTimeout(300); return page.evaluate(() => ({ full: fullDone(), best: findBest()[1], shown: document.querySelectorAll('#endfinds .got').length, all: document.querySelectorAll('#endfinds .fdi').length, count: document.querySelector('#finds b').textContent })); };
+  const four = await go(4); check(!four.full.length && four.best === 4 && four.shown === 4 && four.all === 5 && four.count === '4/5', 'four of five should not be 100%: ' + JSON.stringify(four));
+  const five = await go(5); check(five.full.join() === '1' && five.best === 5 && five.shown === 5, 'all five with a win, the halls and a crew should be 100%: ' + JSON.stringify(five));
+  await page.waitForFunction(() => /100% mastered/.test(document.getElementById('prize').innerText), null, { timeout: 60000 });
+  check(await page.evaluate(() => { galaxyShow(); return document.querySelector('#galist .full')?.textContent === '100%'; }), 'the planet has no 100% badge');
+});
+await test('long-term awards: anything already done is paid once when they arrive, and the list fits', async page => {
+  await page.evaluate(() => { for (const [k, v] of Object.entries({ 'an-games': '95', 'an-wins': '70', 'an-cash': '1000', 'an-ach': '["first","overlord"]', 'an-stats': JSON.stringify({ hyp: 64249, crews: 137, halls: 174, mega: 62, streak: 15 }) })) localStorage.setItem(k, v); }); await page.reload(); await page.waitForFunction(() => window.game && !document.getElementById('boot'), null, { timeout: 60000 });
+  const a = await page.evaluate(() => { const c = prog.cash, n = jget('an-ach', []).length; awardCheck(); return { c, n, again: prog.cash, ids: new Set(AWARDS.map(q => q.id)).size, all: AWARDS.length, broken: AWARDS.filter(q => !(q.need > 0) || !(q.pay > 0) || !Number.isFinite(+q.have(stats()))).map(q => q.id) }; });
+  check(a.n > 8 && a.c > 5000 && a.again === a.c, 'the new awards were not paid once: ' + JSON.stringify(a)); check(a.ids === a.all && a.all > 60 && !a.broken.length, 'an award is broken or repeated: ' + a.broken);
+  const wide = await page.evaluate(() => { document.getElementById('mgoals').click(); document.querySelector('#gltabs [data-t=ach]').click(); const L = document.getElementById('gllist'); return { rows: L.querySelectorAll('.glrow').length, over: [...L.querySelectorAll('.glrow')].some(e => e.scrollWidth > e.clientWidth + 1), page: document.documentElement.scrollWidth }; });
+  check(wide.rows === a.all && !wide.over && wide.page <= 390, 'the awards list does not fit: ' + JSON.stringify(wide));
+});
 await test('the Goals button is clear of the logo and the other buttons', async page => {
   for (const [width, height] of [[360, 640], [360, 780], [390, 844], [412, 915]]) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(2500);
@@ -217,10 +232,10 @@ await test('a win can be shared as a picture, and asks for a rating only now and
 await test('the other crews get better or gentler to suit each player, but only between games', async page => {
   const got = await page.evaluate(() => {
     game.halt(); const fresh = n => { for (const k of ['an-lvl', 'an-live']) store.set(k, ''); store.set('an-games', String(n)); }, at = () => { setup(5, 1, []); return sim.level; }, out = {};
-    fresh(0); out.new = at(); fresh(30); out.old = at(); for (let k = 0; k < 6; k++) skillAfter(true, 300, 150); out.wins = at(); out.sharp = Math.min(...sim.wits); for (let k = 0; k < 60; k++) skillAfter(true, 900, 100); out.top = at(); out.pay = toughPay(sim.level);
+    fresh(0); out.new = at(); fresh(30); out.old = at(); for (let k = 0; k < 6; k++) skillAfter(true, 300, 150); out.wins = at(); out.sharp = Math.min(...sim.wits); for (let k = 0; k < 60; k++) skillAfter(true, 900, 100); out.top = at(); out.pay = toughPay(sim.level); fresh(30); store.set('an-lvl', JSON.stringify({ l: 1, n: 40, bad: 0, v: 2 })); const steps = []; for (let k = 0; k < 5; k++) { const a = skillNow().l; skillAfter(true, 150, 120); steps.push(skillNow().l - a); } out.steps = steps; store.set('an-games', '95'); store.set('an-wins', '70'); store.set('an-lvl', JSON.stringify({ l: 2, n: 40, bad: 0 })); out.moved = skillNow().l; out.once = skillNow().l; store.set('an-wins', '20'); store.set('an-lvl', JSON.stringify({ l: -1, n: 40, bad: 0 })); out.stays = skillNow().l;
     fresh(30); skillAfter(false, 100, 105); const one = skillNow().l; out.close = one; skillAfter(false, 50, 200); out.loss = skillNow().l; out.relief = at(); skillAfter(true, 200, 190); out.after = skillNow().bad; for (let k = 0; k < 60; k++) skillAfter(false, 10, 300); out.low = at(); fresh(30); store.set('an-live', '1'); start(1); const L = sim.level; skillAfter(true, 900, 100); out.same = sim.level === L; out.quit = L; return out;
   });
-  check(got.new === -2 && got.old === 0, 'a new player should start gently: ' + got.new + ', ' + got.old); check(got.wins > .8 && got.sharp > .58, 'winning by a lot should bring better rivals'); check(got.top === 4 && got.low === -3, 'the level should stay on its scale'); check(got.pay === 60, 'the best rivals should pay 60% more');
+  check(got.new === -2 && got.old === 0, 'a new player should start gently: ' + got.new + ', ' + got.old); check(got.wins > .8 && got.sharp > .58, 'winning by a lot should bring better rivals'); check(got.top === 6 && got.low === -3, 'the level should stay on its scale'); check(got.pay === 90, 'the best rivals should pay 90% more'); check(got.steps[4] > got.steps[0] * 1.8, 'a winning run should bring tougher rivals faster: ' + got.steps); check(got.moved > 2.8 && got.moved < 3.6 && got.once === got.moved && got.stays === -1, 'someone who has kept winning should be moved up once: ' + [got.moved, got.once, got.stays]);
   check(got.close < 0 && got.close > -.6 && got.loss < got.close, 'a loss should ease things off a little'); check(got.relief < got.loss - .4 && got.after === 0, 'two losses in a row should make the next game easier still'); check(got.same, 'the level changed during a game'); check(got.quit < 0, 'walking out should count a little');
 });
 

@@ -260,6 +260,7 @@ function setup(seed, which = planet, perks = []) {
   flameList = []; propMeshes.forEach(m => { scene.remove(m); m.dispose(); m.geometry.dispose(); m.material.dispose(); }); propMeshes = []; propList = []; castStart();
   const NEWOWN = { ruinA: (i, p) => p(APOCCOL.walls, i + 2), ruinB: (i, p) => p(APOCCOL.walls, i + 5), ruinC: (i, p) => p(APOCCOL.walls, i + 1), wreck: (i, p) => p(APOCCOL.rust, i + 1), wreckbus: (i, p) => p(APOCCOL.rust, i + 3), stage: (i, p) => p(STUCOL.stages, i), office: (i, p) => p(STUCOL.offices, i + 1), trailer: (i, p) => p(STUCOL.trailers, i), buggy: (i, p) => p(STUCOL.buggies, i + 2), tram: (i, p) => p(STUCOL.trams, i) };
   for (const k of ['mast', 'crater', 'deadtree', 'deadlamp', 'oildrum', 'tyres', 'rubble', 'flames', 'smoke', 'firebarrel', 'saloon', 'arena', 'galleon', 'rocket', 'hill', 'bigsign', 'wtower', 'chair', 'camera', 'lights', 'star', 'windsock', 'fueltruck', 'bagtrain', 'ydash', 'dino', 'haunted', 'ufo', 'premiere']) NEWOWN[k] = () => [1, 1, 1];
+  findSetup();
   for (const p of sim.props) p.look = lookOf(p);
   for (const look in shapes) {
     const all = sim.props.filter(p => p.look === look); if (!all.length) continue; const kind = all[0].kind, paint = MARKS[kind];

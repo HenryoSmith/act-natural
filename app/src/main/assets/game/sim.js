@@ -116,13 +116,14 @@
   const rwPt = (w, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => w.a[k] * c + w.t[k] * q); }, rwTan = (w, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => -w.a[k] * q + w.t[k] * c); };
   const rwGap = (w, d) => { const sn = d[0] * w.n[0] + d[1] * w.n[1] + d[2] * w.n[2], al = Math.atan2(d[0] * w.t[0] + d[1] * w.t[1] + d[2] * w.t[2], d[0] * w.a[0] + d[1] * w.a[1] + d[2] * w.a[2]) * R; if (al < -4 || al > w.L + 4) return 99; return Math.abs(Math.asin(Math.max(-1, Math.min(1, sn)))) * R; };
   const railPt = (L, s) => { const c = Math.cos(s / R), q = Math.sin(s / R); return [0, 1, 2].map(k => L.a[k] * c + L.t[k] * q); };
-  /* how good the other crews are, from -3 (gentle) through 0 (the game as it was balanced) to 4 (fierce). It only ever changes the other crews: never your own speed, and never part of the way through a round.
+  /* how good the other crews are, from -3 (gentle) through 0 (the game as it was balanced) and 4 (fierce) to 6 (for the very best players). It only ever changes the other crews: never your own speed, and never part of the way through a round.
      gain: how much each person they sign up is worth to them. run: how long they can flee, see: how far off they notice you coming, spent: how long they are out of breath, so how hard they are to catch. pace: how fast they move. hire: how long a new recruit takes. best, worst: how much of the crowd around them the sharpest and the dullest crew notice. dare: how much smaller than them you must be before they come for you. ahead: how far in front they keep hunting each other. brake, lead: on gentle rounds, how much a crew eases off once it is this far past you.
      feast: how much a crew keeps of another crew it swallows. This matters most: the biggest rival at the end is always one that has eaten the others. cap: how far past you it can grow that way */
   const RIVAL = ['gain', 'run', 'see', 'spent', 'pace', 'hire', 'best', 'worst', 'dare', 'ahead', 'brake', 'lead', 'feast', 'cap'], RIVALS = {
     '-3': [.62, 5, 7, 3, .975, 1.5, .4, .2, .35, 1.15, 1, .85, 0.08, 1.0], '-2': [.75, 6, 8, 2.6, .985, 1.35, .6, .3, .5, 1.15, 1, .92, 0.2, 1.1], '-1': [.88, 7, 8.8, 2.3, .993, 1.2, .8, .4, .7, 1.15, .5, 1, 0.35, 1.3], 0: [1, 8, 9.5, 2, 1, 1, 1, .5, .9, 1.15, 0, 1.1, 0.5, 1.5],
-    1: [1.1, 10, 10.5, 1.6, 1.01, .9, 1, .62, .92, 1.25, 0, 1.1, 0.62, 1.7], 2: [1.21, 12, 11.5, 1.2, 1.02, .8, 1, .74, .94, 1.35, 0, 1.1, 0.75, 1.9], 3: [1.33, 14, 12.5, .9, 1.03, .72, 1, .87, .95, 1.45, 0, 1.1, 0.88, 2.2], 4: [1.46, 17, 13.5, .6, 1.04, .65, 1, 1, .96, 1.6, 0, 1.1, 1, 2.5] };
-  function rivals(level) { const l = Math.max(-3, Math.min(4, +level || 0)), a = Math.min(3, Math.floor(l)), k = l - a, o = { level: l }; RIVAL.forEach((n, i) => { o[n] = RIVALS[a][i] + (RIVALS[a + 1][i] - RIVALS[a][i]) * k; }); return o; }
+    1: [1.1, 10, 10.5, 1.6, 1.01, .9, 1, .62, .92, 1.25, 0, 1.1, 0.62, 1.7], 2: [1.21, 12, 11.5, 1.2, 1.02, .8, 1, .74, .94, 1.35, 0, 1.1, 0.75, 1.9], 3: [1.33, 14, 12.5, .9, 1.03, .72, 1, .87, .95, 1.45, 0, 1.1, 0.88, 2.2], 4: [1.46, 17, 13.5, .6, 1.04, .65, 1, 1, .96, 1.6, 0, 1.1, 1, 2.5],
+    5: [1.6, 19, 14.2, .5, 1.05, .58, 1, 1, .97, 1.8, 0, 1.1, 1, 2.9], 6: [1.75, 21, 15, .4, 1.06, .52, 1, 1, .98, 2, 0, 1.1, 1, 3.4] };
+  function rivals(level) { const l = Math.max(-3, Math.min(6, +level || 0)), a = Math.min(5, Math.floor(l)), k = l - a, o = { level: l }; RIVAL.forEach((n, i) => { o[n] = RIVALS[a][i] + (RIVALS[a + 1][i] - RIVALS[a][i]) * k; }); return o; }
   function create(seed = 1, opts = {}) { const { planet = 1, perks = [], level = 0 } = opts, RIV = rivals(level);
     sized(PLANETS[planet].size || 42); MAX = PLANETS[planet].max || 1800;
     const PL = PLANETS[planet], CITY = !!PL.city, SUB = !!PL.suburb, TP = !!PL.theme, NEON = !!PL.neon, MED = !!PL.medieval, AIR = !!PL.airport, APOC = !!PL.apoc, STU = !!PL.studio, KIT = PL.kit || null, SEE = PL.sights || null, SIGHTS = KIT || SEE, LAMP = KIT?.lamp || (MED ? 'torch' : APOC ? 'deadlamp' : 'lamp'), CART = KIT?.cart || (MED ? 'barrel' : AIR ? 'trolley' : APOC ? 'tyres' : STU ? 'camera' : 'cart'), HYD = KIT?.hydrant || (MED ? 'barrel' : AIR ? 'cone' : APOC ? 'oildrum' : STU ? 'chair' : 'hydrant'), CAR = KIT?.car || (MED ? 'wagon' : APOC ? 'wreck' : STU ? 'buggy' : 'car'), BUS = KIT?.bus || (APOC ? 'wreckbus' : STU ? 'tram' : 'bus'), HAS = { train: NEON || !!KIT?.train, spots: STU || !!KIT?.spots, carts: STU || !!KIT?.carts, drops: APOC || !!KIT?.drops, hordes: APOC || !!KIT?.hordes, planes: AIR ? 2 : KIT?.planes || 0 }, TUNE = { ...BASE, ...PL.tune }; for (const p of perks) PERKS[p]?.(TUNE);
@@ -690,6 +691,29 @@
     }
 
     S.penned = (x, y, z) => { if (gapAt(x, y, z) < .25) return false; const l = me.lead * 3, was = [P[l], P[l + 1], P[l + 2]]; P[l] = x; P[l + 1] = y; P[l + 2] = z; const way = wayOut(me); P[l] = was[0]; P[l + 1] = was[1]; P[l + 2] = was[2]; return !!way; };      // for the tests: is this spot shut in?
+    /* ---- five things hidden on every planet, in new places every round: tucked in behind buildings and off the streets, well apart, and always with a way in wide enough to walk. Where there are launch pads or a sky train one of them hangs on the way across, so you have to ride to get it ---- */
+    S.finds = []; S.found = 0;
+    if (CITY) {
+      const fr = rngFrom(seed * 31 + 7), want = 5, lines = net.segs.map(e => [net.nodes[e.a].p, net.nodes[e.b].p, e.hw]), wet = q => ground[spotAt(...q)] === 1;
+      const street = q => { let best = 99; for (const [a, b, hw] of lines) { const ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], t = Math.max(0, Math.min(1, ((q[0] - a[0]) * ex + (q[1] - a[1]) * ey + (q[2] - a[2]) * ez) / (ex * ex + ey * ey + ez * ez || 1))), g = Math.hypot(q[0] - a[0] - ex * t, q[1] - a[1] - ey * t, q[2] - a[2] - ez * t) - hw; if (g < best) best = g; } return best; };
+      const beside = (q, x, y) => { const n = q.map(v => v / R), u = Math.abs(n[1]) < .9 ? unit(cross(n, [0, 1, 0])) : unit(cross(n, [1, 0, 0])), v = cross(n, u); return unit([0, 1, 2].map(k => q[k] + u[k] * x + v[k] * y)).map(k => k * R); };
+      const walkIn = q => {      // is there a comfortable way to it from a street?
+        const N = 26, Z = 2 * N + 1, st = .42, been = new Uint8Array(Z * Z), line = [N * Z + N]; been[line[0]] = 1;
+        for (let h = 0; h < line.length; h++) { const k = line[h], i = k % Z - N, j = (k / Z | 0) - N, at = beside(q, i * st, j * st); if (h && gapAt(...at) < .52) continue; if (street(at) < -.3) return true; if (Math.abs(i) === N || Math.abs(j) === N) continue; for (const m of [1, -1, Z, -Z]) if (!been[k + m]) { been[k + m] = 1; line.push(k + m); } }
+        return false;
+      };
+      const tall = props.filter(o => o.box && !o.gone && o.box.h > .8 && gapTo(o.d, home) > 12), pool = [], around = Array.from({ length: 10 }, (_, k) => [Math.cos(k * .6283) * 5, Math.sin(k * .6283) * 5]);
+      for (let k = 0; k < 900 && pool.length < 90 && tall.length; k++) {
+        const o = tall[(fr() * tall.length) | 0], b = o.box, side = fr() < .5, sg = fr() < .5 ? 1 : -1, x = side ? sg * (b.h + .62 + fr() * .5) : (fr() * 2 - 1) * b.h, y = side ? (fr() * 2 - 1) * b.g : sg * (b.g + .62 + fr() * .5), q = unit([0, 1, 2].map(m => o.d[m] * R + b.u[m] * x + b.w[m] * y)).map(v => v * R), d = q.map(v => v / R);
+        if (gapAt(...q) < .56 || gapTo(d, home) < 14 || bases.some(z => gapTo(z, d) < 6) || S.cannons.some(c => gapTo(c.d, d) < 4) || S.trains.some(c => gapTo(c.d, d) < 4)) continue; const off = street(q); if (off < .8 || wet(q)) continue;
+        pool.push({ q, d, score: around.filter(([i, j]) => hidden(q, beside(q, i, j))).length / 10 + Math.min(.3, off * .06) + fr() * .3 });
+      }
+      pool.sort((a, b) => b.score - a.score);
+      const rides = [...S.cannons.filter(c => c.to).map(c => ({ c })), ...S.rails.map(L => ({ L }))];
+      if (rides.length) { const { c, L } = rides[(fr() * rides.length) | 0]; let d, up; if (L) { d = railPt(L, L.L / 2); up = railH(L.L / 2, L.L) + 1; } else { const ang = gapTo(c.d, c.to.d) / R; d = unit([0, 1, 2].map(k => c.d[k] + c.to.d[k])); up = 6 + ang * 3 + .6; } S.finds.push({ d, up, p: d.map(v => v * (R + up)), air: L ? 'rail' : 'launch', got: 0 }); }
+      for (const gap of [.55, .38, .2, 0]) for (const c of pool) { if (S.finds.length >= want) break; if (c.used || S.finds.some(f => gapTo(f.d, c.d) < R * gap)) continue; if (c.ok === undefined) c.ok = walkIn(c.q); if (!c.ok) continue; c.used = 1; S.finds.push({ d: c.d, up: 0, p: c.q, air: '', got: 0 }); }
+    }
+    const lookIn = () => { const l = me.lead * 3, at = [P[l], P[l + 1], P[l + 2]]; for (const f of S.finds) if (!f.got && far(at, f.p) < (f.air ? 2.6 : .85 + me.reach * .5)) { f.got = 1; S.found++; S.events.push({ type: 'find', n: S.found, of: S.finds.length, x: f.p[0], y: f.p[1], z: f.p[2] }); } };
     const BUILT = { apron: 1, dino: 1, haunted: 1, ufo: 1, premiere: 1, ruinA: 1, ruinB: 1, ruinC: 1, mast: 1, stage: 1, office: 1, trailer: 1, saloon: 1, arena: 1, galleon: 1, rocket: 1, hill: 1, terminal: 1, hangar: 1, carpark: 1, ctower: 1, tudor: 1, keep: 1, fort: 1, stall: 1, teacups: 1, carousel: 1, hall: 1, helter: 1, drop: 1, wheel: 1, castle: 1, house: 1, hut: 1, flat: 1, towerA: 1, towerB: 1, towerC: 1 }; if (SIGHTS) for (const o of props) if (o.box) { BUILT[o.kind] = 1; TUNE.eat[o.kind] ||= [0, 10]; } const canEat = (o, e) => e && (me.mega > 0 || (!BUILT[o.kind] && me.count >= e[0]));
     function eat(o, worth, me = swarms[1]) {
       const left = me.limit - (me.drawn - 1 + me.belly); if (left < 1 && worth > 1) { S.events.push({ type: 'stuffed' }); return false; }      // no room: buildings and cars stay put, small street stuff just gets flattened
@@ -867,6 +891,7 @@
       else if (live && me.alive && (S.trains.length || S.cannons.length)) { const l = me.lead * 3, here = [P[l], P[l + 1], P[l + 2]];
         for (const c of S.trains) { if (c.dead) continue; const g = far(here, c.p); if (!c.armed) { if (g > 4) c.armed = true; } else if (g < 1.6) { board(c); break; } }
         if (!S.fly) for (const c of S.cannons) { const g = far(here, c.p); if (!c.armed) { if (g > 4) c.armed = true; } else if (g < 1.5) { launch(c); break; } } }
+      if (live && me.alive && S.found < S.finds.length) lookIn();
       for (let s = 1; s < SW; s++) {
         const w = swarms[s]; if (!w.alive) continue; if (s === 1 && S.fly) continue;
         if (live) { if (s > 1) think(w, dt); else if (S.auto) S.auto(w, dt); }
