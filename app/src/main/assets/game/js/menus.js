@@ -68,7 +68,7 @@ function reward(win, score, record, prev, earned) {
   let found = 0; if (win && planet === FREE[prog.n - 1] && prog.n < FREE.length) { prog.n = prog.n + 1; found = FREE[prog.n - 1]; store.set('an-fresh', String(found)); c += 100; why.push('New planet +100'); }
   c = Math.max(win ? 20 : 5, c); prog.cash = prog.cash + c; return { c, why, found, next: tourPlan(true) };
 }
-/* every planet and how well you have done on it, for the Planets tab in Goals */
+/* every planet and how well you have done on it, for the Planets tab in Missions */
 function planetList() {
   const n = prog.n, st = prog.stars(), open = openMaps(), fresh = +store.get('an-fresh'), full = fullDone(), fb = findBest();
   let i = 0;
@@ -253,7 +253,7 @@ function finish(win, by, why = '') { snapCrowd(); trainOff();
     if (record) { $('newbest').className = 'on'; $('bestline').textContent = prev ? `Old best ${prev}` : 'First score on ' + sim.place.name; clapping(); buzz([30, 30, 30, 30, 80]); confetti(170, .25, 5); }
     else { $('bestline').textContent = prev ? `Best ${prev} · ${prev - normal} short` : 'Catch some humans to set a score'; }
     { const cr = $('cashrow'); cr.classList.remove('hide'); $('cashwhy').textContent = rw.why.join(' · '); const coin = () => sfx('coin', { gap: .06, v: -2 }); await countUp($('cashgot'), rw.c, Math.min(900, 300 + rw.c * 3), coin, '+'); tune('bell', [988, 1175, 1568], .07, -3);
-      let cash = rw.c, bonus = 0; for (const w of rw.won) { await wait(250); if (sim !== round || mode !== 'end') return; await prizeShow(w); if (sim !== round || mode !== 'end') return; bonus += w.pay; $('cashwhy').textContent = [...rw.why, `Goals +${bonus}`].join(' · '); await countUp($('cashgot'), cash + w.pay, 500, coin, '+', cash); cash += w.pay; } if (rw.found) { await wait(250); $('discover').classList.remove('hide'); clapping(); confetti(170, .3, 5); buzz([30, 30, 30, 80]); } if (inFull && sim === round && mode === 'end') { await wait(250); await prizeShow({ kind: 'full', name: PNAME(planet), text: `A win, every town hall, a crew and all 5 ${nameFind(planet)} in one game`, pay: 0 }); } if (sim === round && mode === 'end') await unlockAll(); if (sim === round && mode === 'end') { offerDouble(rw.c, cash); askRating(win, wins); } }
+      let cash = rw.c, bonus = 0; for (const w of rw.won) { await wait(250); if (sim !== round || mode !== 'end') return; await prizeShow(w); if (sim !== round || mode !== 'end') return; bonus += w.pay; $('cashwhy').textContent = [...rw.why, `Missions +${bonus}`].join(' · '); await countUp($('cashgot'), cash + w.pay, 500, coin, '+', cash); cash += w.pay; } if (rw.found) { await wait(250); $('discover').classList.remove('hide'); clapping(); confetti(170, .3, 5); buzz([30, 30, 30, 80]); } if (inFull && sim === round && mode === 'end') { await wait(250); await prizeShow({ kind: 'full', name: PNAME(planet), text: `A win, every town hall, a crew and all 5 ${nameFind(planet)} in one game`, pay: 0 }); } if (sim === round && mode === 'end') await unlockAll(); if (sim === round && mode === 'end') { offerDouble(rw.c, cash); askRating(win, wins); } }
     if (!win) $('again').classList.add('nudge');
     { const pl = planet, sc = normal, lbl = $('lbline'); lbTab = pl; const send = () => { lbl.textContent = 'Saving to the leaderboard…'; lbSubmit(pl, sc).then(r => lbl.textContent = `You're #${r} on ${sim.place.name}` + (RS.par == null ? '' : ` (${sc} at 4:00)`), () => lbl.textContent = 'Leaderboard offline'); };
       if (sc > 0) { if (store.get('an-name')) send(); else askName(send); } }

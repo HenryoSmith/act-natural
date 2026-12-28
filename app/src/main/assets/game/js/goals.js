@@ -81,7 +81,7 @@ function goalsAfter(g) {
 }
 function paintGoalDot() { const n = num('an-new'), d = $('goaldot'); d.textContent = n > 9 ? '9+' : String(n); d.classList.toggle('hide', !n); }
 
-/* ---------- the Goals screen ---------- */
+/* ---------- the Missions screen ---------- */
 let glTab = 'mis';
 const bar = (have, need) => `<div class="glbar"><i style="width:${Math.round(100 * Math.min(1, have / need))}%"></i></div>`;
 function goalsPaint() {
