@@ -123,6 +123,8 @@
     '-3': [.62, 5, 7, 3, .975, 1.5, .4, .2, .35, 1.15, 1, .85, 0.08, 1.0], '-2': [.75, 6, 8, 2.6, .985, 1.35, .6, .3, .5, 1.15, 1, .92, 0.2, 1.1], '-1': [.88, 7, 8.8, 2.3, .993, 1.2, .8, .4, .7, 1.15, .5, 1, 0.35, 1.3], 0: [1, 8, 9.5, 2, 1, 1, 1, .5, .9, 1.15, 0, 1.1, 0.5, 1.5],
     1: [1.1, 10, 10.5, 1.6, 1.01, .9, 1, .62, .92, 1.25, 0, 1.1, 0.62, 1.7], 2: [1.21, 12, 11.5, 1.2, 1.02, .8, 1, .74, .94, 1.35, 0, 1.1, 0.75, 1.9], 3: [1.33, 14, 12.5, .9, 1.03, .72, 1, .87, .95, 1.45, 0, 1.1, 0.88, 2.2], 4: [1.46, 17, 13.5, .6, 1.04, .65, 1, 1, .96, 1.6, 0, 1.1, 1, 2.5],
     5: [1.6, 19, 14.2, .5, 1.05, .58, 1, 1, .97, 1.8, 0, 1.1, 1, 2.9], 6: [1.75, 21, 15, .4, 1.06, .52, 1, 1, .98, 2, 0, 1.1, 1, 3.4] };
+  /* the opening is fair however good you are. For the first two minutes no crew cruises faster than you, one running from you is a little slower and one hunting you only a little quicker. And what good crews gain for each person builds up over the first two and a half minutes. It ends a touch lower than it used to, which cancels out the other crews now having a ship to use late on, so the finish is as close as ever */
+  const FAIR = { speed: 120, ease: 30, hunt: 1.04, flee: .94, build: 150, gain: .85, hire: 1.6 };
   function rivals(level) { const l = Math.max(-3, Math.min(6, +level || 0)), a = Math.min(5, Math.floor(l)), k = l - a, o = { level: l }; RIVAL.forEach((n, i) => { o[n] = RIVALS[a][i] + (RIVALS[a + 1][i] - RIVALS[a][i]) * k; }); return o; }
   function create(seed = 1, opts = {}) { const { planet = 1, perks = [], level = 0 } = opts, RIV = rivals(level);
     sized(PLANETS[planet].size || 42); MAX = PLANETS[planet].max || 1800;
@@ -457,7 +459,7 @@
     const stations = S.stations = TUNE.stations.map((need, i) => ({ id: i, d: bases[i], p: bases[i].map(a => a * R), need, alive: true, bite: 0 }));
     PL.racers.forEach((g, i) => { swarms[2 + i].sarge = g; let d = ring(bases[i % 3], i < 3 ? 5 : 20); for (let k = 0; k < 30 && (gapTo(d, home) < 34 || (i > 2 && !clear(d, 1, 1))); k++) d = ring(bases[i % 3], 16 + rnd() * 10); if (CITY && i > 2) { const n = net.live.map(i => net.nodes[i]).filter(n => { const q = gapTo(n.d, bases[i % 3]); return q > 16 && q < 24 && gapTo(n.d, home) > 34; }); if (n.length) d = n[(rnd() * n.length) | 0].d; } const w = muster(2 + i, d, 3, 0); pop[w.lead] = 9; });
     { const n = PL.racers.length, deal = PL.racers.map((_, i) => i); for (let i = n - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [deal[i], deal[j]] = [deal[j], deal[i]]; } S.level = RIV.level; S.wits = deal.map(k => RIV.best + (RIV.worst - RIV.best) * k / (n - 1)); S.wits.forEach((v, i) => { swarms[2 + i].wits = v; }); }      // how sharp each crew is, dealt out afresh every round
-    const postOf = at => { let best = null, bd = 1e9; for (const st of stations) if (st.alive) { const q = far(st.p, at); if (q < bd) { bd = q; best = st; } } return best; };
+    const postOf = at => { let best = null, bd = 1e9; for (const st of stations) if (st.alive) { const q = far(st.p, at); if (q < bd) { bd = q; best = st; } } return best || (S.train ? null : S.pads[0]); };      // with every town hall gone, the other crews have to use your ship
     const CLEAR = 9, crewNear = (d, r = CLEAR) => { for (let s = 1; s < SW; s++) { const w = swarms[s]; if (!w.alive) continue; const l = w.lead * 3; if ((P[l] - d[0] * R) ** 2 + (P[l + 1] - d[1] * R) ** 2 + (P[l + 2] - d[2] * R) ** 2 < r * r) return true; } return false; };
     for (let i = 0; i < TUNE.humans; i++) { const u = free(); let d, k = 0; do { qPick = null; d = crowdSpot(); } while ((gapTo(home, d) < 5 || crewNear(d)) && k++ < 40); place(u, d, 0); pop[u] = 9; queued(u); }
     // nobody spawns with humans already in reach: move any that ended up close to a crew somewhere else
@@ -506,8 +508,8 @@
       if (S.train) { const a = oi ? swarms[oi].tame : 0, b = oj ? swarms[oj].tame : 0; if (a === 2 || b === 2 || ((a || b) && !(oi && oj))) return; }      // training: the big crew can't hurt you, and nobody else collects people
       if (!S.arrived && oi !== CHIEF && oj !== CHIEF) { if ((oi === 1 && oj > 1) || (oj === 1 && oi > 1)) return; if ((oi > 1 && !oj) || (oj > 1 && !oi)) { const u = (oi ? j : i) * 3, l = me.lead * 3; if (Math.hypot(P[u] - P[l], P[u + 1] - P[l + 1], P[u + 2] - P[l + 2]) < TUNE.hide) return; } }
       if (!oi || !oj) { const u = oi ? j : i, w = swarms[oi || oj]; if (cool[u] > 0 || !room(w)) return;
-        if (w.id > 1) { if (w.hire > 0) return; const gap = w.count / Math.max(8, me.count); w.hire = (w.sarge ? w.sarge.pick : .3) * TUNE.pace * TUNE.edge.hire * (S.arrived ? 1 : .7) * (gap > 1.8 ? 3.5 : gap > 1.4 ? 1.6 : gap < .5 ? .55 : gap < .8 ? .75 : 1) * (w.id === S.chaser ? .45 : 1) * RIV.hire * (w.count > me.count * RIV.lead ? 1 + 3 * RIV.brake : 1); }      // signing up a new officer takes a moment; the race tightens up if someone runs away with it
-        if (w.id > 1 && w.id !== CHIEF && RIV.gain !== 1) { if (RIV.gain < 1) { if (rnd() > RIV.gain) { cool[u] = 1.2; return; } } else if (rnd() < RIV.gain - 1) { w.stored++; w.count++; } }
+        if (w.id > 1) { if (w.hire > 0) return; const gap = w.count / Math.max(8, me.count); w.hire = (w.sarge ? w.sarge.pick : .3) * TUNE.pace * TUNE.edge.hire * (S.arrived ? 1 : .7) * (gap > 1.8 ? 3.5 : gap > 1.4 ? 1.6 : gap < .5 ? .55 : gap < .8 ? .75 : 1) * (w.id === S.chaser ? .45 : 1) * (RIV.hire + Math.max(0, 1 - RIV.hire) * FAIR.hire * Math.max(0, 1 - S.t / FAIR.build)) * (w.count > me.count * RIV.lead ? 1 + 3 * RIV.brake : 1); }      // signing up a new officer takes a moment; the race tightens up if someone runs away with it
+        if (w.id > 1 && w.id !== CHIEF && RIV.gain !== 1) { if (RIV.gain < 1) { if (rnd() > RIV.gain) { cool[u] = 1.2; return; } } else if (rnd() < (RIV.gain - 1) * FAIR.gain * Math.min(1, S.t / FAIR.build)) { w.stored++; w.count++; } }
         convert(u, w.id); return; }
       if ((oi === 1 || oj === 1) && (me.coat || S.t < TUNE.grace + 2)) return;           // the trench coat fools them completely
       const A = swarms[oi], B = swarms[oj]; if (A.count === B.count || (S.t < TUNE.peace && oi !== 1 && oj !== 1) || (oi > 1 && oj > 1 && (oi === CHIEF || oj === CHIEF))) return;
@@ -927,9 +929,11 @@
         if (s > 1 && me.count > w.eff * 2) w.speed *= .88;
         if (s === S.chaser) w.speed *= 1.28;
         if (s !== CHIEF) { let k = 0; for (const n of TUNE.stations) if (w.peak >= n) k++; if (k > (w.spd || 0)) { w.spd = k; S.events.push({ type: 'faster', who: s, n: k }); } w.speed *= TUNE.slow * (1 + TUNE.boost * k) * (s > 1 ? TUNE.edge.speed : 1); }   // start slow, get quicker at each milestone
-        w.speed *= TUNE.gait * (s > 1 ? RIV.pace : 1); if (S.rush) w.speed *= TUNE.rush.speed;
+        w.speed *= TUNE.gait * (s > 1 ? RIV.pace : 1);
+        if (s > 1 && s !== CHIEF && s !== S.chaser && S.t < FAIR.speed + FAIR.ease) { const you = (TUNE.speed - TUNE.sizeSlow * Math.min(1, me.count / 400)) * TUNE.slow * (1 + TUNE.boost * (me.spd || 0)) * TUNE.gait; w.speed = Math.min(w.speed, you * ((w.hunting ? FAIR.hunt : w.mood === 'flee' ? FAIR.flee : 1) + .4 * Math.max(0, S.t - FAIR.speed) / FAIR.ease)); }
+        if (S.rush) w.speed *= TUNE.rush.speed;
         /* your ship and captured stations swallow your followers; squads report to their own station */
-        const here = [P[l], P[l + 1], P[l + 2]], pad = s === 1 ? S.pads.find(q => far(here, q.p) < TUNE.dock) : s !== CHIEF && stations.find(q => q.alive && far(here, q.p) < TUNE.dock);
+        const here = [P[l], P[l + 1], P[l + 2]], pad = s === 1 ? S.pads.find(q => far(here, q.p) < TUNE.dock) : s !== CHIEF && (stations.find(q => q.alive && far(here, q.p) < TUNE.dock) || (!S.train && S.fell >= stations.length && far(here, S.pads[0].p) < TUNE.dock && S.pads[0]));
         w.docked = !!pad; w.pad = pad;
         if (live && pad && w.carry > 0) {
           w.speed *= .5; w.sip += dt * Math.max(TUNE.gulp, w.carry * .9);

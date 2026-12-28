@@ -61,7 +61,7 @@ function tourPlan(fresh = false) {
 }
 function tourBegin(p) { store.set('an-last', String(p)); if (+store.get('an-fresh') === p) store.set('an-fresh', ''); store.set('an-next', ''); const pl = prog.played(); pl[p] = (pl[p] || 0) + 1; jset('an-played', pl); }
 function reward(win, score, record, prev, earned) {
-  const why = [], more = toughPay(sim.level); let c = Math.round(score / 10 * (1 + more / 100)); if (more) why.push('Skill bonus');      // the size stays hidden, because it would give the difficulty away
+  const why = [], more = toughPay(sim.level); let c = Math.round(score / 7 * (1 + more / 100)); if (more) why.push('Skill bonus');      // the size stays hidden, because it would give the difficulty away
   const today = new Date().toDateString(); if (win && store.get('an-day') !== today) { store.set('an-day', today); c *= 2; why.push('First win today ×2'); }
   if (record && prev) { c += 50; why.push('New best +50'); }
   const st = prog.stars(), got = win ? earned.filter(Boolean).length : 0; if (got > (st[planet] || 0)) { st[planet] = got; jset('an-stars', st); }
