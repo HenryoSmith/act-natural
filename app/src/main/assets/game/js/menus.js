@@ -3,8 +3,10 @@
 let mode = 'menu', far = 1;
 const menuLayout = () => { const W = innerWidth, H = innerHeight, k = 756 / 1344, logo = $('logo'), hero = $('hero'), sh = $('mshadow'), bg = $('mbg'), btn = $('mplay'); if (!logo) return; const lr = 494 / 900;
   if (W <= H * 1.05) { bg.style.objectPosition = '50% 100%'; const ih = Math.max(H, W / k), top = H - ih, lw = Math.min(W * .86, 460, H * .25 / lr), lt = Math.max(28, H * .06); Object.assign(logo.style, { width: lw + 'px', top: lt + 'px', left: '50%' });
-    const feet = top + ih * .79, room = feet - (lt + lw * lr + 4), hh = Math.min(ih * .43, H * .5, room, (H - (H - feet) - 0)); Object.assign(hero.style, { height: hh + 'px', top: feet - hh + 'px', left: '50%' }); Object.assign(sh.style, { width: hh * .62 + 'px', height: hh * .1 + 'px', top: feet - hh * .05 + 'px', left: '50%' }); Object.assign(btn.style, { left: '50%', bottom: 'calc(max(5vh, 30px) + 34px)', top: '' }); }
-  else { bg.style.objectPosition = '50% 72%'; const lw = Math.min(W * .4, 500, H * .48 / lr); Object.assign(logo.style, { width: lw + 'px', top: H * .1 + 'px', left: W * .28 + 'px' }); const hh = H * .8; Object.assign(hero.style, { height: hh + 'px', top: H * .13 + 'px', left: W * .72 + 'px' }); Object.assign(sh.style, { width: hh * .62 + 'px', height: hh * .1 + 'px', top: H * .91 + 'px', left: W * .72 + 'px' }); Object.assign(btn.style, { left: W * .28 + 'px', top: H * .1 + lw * lr + 26 + 'px', bottom: 'auto' }); } menuFx(); };
+    const feet = top + ih * .8, room = feet - (lt + lw * lr + 4), hh = Math.min(ih * .43, H * .5, room, feet); Object.assign(hero.style, { height: hh + 'px', top: feet - hh + 'px', left: '50%' }); Object.assign(sh.style, { width: hh * .62 + 'px', height: hh * .1 + 'px', top: feet - hh * .05 + 'px', left: '50%' }); Object.assign(btn.style, { left: '50%', bottom: 'calc(env(safe-area-inset-bottom) + max(4.4vh, 24px))', top: '' }); sideButtons(feet - 36, lt + lw * lr + 40); }
+  else { bg.style.objectPosition = '50% 72%'; const lw = Math.min(W * .4, 500, H * .48 / lr); Object.assign(logo.style, { width: lw + 'px', top: H * .1 + 'px', left: W * .28 + 'px' }); const hh = H * .8; Object.assign(hero.style, { height: hh + 'px', top: H * .13 + 'px', left: W * .72 + 'px' }); Object.assign(sh.style, { width: hh * .62 + 'px', height: hh * .1 + 'px', top: H * .91 + 'px', left: W * .72 + 'px' }); Object.assign(btn.style, { left: W * .28 + 'px', top: H * .1 + lw * lr + 26 + 'px', bottom: 'auto' }); sideButtons(H * .93 - 36, 98); } menuFx(); };
+/* the middle of the last button, and the highest the first one may go */
+const sideButtons = (end, first) => { const gap = Math.min(92, Math.max(74, (end - first) / 2)); ['mstore', 'mgoals', 'mboard'].forEach((id, k) => { $(id).style.top = end - (2 - k) * gap - 33 + 'px'; }); };
 const menuFx = () => { const logo = $('logo'), hero = $('hero'), sh = $('mshadow'), sn = $('mshine'), bm = $('mbeam'), pf = $('mpuff'); if (!sn) return; const lw = parseFloat(logo.style.width), ht = parseFloat(hero.style.top), hh = parseFloat(hero.style.height);
   Object.assign(sn.style, { width: lw + 'px', height: lw * 494 / 900 + 'px', top: logo.style.top, left: logo.style.left });
   Object.assign(bm.style, { left: hero.style.left, width: hh * .95 + 'px', height: ht + hh * .98 + 'px' }); hero.style.setProperty('--drop', ht + hh + 40 + 'px');
@@ -15,25 +17,25 @@ window.menuIntro = () => { const m = $('menu'); if (!m || m.classList.contains('
   const skip = () => { if (performance.now() - introT > 2000) return; for (const a of m.getAnimations ? m.getAnimations({ subtree: true }) : []) { const t = a.effect && a.effect.getTiming && a.effect.getTiming(); if (t && t.iterations !== Infinity) try { a.finish(); } catch (e) {} } };
   m.addEventListener('pointerdown', skip, { once: true, capture: true }); };
 addEventListener('resize', menuLayout);
-const show = id => { if (id === 'menu') { menuLayout(); paintNext(); paintCash(); } else $('menu').classList.remove('intro'); if (id === 'levels') $('levels').classList.remove('warp'); for (const s of ['menu', 'levels', 'rest', 'offer', 'end', 'crew', 'graduate']) $(s).classList.toggle('hide', s !== id); $('hud').classList.toggle('hide', outside()); if (id !== 'end') $('end').classList.remove('on'); };
+const show = id => { if (id === 'menu') { menuLayout(); paintCash(); } else $('menu').classList.remove('intro'); if (id === 'levels') $('levels').classList.remove('warp'); for (const s of ['menu', 'levels', 'rest', 'offer', 'end', 'crew', 'graduate']) $(s).classList.toggle('hide', s !== id); $('hud').classList.toggle('hide', outside()); if (id !== 'end') $('end').classList.remove('on'); };
 const clock = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const held = () => { try { return JSON.parse(store.get('planet-held') || '[]'); } catch { return []; } }, perkOf = () => [];
 function choose(p) { planet = p; setup(20261217 + p, p); C.set(.3, .35, 1).normalize(); frameUp(true); }
 
 let intro = null, introHide = false;
 
-/* ---------- progression: Space Cash, the Galaxy Tour and the Locker ---------- */
+/* ---------- progression: Space Cash, and which planet comes next ---------- */
 const CASH_SVG = '<svg class="cash" viewBox="0 0 32 20" aria-hidden="true"><rect x="1.2" y="1.2" width="29.6" height="17.6" rx="3" fill="#3ddc6a" stroke="#0d3b22" stroke-width="2.2"/><rect x="4.5" y="4.2" width="23" height="11.6" rx="2" fill="none" stroke="#b8f5c8" stroke-width="1.300"/><ellipse cx="16" cy="11.6" rx="7.2" ry="2.300" fill="#0d3b22"/><path d="M12.2 11.1a3.8 3.4 0 0 1 7.6 0z" fill="#b8f5c8" stroke="#0d3b22" stroke-width="1.100"/></svg>';
 const PNAME = p => PlanetSim.PLANETS[p].name;
 /* four free maps make up the Home Galaxy (won one at a time); every other map lives in a pack */
 const FREE = [1, 2, 3, 6];
 const PACKS = [
-  { id: 'horror', name: 'Horror', maps: [7, 13], soon: [] },
-  { id: 'neon', name: 'Neon', maps: [4, 10], soon: [] },
-  { id: 'time', name: 'Time Travel', maps: [5, 11, 15], soon: [] },
-  { id: 'show', name: 'Showtime', maps: [8, 16], soon: [] },
-  { id: 'snow', name: 'Sugar and Snow', maps: [12, 14], soon: [] },
-  { id: 'mega', name: 'Mega City', maps: [9], soon: [] }
+  { id: 'mega', name: 'Mega City', maps: [9] },
+  { id: 'horror', name: 'Horror', maps: [7, 13] },
+  { id: 'neon', name: 'Neon', maps: [4, 10] },
+  { id: 'time', name: 'Time Travel', maps: [5, 11, 15] },
+  { id: 'show', name: 'Showtime', maps: [8, 16] },
+  { id: 'snow', name: 'Sugar and Snow', maps: [12, 14] }
 ];
 const OWNER = TEST_BUILD;   // in the test version every pack is unlocked. In the store versions packs have to be bought (js/shop.js)
 const ownsPack = id => (OWNER && store.get('an-locked') !== '1') || jget('an-packs', []).includes(id);
@@ -66,18 +68,16 @@ function reward(win, score, record, prev, earned) {
   let found = 0; if (win && planet === FREE[prog.n - 1] && prog.n < FREE.length) { prog.n = prog.n + 1; found = FREE[prog.n - 1]; store.set('an-fresh', String(found)); c += 100; why.push('New planet +100'); }
   c = Math.max(win ? 20 : 5, c); prog.cash = prog.cash + c; return { c, why, found, next: tourPlan(true) };
 }
-/* the way in to the Galaxy Tour. It says when there is a new planet, but not which one is next */
-function paintNext() { const p = tourPlan(), b = $('mnext'); if (!b) return; const fresh = +store.get('an-fresh') === p; b.classList.toggle('new', fresh); b.querySelector('b').textContent = fresh ? 'New planet!' : 'Galaxy Tour'; }
-function galaxyShow() {
-  const n = prog.n, st = prog.stars(), nx = tourPlan(), open = openMaps(), fresh = +store.get('an-fresh'), full = fullDone(), fb = findBest();
+/* every planet and how well you have done on it, for the Planets tab in Goals */
+function planetList() {
+  const n = prog.n, st = prog.stars(), open = openMaps(), fresh = +store.get('an-fresh'), full = fullDone(), fb = findBest();
   let i = 0;
   const item = (cls, col, orb, title, sub, stars = -1) => `<li class="${cls}" style="--c:${col};--i:${i++}"><i class="orb">${orb}</i><div><b>${title}</b><small>${sub}</small></div><span class="gst">${stars > 3 ? '<em class="full">100%</em>' : stars < 0 ? '' : [0, 1, 2].map(k => `<i class="${k < stars ? 'on' : ''}"></i>`).join('')}</span></li>`;
-  const planetRow = p => { const s = full.includes(p) ? 4 : st[p] || 0; return item(p === nx ? 'nx' : '', MAPC[p] || '#fff', '', PNAME(p), fresh === p ? 'Just discovered!' : (p === nx ? 'Next stop. ' : '') + (s > 3 ? '100% mastered' : `Best: ${fb[p] || 0} of 5 ${nameFind(p)}`), s); };
+  const planetRow = p => { const s = full.includes(p) ? 4 : st[p] || 0; return item(fresh === p ? 'nx' : '', MAPC[p] || '#fff', '', PNAME(p), fresh === p ? 'Just discovered!' : s > 3 ? '100% mastered' : `Best: ${fb[p] || 0} of 5 ${nameFind(p)}`, s); };
   const section = (title, tag, on, rows) => `<h3 class="ghead"><span>${title}</span><em class="${on ? 'on' : ''}">${tag}</em></h3><ol>${rows}</ol>`;
   let html = section('Home Galaxy', 'Free', true, FREE.map((p, k) => k < n ? planetRow(p) : item('lock', '#fff', '?', 'Undiscovered', k === n ? `Win on ${PNAME(FREE[n - 1])} to discover` : 'Further out in the galaxy')).join(''));
-  for (const k of PACKS) { const has = ownsPack(k.id); const price = TILL.prices[SKU(k.id)], tag = has ? 'Unlocked' : TILL.busy === SKU(k.id) ? 'One moment…' : price ? `<button class="gbuy" data-id="${k.id}" aria-label="Buy the ${k.name} pack for ${price}">${price}</button>` : 'Locked'; html += section(`${k.name} pack`, tag, has,  k.maps.map(p => has ? planetRow(p) : item('lock', '#fff', LOCK_SVG, PNAME(p), 'In this pack')).join('') + k.soon.map(t => item('lock soon', '#fff', '?', t, 'Coming soon')).join('')); }
-  $('galist').innerHTML = html;
-  $('gasum').textContent = `${open.length} planet${open.length === 1 ? '' : 's'} in your tour · ${open.reduce((a, p) => a + (st[p] || 0), 0)} of ${open.length * 3} stars · ${full.length} at 100%`;
+  for (const k of PACKS) { const has = ownsPack(k.id); html += section(`${k.name} pack`, has ? 'Unlocked' : '<button class="gosee">In the Store</button>', has, k.maps.map(p => has ? planetRow(p) : item('lock', '#fff', LOCK_SVG, PNAME(p), 'In this pack')).join('')); }
+  return `<p class="glnote">${open.length} planet${open.length === 1 ? '' : 's'} open · ${open.reduce((a, p) => a + (st[p] || 0), 0)} of ${open.length * 3} stars · ${full.length} at 100%</p><div class="galist">${html}</div><p class="gahelp">You don't pick where you land. Win on your newest Home planet to discover the next one.</p>`;
 }
 const LOCK_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#cfc8ff" stroke-width="2.6" stroke-linecap="round"/><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#cfc8ff"/></svg>';
 
@@ -172,7 +172,7 @@ const hyper = (() => {
 })();
 let warping = 0;
 const go = (p, train) => { if (warping) return; warping = 1; $('maplist').classList.add('hide'); wakeSound(); chime([392, 494, 587], .07); buzz([20, 30, 40]); note(147, .1, .6, 'sine', .14, 587); hiss(.1, .7, 300, .9, .07, 1500); hyper.go(() => { $('menu').classList.remove('first'); start(p, train); far = 1; tick(1 / 60); }, () => { warping = 0; }); };
-paintCash(); paintNext(); applyLook(); $('mnext').onclick = () => { galaxyShow(); $('galaxy').classList.remove('hide'); $('galaxy').scrollTop = 0; }; $('gaclose').onclick = () => $('galaxy').classList.add('hide'); $('mcash').onclick = () => lockerOpen(); $('mlocker').onclick = () => lockerOpen(); $('lkclose').onclick = lockerClose; $('lkbuy').onclick = lkBuy; for (const b of $('lktabs').children) b.onclick = () => lkShow(b.dataset.t); addEventListener('resize', () => { if (pv && !$('locker').classList.contains('hide')) lkSize(); });
+paintCash(); applyLook(); $('mcash').onclick = () => storeOpen(canShop() ? 'cash' : 'lock'); $('mstore').onclick = () => storeOpen(); $('lkclose').onclick = () => storeClose(); for (const b of $('shtabs').children) b.onclick = () => storeTab(b.dataset.t); $('lkbuy').onclick = lkBuy; for (const b of $('lktabs').children) b.onclick = () => lkShow(b.dataset.t); addEventListener('resize', () => { if (pv && lockerOn()) lkSize(); });
 $('mboard').onclick = () => { $('maplist').classList.add('hide'); $('lbscreen').classList.remove('hide'); $('lbscreen').scrollTop = 0; lbShow(lbTab); };
 $('lbclose').onclick = () => { $('menu').scrollLeft = 0; $('lbscreen').classList.add('hide'); $('lbnamebox').classList.add('hide'); };
 $('lbname').onclick = () => { const box = $('lbnamebox'), inp = $('lbnameinput'); box.classList.toggle('hide'); inp.value = store.get('an-name') || ''; if (!box.classList.contains('hide')) inp.focus(); };
@@ -183,13 +183,13 @@ const armTap = (b, ask, fn) => { if (b.dataset.armed) { clearTimeout(+b.dataset.
 function goMenu() { diaryQuit('went to the menu'); trainOff(); hideLogo(1); mode = 'menu'; aim = null; keys.clear(); stick = null; $('stick').style.opacity = 0; for (const id of ['feed', 'count3']) { const e = $(id); if (e) e.classList.remove('on', 'go', 'show'); } $('feed').textContent = ''; show('menu'); try { window.menuIntro(); } catch {} setTimeout(() => mode === 'menu' && unlockAll(), 900); }
 const showLock = () => { if (!TEST_BUILD) return; $('tlevel').textContent = `Rival level for the next game: ${rivalLevel().toFixed(1)} (-3 gentle, 6 fierce). Players never see this`; $('tlock').textContent = store.get('an-locked') === '1' ? 'Packs: locked' : 'Packs: unlocked'; };
 const openSettings = () => { showLock(); $('setname').value = store.get('an-name') || ''; $('setver').textContent = `Act Natural! · ${BUILD}`; showMute(); $('reportbox').classList.add('hide'); $('setscreen').classList.remove('hide'); $('setscreen').scrollTop = 0; };
-$('mset').onclick = openSettings; $('tpick').onclick = () => { $('setscreen').classList.add('hide'); $('maplist').classList.add('hide'); mapPicker(); }; $('tcash').onclick = () => { prog.cash = prog.cash + 1000; note(392, 0, .15, 'sine', .12); }; $('tall').onclick = () => { prog.n = FREE.length; paintNext(); note(392, 0, .15, 'sine', .12); }; $('psettings').onclick = openSettings; $('tlock').onclick = () => { store.set('an-locked', store.get('an-locked') === '1' ? '' : '1'); jset('an-packs', []); store.set('an-next', ''); showLock(); paintNext(); note(392, 0, .15, 'sine', .12); };
+$('mset').onclick = openSettings; $('tpick').onclick = () => { $('setscreen').classList.add('hide'); $('maplist').classList.add('hide'); mapPicker(); }; $('tcash').onclick = () => { prog.cash = prog.cash + 1000; note(392, 0, .15, 'sine', .12); }; $('tall').onclick = () => { prog.n = FREE.length; note(392, 0, .15, 'sine', .12); }; $('psettings').onclick = openSettings; $('tlock').onclick = () => { store.set('an-locked', store.get('an-locked') === '1' ? '' : '1'); jset('an-packs', []); store.set('an-next', ''); showLock(); note(392, 0, .15, 'sine', .12); };
 $('setclose').onclick = () => $('setscreen').classList.add('hide');
 $('pmenu').onclick = () => armTap($('pmenu'), 'Tap to quit', goMenu);
 $('restart').onclick = () => armTap($('restart'), 'Tap again to restart', () => { show(''); start(planet, training); });
 $('endmenu').onclick = goMenu;
 $('setnamesave').onclick = () => { const c = $('setname').value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (c.length < 2) { $('setname').focus(); return; } vet(c, $('setname'), () => { store.set('an-name', c); $('setname').value = c; const b = $('setnamesave'); b.textContent = 'Saved!'; setTimeout(() => b.textContent = 'Save', 1400); for (const n of Object.keys(PlanetSim.PLANETS)) { const v = bestOf(+n); if (v > 0) lbSubmit(+n, v).catch(() => {}); } }); };
-$('resetall').onclick = () => armTap($('resetall'), 'Sure?', () => { try { for (const k of Object.keys(localStorage)) if (/^(planet-best|planet-held|an-best-|an-games|an-wins|an-streak|an-bosses|an-cash|an-own|an-wear|an-tut|an-tour|an-free|an-locked|an-stars|an-played|an-fresh|an-next|an-last|an-day|an-stats|an-mis|an-ach|an-new|an-code|an-peak|an-three|an-finds|an-full|an-lvl|an-run|an-live|an-show|an-log|an-setup)/.test(k)) localStorage.removeItem(k); } catch {} diaryClear(); applyLook(); paintCash(); paintNext(); const b = $('resetall'); b.textContent = 'Done'; setTimeout(() => b.textContent = 'Reset', 1600); });
+$('resetall').onclick = () => armTap($('resetall'), 'Sure?', () => { try { for (const k of Object.keys(localStorage)) if (/^(planet-best|planet-held|an-best-|an-games|an-wins|an-streak|an-bosses|an-cash|an-own|an-wear|an-tut|an-tour|an-free|an-locked|an-stars|an-played|an-fresh|an-next|an-last|an-day|an-stats|an-mis|an-ach|an-new|an-code|an-peak|an-three|an-finds|an-full|an-lvl|an-run|an-live|an-show|an-log|an-setup)/.test(k)) localStorage.removeItem(k); } catch {} diaryClear(); applyLook(); paintCash(); const b = $('resetall'); b.textContent = 'Done'; setTimeout(() => b.textContent = 'Reset', 1600); });
 function copyOut(txt, b, box) { box.value = txt; const done = () => { b.textContent = 'Copied! Paste it into the chat'; }; const fall = () => { box.classList.remove('hide'); box.focus(); box.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} b.textContent = ok ? 'Copied! Paste it into the chat' : 'Press and hold the text to copy it'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fall); else fall(); }
 $('report').onclick = () => copyOut(report(), $('report'), $('reportbox'));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); restSound(); } else wakeSound(); });

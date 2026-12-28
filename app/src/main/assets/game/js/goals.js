@@ -89,6 +89,8 @@ function goalsPaint() {
   const L = $('gllist'), s = stats();
   if (glTab === 'mis') {
     L.innerHTML = '<p class="glnote">Three new missions every day</p>' + missions().list.map(q => { const M = MISSIONS[q.id]; return `<div class="glrow${q.done ? ' done' : ''}"><div><b>${M.text}</b>${bar(q.have, M.need)}<small>${q.done ? 'Done!' : `${fmt(q.have)} / ${fmt(M.need)}`}</small></div><em>${q.done ? '✓' : CASH_SVG + M.pay}</em></div>`; }).join('');
+  } else if (glTab === 'pla') {
+    L.innerHTML = planetList(); for (const b of L.querySelectorAll('.gosee')) b.onclick = () => { $('goalsp').classList.add('hide'); storeOpen('maps'); };
   } else if (glTab === 'ach') {
     const got = jget('an-ach', []);
     L.innerHTML = `<p class="glnote">${got.length} of ${AWARDS.length} earned</p>` + [...AWARDS].map(a => [a, got.includes(a.id) ? -1 : Math.min(1, a.have(s) / a.need)]).sort((a, b) => b[1] - a[1]).map(q => q[0]).map(a => { const done = got.includes(a.id), have = Math.min(a.need, a.have(s)); return `<div class="glrow${done ? ' done' : ''}"><div><b>${a.name}</b><span>${a.text}</span>${done || a.need === 1 ? '' : bar(have, a.need) + `<small>${fmt(have)} / ${fmt(a.need)}</small>`}</div><em>${done ? '✓' : CASH_SVG + fmt(a.pay)}</em></div>`; }).join('');
@@ -99,7 +101,7 @@ function goalsPaint() {
   }
 }
 function goalsOpen() { awardCheck(); $('goalsp').classList.remove('hide'); $('goalsp').scrollTop = 0; store.set('an-new', '0'); paintGoalDot(); paintCash(); goalsPaint(); }
-$('mgoals').onclick = goalsOpen; $('glclose').onclick = () => $('goalsp').classList.add('hide'); for (const b of $('gltabs').children) b.onclick = () => { glTab = b.dataset.t; goalsPaint(); };
+$('mgoals').onclick = goalsOpen; $('glclose').onclick = () => $('goalsp').classList.add('hide'); for (const b of $('gltabs').children) b.onclick = () => { glTab = b.dataset.t; goalsPaint(); $('goalsp').scrollTop = 0; };
 
 /* ---------- online backup: a long random code is the only key to your save ---------- */
 const SAVED = /^(planet-best|planet-held|an-)/, OURS = /^an-(code|packs|paid|bought|live|log)$/, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

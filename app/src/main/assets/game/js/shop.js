@@ -1,4 +1,4 @@
-// map packs and Space Cash for real money, and the small print. The phone's own store takes the payment: this file only asks for it and listens for the answer
+// the Store page with its three tabs, map packs and Space Cash for real money, and the small print. The phone's own store takes the payment: this file only asks for it and listens for the answer
 /* ---------- where people can reach you ---------- */
 const CONTACT = { email: '', policy: 'https://henryosmith.github.io/act-natural/privacy.html', link: '' };      // link: your store page, added to what people share. The email shows in Settings once it is filled in
 
@@ -24,8 +24,8 @@ function pretend(what, id) {
 }
 const packsOwned = () => jget('an-packs', []);
 function repaintShop() {
-  if (!$('galaxy').classList.contains('hide')) galaxyShow(); if (!$('cashshop').classList.contains('hide')) cashPaint(); if (lkSel) lkPaint();
-  for (const id of ['ganote', 'csnote']) { $(id).textContent = TILL.note; $(id).classList.toggle('hide', !TILL.note); }
+  if ($('locker').classList.contains('hide')) return; if (stTab === 'lock') lkPaint(); else if (stTab === 'maps') mapsPaint(); else cashPaint();
+  $('shnote').textContent = TILL.note; $('shnote').classList.toggle('hide', !TILL.note || stTab === 'lock');
 }
 const cheer = () => { sfx('buy', { line: 'big' }); tune('bell', [784, 988, 1175, 1568], .08, -2, { after: .15 }); confetti(120, .3); buzz([30, 30, 80]); };
 /* the app calls this with what happened */
@@ -34,15 +34,15 @@ window.appEvent = e => {
   if (e.type.startsWith('ad')) return adEvent(e);
   if (e.type === 'products') for (const p of e.items) TILL.prices[p.id] = p.price;
   else if (e.type === 'owned') {                              // every pack this store account has paid for. A refunded one drops off the list
-    const had = packsOwned(), now = mine(e.ids), hats = Object.keys(HATSKU).filter(k => e.ids.includes(k)).map(k => HATSKU[k]), hatsHad = jget('an-bought', []); jset('an-packs', now); jset('an-bought', hats); if (hatsHad.some(h => !hats.includes(h))) applyLook(); if (had.join() !== now.join()) { store.set('an-next', ''); paintNext(); }
+    const had = packsOwned(), now = mine(e.ids), hats = Object.keys(HATSKU).filter(k => e.ids.includes(k)).map(k => HATSKU[k]), hatsHad = jget('an-bought', []); jset('an-packs', now); jset('an-bought', hats); if (hatsHad.some(h => !hats.includes(h))) applyLook(); if (had.join() !== now.join()) store.set('an-next', '');
     if (TILL.busy === 'restore') { TILL.busy = ''; TILL.note = now.length + hats.length ? `Restored: ${[...now.map(id => PACKS.find(k => k.id === id).name), ...hats.map(h => HATS[h].name)].join(', ')}` : 'Nothing to restore on this store account'; }
   }
   else if (e.type === 'bought') {
-    const [id] = mine([e.id]), hat = HATSKU[e.id]; TILL.busy = ''; if (hat && !paidFor(hat)) { const had = has('hat', hat); jset('an-bought', [...jget('an-bought', []), hat]); TILL.note = ''; if (!had) { jset('an-show', [...jget('an-show', []), 'hat:' + hat]); unlockAll(); } } if (id && !packsOwned().includes(id)) { const k = PACKS.find(q => q.id === id); jset('an-packs', [...packsOwned(), id]); store.set('an-fresh', String(k.maps[0])); store.set('an-next', ''); paintNext(); TILL.note = `${k.name} pack unlocked! ${PNAME(k.maps[0])} is your next stop`; cheer(); }
+    const [id] = mine([e.id]), hat = HATSKU[e.id]; TILL.busy = ''; if (hat && !paidFor(hat)) { const had = has('hat', hat); jset('an-bought', [...jget('an-bought', []), hat]); TILL.note = ''; if (!had) { jset('an-show', [...jget('an-show', []), 'hat:' + hat]); unlockAll(); } } if (id && !packsOwned().includes(id)) { const k = PACKS.find(q => q.id === id); jset('an-packs', [...packsOwned(), id]); store.set('an-fresh', String(k.maps[0])); store.set('an-next', ''); TILL.note = `${k.name} pack unlocked! ${PNAME(k.maps[0])} is your next stop`; cheer(); }
   }
   else if (e.type === 'cash') {                               // each payment has its own token, so one payment can only ever pay out once. 'spent' tells the store it was delivered
     const k = CASHPACKS.find(q => q.id === e.id), paid = jget('an-paid', []); TILL.busy = '';
-    if (k && !paid.includes(e.token)) { prog.cash = prog.cash + k.n; jset('an-paid', [...paid.slice(-60), e.token]); TILL.note = `${fmt(k.n)} Space Cash added!`; cheer(); if (lkSel) lkPaint(); autoBackup(); }
+    if (k && !paid.includes(e.token)) { prog.cash = prog.cash + k.n; jset('an-paid', [...paid.slice(-60), e.token]); TILL.note = `${fmt(k.n)} Space Cash added!`; cheer(); autoBackup(); }
     if (k) appAsk('spent', e.token);
   }
   else if (e.type === 'pending') { TILL.busy = ''; TILL.note = 'Your payment is still going through. You get it as soon as it clears'; }
@@ -52,18 +52,30 @@ window.appEvent = e => {
 };
 function buy(id) { if (TILL.busy) return; TILL.busy = id; TILL.note = ''; repaintShop(); if (!appAsk('buy', id)) window.appEvent({ type: 'failed' }); }
 const refresh = () => { TILL.note = ''; if (canShop() && !Object.keys(TILL.prices).length) appAsk('load'); };
-$('galist').addEventListener('click', e => { const b = e.target.closest('.gbuy'); if (b) buy(SKU(b.dataset.id)); });
-$('garestore').onclick = () => { if (TILL.busy) return; TILL.busy = 'restore'; TILL.note = 'Checking with the store…'; repaintShop(); if (!appAsk('restore')) window.appEvent({ type: 'failed' }); };
-$('garestore').classList.toggle('hide', !canShop()); $('mnext').addEventListener('click', () => { refresh(); repaintShop(); });
+$('shrestore').onclick = () => { if (TILL.busy) return; TILL.busy = 'restore'; TILL.note = 'Checking with the store…'; repaintShop(); if (!appAsk('restore')) window.appEvent({ type: 'failed' }); };
+$('shrestore').classList.toggle('hide', !canShop());
 
-/* ---------- Get Space Cash ---------- */
-function cashPaint() {
-  $('cslist').innerHTML = CASHPACKS.map(k => { const price = TILL.prices[k.id]; return `<div class="srow cs"><span class="cspile">${CASH_SVG}</span><b>${fmt(k.n)}</b>${TILL.busy === k.id ? '<em>One moment…</em>' : price ? `<button class="gbuy" data-id="${k.id}" aria-label="Buy ${fmt(k.n)} Space Cash for ${price}">${price}</button>` : '<em>Not available</em>'}</div>`; }).join('');
+/* ---------- the Store: Locker, Maps and Space Cash ---------- */
+let stTab = 'lock';
+const PACKLOOK = { mega: ['#2f6bff,#6a2fff', 'One giant planet with six districts'], horror: ['#3a1a5c,#c2461f'], neon: ['#2a1580,#d02a9a'], time: ['#5a4a1f,#c98a2f'], show: ['#7a1038,#ff7a3d'], snow: ['#2f9ae8,#ff86c4'] };
+const listed = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const priceTag = (id, key, what) => { const price = TILL.prices[id]; return TILL.busy === id ? '<em>One moment…</em>' : price ? `<button class="gbuy" data-id="${key}" aria-label="Buy ${what} for ${price}">${price}</button>` : '<em>Not available</em>'; };
+function mapsPaint() {
+  $('pklist').innerHTML = PACKS.map(k => { const [col, text] = PACKLOOK[k.id]; return `<div class="pk" style="--g:${col}"><div class="pkp n${k.maps.length}">${k.maps.map(p => `<img src="store/p${p}.webp" alt="">`).join('')}</div><img class="pkl" src="store/${k.id}.webp" alt="${k.name} pack"><small>${text || listed(k.maps.map(PNAME)).replace('War 2', 'War\u00a02')}</small>${ownsPack(k.id) ? '<em class="got">Owned</em>' : priceTag(SKU(k.id), k.id, `the ${k.name} pack`)}</div>`; }).join('');
 }
-function cashOpen() { refresh(); $('cashshop').classList.remove('hide'); $('cashshop').scrollTop = 0; paintCash(); repaintShop(); }
+function cashPaint() {
+  const pile = n => `<div class="pile n${n}">${CASH_SVG.repeat(n)}</div>`;
+  $('cslist').innerHTML = CASHPACKS.map((k, i) => `<div class="cs">${i === CASHPACKS.length - 1 ? '<u>Best value</u>' : ''}${pile([1, 4, 9][i])}<b>${fmt(k.n)}</b>${priceTag(k.id, k.id, fmt(k.n) + ' Space Cash')}</div>`).join('');
+}
+function storeTab(t) {
+  stTab = t; TILL.note = ''; for (const b of $('shtabs').children) b.classList.toggle('on', b.dataset.t === t); for (const [id, k] of [['shlock', 'lock'], ['shmaps', 'maps'], ['shcash', 'cash']]) $(id).classList.toggle('hide', k !== t);
+  if (t === 'lock') { lkShow(lkTab); if (!pv.raf) pv.raf = requestAnimationFrame(lkLoop); } repaintShop(); $('locker').scrollTop = 0;
+}
+function storeOpen(t = 'lock') { $('locker').classList.remove('hide'); paintCash(); refresh(); lkSel = wear(); lkTab = 'hat'; storeTab(t); }
+function storeClose() { $('locker').classList.add('hide'); lkSel = null; TILL.note = ''; }
+$('pklist').addEventListener('click', e => { const b = e.target.closest('.gbuy'); if (b) buy(SKU(b.dataset.id)); });
 $('cslist').addEventListener('click', e => { const b = e.target.closest('.gbuy'); if (b) buy(b.dataset.id); });
-$('csclose').onclick = () => { $('cashshop').classList.add('hide'); TILL.note = ''; };
-$('cashadd').classList.toggle('plain', !canShop()); $('cashadd').onclick = () => canShop() && cashOpen();
+$('cashadd').classList.toggle('plain', !canShop()); $('cashadd').onclick = () => canShop() && storeTab('cash');
 
 /* ---------- the small print in Settings ---------- */
 if (!TEST_BUILD) $('testing').remove();

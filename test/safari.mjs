@@ -16,5 +16,5 @@ for (const p of maps) {
   if (got.fail) say(`map ${p}: ${got.fail}`); else if (got.errs.length || got.mode !== 'play') say(`map ${p}: ${JSON.stringify(got)}`); else console.log('ok   map ' + p, got.count);
   if (bad > 4) break;
 }
-for (const id of ['mset', 'mlocker', 'mgoals', 'mlead', 'mnext']) await page.evaluate(id => { game.halt(); show('menu'); mode = 'menu'; document.getElementById(id)?.click(); }, id);
+for (const id of ['mset', 'mstore', 'shb-maps', 'shb-cash', 'mgoals', 'mlead']) await page.evaluate(id => { game.halt(); show('menu'); mode = 'menu'; document.getElementById(id)?.click(); }, id);
 await browser.close(); server.close(); console.log(bad ? bad + ' problems' : 'all good in Safari'); process.exit(bad ? 1 : 0);

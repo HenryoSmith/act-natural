@@ -1,4 +1,4 @@
-// everything in the Locker: hats, coats, masks, ship skins and trails, with their prices and shapes. The screen itself is in locker.js
+// everything in the Locker: hats, coats, masks, ship skins and trails, with their prices and shapes. The Locker tab itself is in locker.js
 /* price: bought with Space Cash. earn: yours after winning on that planet with all three stars, need times over. The Crown: that many wins in a row, or real money */
 const CROWNRUN = 8;      // it sounds low, but the other crews get better with every win: about 180 games for a very good player, 300 to 450 for most
 const TIER = ['Default', 'Common', 'Rare', 'Legendary'], TIERC = ['#8f86c8', '#3fc8ff', '#b26bff', '#ffc81f'];

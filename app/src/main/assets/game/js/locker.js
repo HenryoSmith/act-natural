@@ -1,4 +1,4 @@
-// the Locker screen, and keeping count of what you own, earn and wear. The items themselves are in gear.js
+// the Locker tab of the Store, and keeping count of what you own, earn and wear. The items themselves are in gear.js
 /* ---------- keeping count ---------- */
 const countOf = k => +store.get(k) || 0, paidFor = id => jget('an-bought', []).includes(id);
 /* three-star wins on each planet. A star count from before this rule existed is worth one of them */
@@ -48,7 +48,7 @@ function trailStep(dt) {
   trailM.count = n; trailM.instanceMatrix.needsUpdate = trailM.instanceColor.needsUpdate = true;
 }
 
-/* ---------- the Locker screen ---------- */
+/* ---------- the Locker tab ---------- */
 let pv = null, lkSel = null, lkTab = 'hat', thumbs = {};
 function preview() {
   if (pv) return pv; const cv = $('lkcv'), r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setClearColor(0x000000, 0);
@@ -80,7 +80,7 @@ function lkShowLook() {
   else if (lkTab === 'mask') { p.cm.position.set(1, 2.7, 5); p.cm.lookAt(0, 1.85, 0); }
   else { const g = glue(coatParts(COATS.classic.c)); aim3(p.cm, g, 4.6, .05); g.dispose(); p.mesh.geometry.computeBoundingBox(); const tall = Math.max(0, p.mesh.geometry.boundingBox.max.y - 3), far = 1 + tall * .3; p.cm.position.x *= far; p.cm.position.z *= far; p.cm.position.y = p.cm.position.y * far + .25; p.cm.lookAt(0, 1.3 + tall * .42, 0); }      // step back for a tall hat
 }
-function lkLoop(now) { if (!pv || $('locker').classList.contains('hide')) { if (pv) pv.raf = 0; return; } pv.raf = requestAnimationFrame(lkLoop); const t = now / 1000; pv.mesh.rotation.y = Math.sin(t * .6) * (lkTab === 'trail' ? .25 : .55); pv.mesh.position.y = lkTab === 'ship' ? Math.sin(t * 2) * .12 : Math.abs(Math.sin(t * 2.2)) * .04; pvRender(); }
+function lkLoop(now) { if (!pv || !lockerOn()) { if (pv) pv.raf = 0; return; } pv.raf = requestAnimationFrame(lkLoop); const t = now / 1000; pv.mesh.rotation.y = Math.sin(t * .6) * (lkTab === 'trail' ? .25 : .55); pv.mesh.position.y = lkTab === 'ship' ? Math.sin(t * 2) * .12 : Math.abs(Math.sin(t * 2.2)) * .04; pvRender(); }
 function lkPaint() {
   const list = SHOP[lkTab], w = wear(), cur = lkSel[lkTab];
   for (const b of $('lktabs').children) { const on = b.dataset.t === lkTab; b.classList.toggle('on', on); b.classList.toggle('soft', !on); }
@@ -94,9 +94,8 @@ function lkPaint() {
 function lkShow(tab) { lkTab = tab; makeThumbs(tab); lkSize(); lkShowLook(); lkPaint(); $('lkgrid').scrollTop = 0; }
 function lkBuy() {
   const it = SHOP[lkTab][lkSel[lkTab]], id = lkSel[lkTab];
-  if (!has(lkTab, id)) { if (it.earn) return; if (it.sku) return buy(it.sku); if (prog.cash < it.price) return canShop() && cashOpen(); prog.cash = prog.cash - it.price; diaryNote(`bought ${it.name || id} (${lkTab})`); jset('an-own', [...own(), keyOf(lkTab, id)]); chime([784, 988, 1175, 1568], .07, .18); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
+  if (!has(lkTab, id)) { if (it.earn) return; if (it.sku) return buy(it.sku); if (prog.cash < it.price) return canShop() && storeTab('cash'); prog.cash = prog.cash - it.price; diaryNote(`bought ${it.name || id} (${lkTab})`); jset('an-own', [...own(), keyOf(lkTab, id)]); chime([784, 988, 1175, 1568], .07, .18); buzz([20, 30, 60]); const st = $('lkstage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
   const w = wear(); w[lkTab] = id; jset('an-wear', w); applyLook(); lkPaint(); awardCheck(); paintCash(); paintGoalDot(); autoBackup();
   if (lkTab === 'hat' && store.get('an-name')) lbHat();
 }
-function lockerOpen() { const L = $('locker'); L.classList.remove('hide'); paintCash(); refresh(); lkSel = wear(); lkShow('hat'); if (!pv.raf) pv.raf = requestAnimationFrame(lkLoop); }
-function lockerClose() { $('locker').classList.add('hide'); lkSel = null; }
+const lockerOn = () => !$('locker').classList.contains('hide') && stTab === 'lock';

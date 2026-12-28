@@ -96,13 +96,21 @@ await test('the music picks up as the round goes on, and has its own switch', as
   await page.evaluate(() => { setMute(false); setMusic(true); }); await until('visitors-3', 45); await page.evaluate(() => { clearInterval(window.holdClock); goMenu(); }); await until('visitors-0', 20);
 });
 await test('menus open and stay on screen', async page => {
-  for (const [open, panel, close] of [['mset', 'settings', 'setclose'], ['mlocker', 'locker', 'lkclose'], ['mboard', 'board', 'lbclose'], ['mnext', 'galaxy', 'gaclose'], ['mgoals', 'goalsp', 'glclose'], ['mhow', 'how to play', 'hoclose']]) {
+  for (const [open, panel, close] of [['mset', 'settings', 'setclose'], ['mstore', 'store', 'lkclose'], ['mcash', 'space cash', 'lkclose'], ['mboard', 'board', 'lbclose'], ['mgoals', 'goals', 'glclose'], ['mhow', 'how to play', 'hoclose']]) {
     await page.evaluate(id => document.getElementById(id).click(), open);
     await page.waitForTimeout(600);
     const wide = await page.evaluate(() => document.scrollingElement.scrollWidth);
     check(wide <= 390, `${panel} is wider than the screen (${wide}px)`);
     await page.evaluate(id => document.getElementById(id).click(), close);
   }
+  /* the Store: every pack has its logo and planets, the three cash packs are there, and nothing hangs over an edge. The planets are in Goals */
+  await page.evaluate(() => { document.getElementById('mstore').click(); document.getElementById('shb-maps').click(); }); await page.waitForTimeout(900);
+  const maps = await page.evaluate(() => ({ n: document.querySelectorAll('.pk').length, broken: [...document.querySelectorAll('.pk img')].filter(i => !i.naturalWidth).map(i => i.getAttribute('src')), over: [...document.querySelectorAll('.pk small')].filter(e => e.getBoundingClientRect().right > e.parentElement.querySelector('.gbuy,em').getBoundingClientRect().left + 2 || e.scrollHeight > 40).map(e => e.textContent), same: !document.getElementById('shlock').offsetHeight }));
+  check(maps.n === 6 && !maps.broken.length && !maps.over.length && maps.same, 'the Maps tab is wrong: ' + JSON.stringify(maps));
+  check(await page.evaluate(() => { document.getElementById('cashadd').click(); return document.querySelectorAll('.cs .gbuy').length === 3 && !document.getElementById('shmaps').offsetHeight; }), 'the Space Cash tab should have three packs');
+  await page.evaluate(() => { document.getElementById('lkclose').click(); store.set('an-locked', '1'); document.getElementById('mgoals').click(); document.querySelector('#gltabs [data-t=pla]').click(); });
+  check(await page.evaluate(() => document.querySelectorAll('.galist li').length) === PLANETS.length, 'the Planets tab should list every planet'); check(await page.evaluate(() => { const t = document.getElementById('gltabs'); return t.scrollWidth <= t.clientWidth + 1 && [...t.children].every(b => b.scrollWidth <= b.clientWidth + 1); }), 'the Goals tabs do not fit');
+  check(await page.evaluate(() => { document.querySelector('.gosee').click(); const ok = document.getElementById('goalsp').classList.contains('hide') && !!document.getElementById('shmaps').offsetHeight; document.getElementById('lkclose').click(); store.set('an-locked', ''); return ok; }), 'In the Store should open the Maps tab');
   /* the test version's map list: every planet is on it and can be reached */
   await page.evaluate(() => { document.getElementById('mset').click(); document.getElementById('tpick').click(); });
   const picker = await page.evaluate(() => { const L = document.getElementById('maplist'), r = L.getBoundingClientRect(), b = [...L.querySelectorAll('button')]; return { top: r.top, over: r.bottom - innerHeight, n: b.length - 1, wide: b.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent) }; });
@@ -128,7 +136,7 @@ for (const planet of PLANETS) await test(`map ${planet} plays through to the res
 });
 
 await test('every locker item can be worn and played with', async page => {
-  await page.evaluate(() => { localStorage.setItem('an-cash', '9999999'); localStorage.setItem('an-tut', '1'); localStorage.setItem('an-three', JSON.stringify({ 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10, 7: 10, 8: 10 })); localStorage.setItem('an-runbest', '15'); document.getElementById('mlocker').click(); });
+  await page.evaluate(() => { localStorage.setItem('an-cash', '9999999'); localStorage.setItem('an-tut', '1'); localStorage.setItem('an-three', JSON.stringify({ 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10, 7: 10, 8: 10 })); localStorage.setItem('an-runbest', '15'); document.getElementById('mstore').click(); });
   const wide = await page.evaluate(() => { for (const tab of document.querySelectorAll('#lktabs button')) { tab.click(); const ids = [...document.querySelectorAll('#lkgrid [data-id]')].map(b => b.dataset.id); for (const id of ids) { document.querySelector(`#lkgrid [data-id="${id}"]`).click(); document.getElementById('lkbuy').click(); if (!document.querySelector(`#lkgrid [data-id="${id}"]`).classList.contains('worn')) throw new Error('could not wear ' + tab.dataset.t + ' ' + id); } } return document.scrollingElement.scrollWidth; });
   check(wide <= 390, `locker is wider than the screen (${wide}px)`);
   await page.evaluate(() => { document.getElementById('lkclose').click(); const G = window.game; G.halt(); G.choose(1); G.start(); });
@@ -162,7 +170,7 @@ await test('a planet is only 100% mastered by doing everything in one game', asy
   const four = await go(4); check(!four.full.length && four.best === 4 && four.shown === 4 && four.all === 5 && four.count === '4/5', 'four of five should not be 100%: ' + JSON.stringify(four));
   const five = await go(5); check(five.full.join() === '1' && five.best === 5 && five.shown === 5, 'all five with a win, the halls and a crew should be 100%: ' + JSON.stringify(five));
   await page.waitForFunction(() => /100% mastered/.test(document.getElementById('prize').innerText), null, { timeout: 60000 });
-  check(await page.evaluate(() => { galaxyShow(); return document.querySelector('#galist .full')?.textContent === '100%'; }), 'the planet has no 100% badge');
+  check(await page.evaluate(() => { glTab = 'pla'; goalsPaint(); return document.querySelector('.galist .full')?.textContent === '100%'; }), 'the planet has no 100% badge');
 });
 await test('long-term awards: anything already done is paid once when they arrive, and the list fits', async page => {
   await page.evaluate(() => { for (const [k, v] of Object.entries({ 'an-games': '95', 'an-wins': '70', 'an-cash': '1000', 'an-ach': '["first","overlord"]', 'an-stats': JSON.stringify({ hyp: 64249, crews: 137, halls: 174, mega: 62, streak: 15 }) })) localStorage.setItem(k, v); }); await page.reload(); await page.waitForFunction(() => window.game && !document.getElementById('boot'), null, { timeout: 60000 });
@@ -171,12 +179,13 @@ await test('long-term awards: anything already done is paid once when they arriv
   const wide = await page.evaluate(() => { document.getElementById('mgoals').click(); document.querySelector('#gltabs [data-t=ach]').click(); const L = document.getElementById('gllist'); return { rows: L.querySelectorAll('.glrow').length, over: [...L.querySelectorAll('.glrow')].some(e => e.scrollWidth > e.clientWidth + 1), page: document.documentElement.scrollWidth }; });
   check(wide.rows === a.all && !wide.over && wide.page <= 390, 'the awards list does not fit: ' + JSON.stringify(wide));
 });
-await test('the Goals button is clear of the logo and the other buttons', async page => {
-  for (const [width, height] of [[360, 640], [360, 780], [390, 844], [412, 915]]) {
+await test('the home screen buttons are clear of the logo, the character and each other', async page => {
+  for (const [width, height] of [[320, 568], [360, 640], [360, 780], [390, 844], [412, 915]]) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(2500);
     const hits = await page.evaluate(() => {
-      const ids = ['mgoals', 'mhow', 'logo', 'mset', 'mlocker', 'mboard', 'mplay', 'mnext'], box = ids.map(id => [id, document.getElementById(id).getBoundingClientRect()]), out = [];
-      for (let i = 0, j = 1; j < box.length; j++) { if (box[j][0] === 'mgoals') continue; const [a, p] = box[i], [b, q] = box[j]; if (p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) out.push(a + ' over ' + b); }
+      const ids = ['mstore', 'mgoals', 'mboard', 'mplay', 'mset', 'logo', 'hero', 'mhow'], box = ids.map(id => [id, document.getElementById(id).getBoundingClientRect()]), out = [];
+      const h = document.getElementById('hero').getBoundingClientRect(); if (Math.abs((h.left + h.right) / 2 - innerWidth / 2) > 9) out.push('the character is not in the middle');
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < box.length; j++) { const [a, p] = box[i], [b, q] = box[j]; if (p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) out.push(a + ' over ' + b); }
       return out;
     });
     check(!hits.length, `at ${width}x${height}: ${hits.join(', ')}`);
@@ -187,10 +196,10 @@ await test('the Goals button is clear of the logo and the other buttons', async 
 await test('a map pack and Space Cash can be bought, each payment pays out once, and a refund takes the pack back', async page => {
   await page.evaluate(() => { store.set('an-tut', '1'); store.set('an-locked', '1'); store.set('an-cash', '100'); });
   check(await page.evaluate(() => !openMaps().includes(7)), 'a locked pack should not be in the tour');
-  await page.waitForFunction(() => TILL.prices.pack_horror); await page.click('#mnext'); await page.click('.gbuy[data-id=horror]'); await page.waitForFunction(() => openMaps().includes(7) && openMaps().includes(13), null, { timeout: 5000 }); await page.click('#gaclose');
-  await page.click('#mlocker'); await page.evaluate(() => document.querySelector('#lkgrid [data-id=party]').click()); await page.click('#lkbuy'); await page.click('.gbuy[data-id=cash_small]'); await page.waitForFunction(() => prog.cash === 5100, null, { timeout: 5000 });
+  await page.waitForFunction(() => TILL.prices.pack_horror); await page.click('#mstore'); await page.click('#shb-maps'); await page.click('.gbuy[data-id=horror]'); await page.waitForFunction(() => openMaps().includes(7) && openMaps().includes(13), null, { timeout: 5000 }); check(await page.evaluate(() => document.querySelectorAll('.pk .got').length) === 1, 'the pack does not say Owned');
+  await page.click('#shb-lock'); await page.evaluate(() => document.querySelector('#lkgrid [data-id=party]').click()); await page.click('#lkbuy'); await page.click('.gbuy[data-id=cash_small]'); await page.waitForFunction(() => prog.cash === 5100, null, { timeout: 5000 });
   check(await page.evaluate(() => { const t = jget('an-paid', [])[0]; appEvent({ type: 'cash', id: 'cash_small', token: t }); return prog.cash; }) === 5100, 'the same payment paid out twice');
-  await page.click('#csclose'); await page.click('#lkbuy'); check(await page.evaluate(() => has('hat', 'party') && prog.cash === 100), 'could not spend what was bought');
+  await page.click('#shb-lock'); await page.click('#lkbuy'); check(await page.evaluate(() => has('hat', 'party') && prog.cash === 100), 'could not spend what was bought');
   check(await page.evaluate(() => { appEvent({ type: 'owned', ids: [] }); return !openMaps().includes(7); }), 'a refunded pack should lock again');
   check(await page.evaluate(() => !/an-packs|an-paid/.test(saveData())), 'paid packs should not be in a backup code');
 });
@@ -206,7 +215,7 @@ await test('hats have to be earned the hard way, get their own show after the ga
   check(await page.evaluate(() => jget('an-show', []).length === 0 && countOf('an-run') === 8 && threes()[1] === 5), 'the counts are wrong after the game');
   await page.evaluate(() => { store.set('an-live', '1'); }); check(await page.evaluate(() => runNow()) === 0, 'quitting a game should end the run');
   await page.evaluate(() => { store.set('an-runbest', '0'); goMenu(); }); check(await page.evaluate(() => !has('hat', 'crown') && wear().hat === 'none'), 'the Crown should be locked again');
-  await page.waitForTimeout(300); await page.click('#mlocker'); await page.waitForFunction(() => TILL.prices.hat_crown); await page.evaluate(() => { lkPaint(); document.querySelector('#lkgrid [data-id=crown]').click(); }); await page.click('#lkbuy'); await page.waitForFunction(() => document.getElementById('unlock').classList.contains('worn'), null, { timeout: 40000 }); await page.waitForTimeout(700); await page.click('#ulwear'); check(await page.evaluate(() => wear().hat) === 'crown', 'the Crown was paid for but not given');
+  await page.waitForTimeout(300); await page.click('#mstore'); await page.waitForFunction(() => TILL.prices.hat_crown); await page.evaluate(() => { lkPaint(); document.querySelector('#lkgrid [data-id=crown]').click(); }); await page.click('#lkbuy'); await page.waitForFunction(() => document.getElementById('unlock').classList.contains('worn'), null, { timeout: 40000 }); await page.waitForTimeout(700); await page.click('#ulwear'); check(await page.evaluate(() => wear().hat) === 'crown', 'the Crown was paid for but not given');
   check(await page.evaluate(() => { appEvent({ type: 'owned', ids: ['hat_crown'] }); const kept = wear().hat; appEvent({ type: 'owned', ids: [] }); return kept + ' ' + wear().hat; }) === 'crown none', 'a refund should take the Crown back'); check(await page.evaluate(() => !/an-bought/.test(saveData())), 'a paid Crown should not be in a backup code');
 });
 await test('the store version has no test tools and gives nothing away', async page => {
