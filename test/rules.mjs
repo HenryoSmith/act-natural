@@ -75,17 +75,18 @@ for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) {
   } catch (e) { bad.push(`planet ${p}: ${e.message}`); }
   if (bad.length) { failed++; console.log('FAIL the hidden five: ' + bad.join('; ')); } else console.log(`ok   ${seen} hidden things can be walked to and ${rides} are collected by riding`);
 }
-/* a fair opening: at the hardest level nobody outruns you in the first two minutes. And once every town hall is yours, the other crews still have somewhere to take their people */
+/* everyone plays by the same rules: at the hardest level no crew ever moves faster than you would at its size, all round long, and one person is worth one to everybody. And once every town hall is yours, the other crews still have somewhere to take their people */
 {
   const bad = []; let fast = 0, fed = 0;
   for (const p of [1, 9]) try {
     const S = PlanetSim.create(8, { planet: p, level: 6 }), me = S.swarms[1], T = S.TUNE; S.auto = bot(S, 1); const crews = S.swarms.filter(w => w && w.id > 1 && w.id < 8);
-    for (let i = 0; i < 60 * 100; i++) { S.step(1 / 60); S.events.length = 0; const you = (T.speed - T.sizeSlow * Math.min(1, me.count / 400)) * T.slow * (1 + T.boost * (me.spd || 0)) * T.gait; for (const w of crews) if (w.alive && !(w.rush > 0) && !S.belts.length) fast = Math.max(fast, w.speed / you); }
+    const check = () => { for (const w of crews) if (w.alive && !(w.rush > 0) && !S.belts.length) fast = Math.max(fast, w.speed / ((T.speed - T.sizeSlow * Math.min(1, w.count / 400)) * T.slow * (1 + T.boost * (w.spd || 0)) * T.gait * (S.rush ? T.rush.speed : 1))); };
+    for (let i = 0; i < 60 * 100; i++) { S.step(1 / 60); S.events.length = 0; check(); }
     for (const st of S.stations) if (st.alive) { st.alive = false; S.fell++; S.pads.push({ d: st.d, p: st.p }); } const was = crews.map(w => w.gave);
-    for (let i = 0; i < 60 * 110; i++) { S.step(1 / 60); S.events.length = 0; } const n = crews.filter((w, i) => w.gave > was[i] + 20).length; fed += n; if (n < 2) bad.push(`${S.place.name}: only ${n} crews dropped anyone off after the town halls fell`);
+    for (let i = 0; i < 60 * 110; i++) { S.step(1 / 60); S.events.length = 0; check(); } const n = crews.filter((w, i) => w.gave > was[i] + 20).length; fed += n; if (n < 2) bad.push(`${S.place.name}: only ${n} crews dropped anyone off after the town halls fell`);
   } catch (e) { bad.push(`planet ${p}: ${e.message}`); }
-  if (fast > 1.06) bad.push(`a crew went ${fast.toFixed(2)} times your speed in the opening`);
-  if (bad.length) { failed++; console.log('FAIL the other crews: ' + bad.join('; ')); } else console.log(`ok   nobody outruns you early on (${fast.toFixed(2)}x at most), and ${fed} crews used the ship once the halls were gone`);
+  if (fast > 1.03) bad.push(`a crew went ${fast.toFixed(2)} times the speed you would at its size`);
+  if (bad.length) { failed++; console.log('FAIL the other crews: ' + bad.join('; ')); } else console.log(`ok   every crew has the same top speed as you (${fast.toFixed(2)}x), and ${fed} crews used the ship once the halls were gone`);
 }
 /* the drawing library is cut down to what the game uses, so check that every part of it the code asks for is really there */
 try {
