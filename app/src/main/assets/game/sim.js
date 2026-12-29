@@ -122,13 +122,16 @@
      Each crew aims to have a certain share of what you have, dealt out afresh every round between top (the best one) and tail (the weakest), so there is always someone to chase and someone to catch. One that falls behind its share picks its crowds better and signs people up quicker, and one that is ahead of it takes its time.
      run: how many seconds they can run from someone bigger before they are out of breath, see: how far off they notice someone bigger coming, spent: how long they are out of breath. hire: how long a new recruit takes. dare: how much smaller than them you must be before they come for you. ahead: how far in front they keep hunting each other.
      feast: how much a crew keeps of another crew it swallows, never more than 70%: keeping everything gave jumps of a thousand in the last half minute. cap: how far past you it can grow that way.
-     prowl: seconds between one hunt and the next. A crew bigger than you goes looking for you, instead of only chasing you if you happen to meet */
-  const RIVAL = ['top', 'tail', 'run', 'see', 'spent', 'hire', 'best', 'worst', 'dare', 'ahead', 'feast', 'cap', 'prowl'], RIVALS = {
-    '-3': [.5, .15, 2, 6, 5, 1.5, .4, .2, .35, 1.15, .08, 1.0, 95], '-2': [.62, .2, 2.4, 6.5, 4.6, 1.35, .6, .3, .5, 1.15, .2, 1.05, 75], '-1': [.75, .25, 2.8, 7, 4.3, 1.2, .8, .4, .7, 1.15, .35, 1.1, 60], 0: [0.8, 0.3, 3.2, 7.5, 4, 1, 1, .5, .95, 1.15, .5, 1.15, 48],
-    1: [0.9, 0.35, 3.5, 7.8, 3.8, .9, 1, .62, .96, 1.25, .6, 1.2, 42], 2: [1.02, .4, 3.8, 8.1, 3.6, .8, 1, .74, .97, 1.35, .66, 1.24, 38], 3: [1.09, .44, 4.1, 8.4, 3.4, .72, 1, .87, .97, 1.45, .68, 1.28, 34], 4: [1.16, .48, 4.4, 8.7, 3.2, .65, 1, 1, .98, 1.6, .7, 1.32, 31],
-    5: [1.23, .52, 4.7, 9, 3, .58, 1, 1, .98, 1.8, .7, 1.38, 29], 6: [1.32, .56, 5, 9.3, 2.8, .52, 1, 1, .99, 2, .7, 1.45, 27] };
+     prowl: seconds between one hunt and the next. A crew bigger than you goes looking for you, instead of only chasing you if you happen to meet.
+     look: how much further than usual it can see a crowd worth going to. load: a crew can carry as many as you do once it has dropped off as many, but swallowing people doesn't count, so big crews are often stuck on small loads. At 1 it carries what you would at its size */
+  const RIVAL = ['top', 'tail', 'run', 'see', 'spent', 'hire', 'best', 'worst', 'dare', 'ahead', 'feast', 'cap', 'prowl', 'look', 'load'], RIVALS = {
+    '-3': [.5, .15, 2, 6, 5, 1.5, .4, .2, .35, 1.15, .08, 1.0, 95, 1, 0], '-2': [.62, .2, 2.4, 6.5, 4.6, 1.35, .6, .3, .5, 1.15, .2, 1.05, 75, 1, 0], '-1': [.75, .25, 2.8, 7, 4.3, 1.2, .8, .4, .7, 1.15, .35, 1.1, 60, 1, 0], 0: [0.8, 0.3, 3.2, 7.5, 4, 1, 1, .5, .95, 1.15, .5, 1.15, 48, 1, 0],
+    1: [0.9, 0.35, 3.5, 7.8, 3.8, .9, 1, .62, .96, 1.25, .6, 1.2, 42, 1, 0], 2: [1.02, .4, 3.8, 8.1, 3.6, .8, 1, .74, .97, 1.35, .66, 1.24, 38, 1, 0], 3: [1.09, .44, 4.1, 8.4, 3.4, .72, 1, .87, .97, 1.45, .68, 1.28, 34, 1, 0], 4: [1.16, .48, 4.4, 8.7, 3.2, .65, 1, 1, .98, 1.6, .7, 1.32, 31, 1, 0],
+    5: [1.23, .52, 4.7, 9, 3, .58, 1, 1, .98, 1.8, .7, 1.38, 29, 1, 0], 6: [1.32, .56, 5, 9.3, 2.8, .52, 1, 1, .99, 2, .7, 1.45, 27, 1, 0],
+    /* past 6 is for people who beat 6 every time. Nobody gets quicker and nobody gets free people: they plan further ahead, carry what you could at their size, and keep more of whoever they swallow, up to all of them, as you do */
+    7: [1.45, .64, 5.2, 9.5, 2.6, .45, 1, 1, .99, 2.2, .78, 1.55, 25, 1.25, .5], 8: [1.58, .72, 5.4, 9.7, 2.4, .38, 1, 1, 1, 2.5, .86, 1.7, 23, 1.45, 1], 9: [2, .95, 5.6, 9.9, 2.2, .26, 1, 1, 1, 3.2, .94, 2.1, 21, 1.65, 1], 10: [2.5, 1.2, 5.8, 10, 2, .15, 1, 1, 1, 4, 1, 2.6, 20, 1.8, 1] };
   const FAIR = { tired: .68 };      // out of breath: how fast they go
-  function rivals(level) { const l = Math.max(-3, Math.min(6, +level || 0)), a = Math.min(5, Math.floor(l)), k = l - a, o = { level: l }; RIVAL.forEach((n, i) => { o[n] = RIVALS[a][i] + (RIVALS[a + 1][i] - RIVALS[a][i]) * k; }); return o; }
+  function rivals(level) { const l = Math.max(-3, Math.min(10, +level || 0)), a = Math.min(9, Math.floor(l)), k = l - a, o = { level: l }; RIVAL.forEach((n, i) => { o[n] = RIVALS[a][i] + (RIVALS[a + 1][i] - RIVALS[a][i]) * k; }); return o; }
   function create(seed = 1, opts = {}) { const { planet = 1, perks = [], level = 0 } = opts, RIV = rivals(level);
     sized(PLANETS[planet].size || 42); MAX = PLANETS[planet].max || 1800;
     const PL = PLANETS[planet], CITY = !!PL.city, SUB = !!PL.suburb, TP = !!PL.theme, NEON = !!PL.neon, MED = !!PL.medieval, AIR = !!PL.airport, APOC = !!PL.apoc, STU = !!PL.studio, KIT = PL.kit || null, SEE = PL.sights || null, SIGHTS = KIT || SEE, LAMP = KIT?.lamp || (MED ? 'torch' : APOC ? 'deadlamp' : 'lamp'), CART = KIT?.cart || (MED ? 'barrel' : AIR ? 'trolley' : APOC ? 'tyres' : STU ? 'camera' : 'cart'), HYD = KIT?.hydrant || (MED ? 'barrel' : AIR ? 'cone' : APOC ? 'oildrum' : STU ? 'chair' : 'hydrant'), CAR = KIT?.car || (MED ? 'wagon' : APOC ? 'wreck' : STU ? 'buggy' : 'car'), BUS = KIT?.bus || (APOC ? 'wreckbus' : STU ? 'tram' : 'bus'), HAS = { train: NEON || !!KIT?.train, spots: STU || !!KIT?.spots, carts: STU || !!KIT?.carts, drops: APOC || !!KIT?.drops, hordes: APOC || !!KIT?.hordes, planes: AIR ? 2 : KIT?.planes || 0 }, TUNE = { ...BASE, ...PL.tune }; for (const p of perks) PERKS[p]?.(TUNE);
@@ -567,7 +570,7 @@
     /* where a rival crew goes next: the best crowd for the walk, as a good player would choose. wits: how many of the people around it notices */
     const seen = [], share = w => w.count / Math.max(8, me.count * w.aim);      // under 1: behind its share of what you have
     function pickCrowd(w, at, post) {
-      const Q = TUNE.wits, [x, y, z] = at, r2 = Q.see * Q.see, load = post ? .08 + w.carry / w.limit * .3 : 0, smart = share(w) < .9 ? 1 : share(w) > 1.3 ? w.wits * .3 : w.wits; let best = 0, pick = -1; seen.length = 0;
+      const Q = TUNE.wits, [x, y, z] = at, r2 = (Q.see * RIV.look) ** 2, load = post ? .08 + w.carry / w.limit * .3 : 0, smart = share(w) < .9 ? 1 : share(w) > 1.3 ? w.wits * .3 : w.wits; let best = 0, pick = -1; seen.length = 0;
       for (let i = 0; i < MAX; i++) {
         if (owner[i] !== 0) continue; const a = i * 3, dx = P[a] - x, dy = P[a + 1] - y, dz = P[a + 2] - z, q = dx * dx + dy * dy + dz * dz; if (q > r2) continue;
         if (!S.arrived && (P[a] - me.c[0]) ** 2 + (P[a + 1] - me.c[1]) ** 2 + (P[a + 2] - me.c[2]) ** 2 < (TUNE.hide + 2) ** 2) continue;      // too close to you while they are still hidden
@@ -614,7 +617,7 @@
       if (prey !== me && w.hunting) { w.hunting = false; w.hunted = 0; }
       if (w.bored > 0) { w.mood = 'bored'; w.food = -1; if (far(w.c, me.c) - w.rad < 20) { w.want = runFrom(w.lead, me.c, w.h); return; } }
       const full = w.carry >= w.limit * .92;
-      if (post && w.carry > 0 && !(w.visit > 0) && !(prey && (pd > 9 || w.id === S.chaser)) && (w.docked || full)) { w.mood = 'home'; w.want = go(w.lead, ...post.p); w.food = -1; return; }
+      if (post && w.carry > 0 && !(w.visit > 0) && !(prey && (pd > (RIV.load ? 9 - 7 * Math.min(1, RIV.load * 2) : 9) || w.id === S.chaser)) && (w.docked || full)) { w.mood = 'home'; w.want = go(w.lead, ...post.p); w.food = -1; return; }
       if (!prey && !(w.mega > 0)) { const bz = S.boosts.find(b => b.alive && far(at, b.p) < 13); if (bz) { w.mood = 'orb'; w.food = -1; w.want = go(w.lead, ...bz.p); return; } }
       if (prey && (!post || w.id === S.chaser || far(at, post.p) < TUNE.leash)) {
         if (prey === me && !w.hunting) { w.lost = w.visit > 0 ? -4 : 0; w.visit = 0; S.events.push({ type: 'spot', who: w.id }); w.hunted = 0; w.from = me.count; } w.hunting = prey === me;
@@ -936,6 +939,7 @@
         if (S.rush) w.speed *= TUNE.rush.speed;
         /* your ship and captured stations swallow your followers; squads report to their own station */
         const here = [P[l], P[l + 1], P[l + 2]], pad = s === 1 ? S.pads.find(q => far(here, q.p) < TUNE.dock) : s !== CHIEF && (stations.find(q => q.alive && far(here, q.p) < TUNE.dock) || (!S.train && S.fell >= stations.length && far(here, S.pads[0].p) < TUNE.dock && S.pads[0]));
+        if (s > 1 && s !== CHIEF && RIV.load > 0) { let k = 0; while (k < TUNE.need.length && w.count * RIV.load >= TUNE.need[k]) k++; if (TUNE.carry[k] > w.limit) w.limit = TUNE.carry[k]; }
         w.docked = !!pad; w.pad = pad;
         if (live && pad && w.carry > 0) {
           w.speed *= .5; w.sip += dt * Math.max(TUNE.gulp, w.carry * .9);

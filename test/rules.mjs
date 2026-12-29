@@ -40,6 +40,12 @@ try {
   go(5, beside(12), h.map(x => -x)); const two = q.count; go(3, h, beside(.85)); if (q.count > two - 50) throw new Error('the next visit should count from nothing again');
   console.log(`ok   one visit to the ship takes ${taken} at most, and ${one} got away`);
 } catch (e) { failed++; console.log('FAIL the ship limit: ' + e.message); }
+/* past level 6 a big crew carries what you could at its size, instead of being stuck on the 30 it started with. Up to 6 nothing changes */
+try {
+  const load = level => { const S = PlanetSim.create(9, { planet: 1, level }), q = S.swarms[2]; S.t = 70; S.arrived = 1; S.hold = 1; S.swarms[1].stored = 900; q.stored = 700; q.limit = S.TUNE.carry[0]; for (let i = 0; i < 30; i++) S.step(1 / 60); return q.alive ? q.limit : -1; }, six = load(6), ten = load(10), most = PlanetSim.create(9, { planet: 1 }).TUNE.carry.at(-1);
+  if (six >= most || ten !== most) throw new Error(`a crew of 700 carries ${six} at level 6 and ${ten} at level 10, you carry ${most}`); const over = PlanetSim.create(9, { planet: 1, level: 99 }).level; if (over !== 10) throw new Error('the scale should stop at 10, not ' + over);
+  console.log(`ok   at the top level a crew of 700 carries ${ten}, the same as you`);
+} catch (e) { failed++; console.log('FAIL the top levels: ' + e.message); }
 /* a bigger crew comes looking for you, one at a time, with a rest in between, and never takes more than about a fifth. Here you stand still in the open, which is the worst you can do */
 try {
   let hunts = [], worst = 0, sizes = [];
@@ -103,7 +109,7 @@ try {
 {
   const bad = []; let fast = 0, fed = 0;
   for (const p of [1, 9]) try {
-    const S = PlanetSim.create(8, { planet: p, level: 6 }), me = S.swarms[1], T = S.TUNE; S.auto = bot(S, 1); const crews = S.swarms.filter(w => w && w.id > 1 && w.id < 8);
+    const S = PlanetSim.create(8, { planet: p, level: 10 }), me = S.swarms[1], T = S.TUNE; S.auto = bot(S, 1); const crews = S.swarms.filter(w => w && w.id > 1 && w.id < 8);
     const check = () => { for (const w of crews) if (w.alive && !(w.rush > 0) && !S.belts.length) fast = Math.max(fast, w.speed / ((T.speed - T.sizeSlow * Math.min(1, w.count / 400)) * T.slow * (1 + T.boost * (w.spd || 0)) * T.gait * (S.rush ? T.rush.speed : 1))); };
     for (let i = 0; i < 60 * 100; i++) { S.step(1 / 60); S.events.length = 0; check(); }
     for (const st of S.stations) if (st.alive) { st.alive = false; S.fell++; S.pads.push({ d: st.d, p: st.p }); } const was = crews.map(w => w.gave);

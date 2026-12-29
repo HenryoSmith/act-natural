@@ -1,11 +1,12 @@
 // how good the other crews are in the next game. It follows how each player is doing, aims for about six wins in ten, and is never shown
-/* the level goes from -3 to 6 (see rivals() in sim.js) and is only ever read when a round is set up, so nothing shifts while you are playing. n: games counted. bad: losses in a row. run: wins in a row */
-const within = (v, a, b) => Math.max(a, Math.min(b, v)), TOPLVL = 6;
+/* the level goes from -3 to 10 (see rivals() in sim.js; it stopped at 6 until someone won every game there) and is only ever read when a round is set up, so nothing shifts while you are playing. n: games counted. bad: losses in a row. run: wins in a row */
+const within = (v, a, b) => Math.max(a, Math.min(b, v)), TOPLVL = 10;
 function skillNow() {
-  const s = jget('an-lvl', null) || { l: num('an-games') ? 0 : -2, n: 0, bad: 0, v: 2 };      // a brand new player starts gently
+  const s = jget('an-lvl', null) || { l: num('an-games') ? 0 : -2, n: 0, bad: 0, v: 3 };      // a brand new player starts gently
   if (!s.v) {      // saved before v103, when it climbed too slowly: someone who has kept winning is moved up to where their record says they belong, once
     const games = num('an-games'), over = games > 9 ? num('an-wins') / games - .6 : 0; s.v = 2; if (over > 0) { s.l = +within(s.l + Math.min(2, over * 8), -3, TOPLVL).toFixed(3); s.n = Math.min(s.n, 2); } jset('an-lvl', s);
   }
+  if (s.v === 2) { s.v = 3; if (s.l >= 5.5) s.l = 7.5; jset('an-lvl', s); }      // the scale used to stop at 6. Anyone up against that stop goes on from about where it really left them, once
   return s;
 }
 /* two losses in a row and the next game is easier still, until you win one */
@@ -21,4 +22,4 @@ function skillAfter(win, me, top) {
 /* walking out of a game counts a little, so it can't be used to dodge */
 function skillQuit() { const s = skillNow(); jset('an-lvl', { ...s, l: +within(s.l - .1, -3, TOPLVL).toFixed(3), run: 0 }); }
 /* tougher crews are worth more Space Cash: up to 90% more against the best */
-const toughPay = level => Math.round(Math.max(0, level || 0) * 3) * 5;
+const toughPay = level => Math.round(Math.max(0, Math.min(6, level || 0)) * 3) * 5;      // no more past 6: those levels are for the challenge, not for cash
