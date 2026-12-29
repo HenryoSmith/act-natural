@@ -1,7 +1,7 @@
 // your level: every game you finish adds its score, so it shows how long and how well you have played. It only goes up, it can't be bought, and each level up to 50 opens something new in the Locker
-/* how many points a level takes altogether. For a good player (about 1,270 a game) that is 10 games for level 10, 60 for 20, 160 for 30, 560 for 50 and 3,000 for 100. New players find the first few levels within a game or two */
-const LVTOP = 999, lvAt = n => Math.round(62.5 * (n - 1) ** 2.4);
-const lvOf = xp => { let n = Math.max(1, Math.floor((xp / 62.5) ** (1 / 2.4))); while (n < LVTOP && xp >= lvAt(n + 1)) n++; return Math.min(LVTOP, n); };
+/* how many points a level takes altogether. For a good player (about 1,740 a game) that is 7 games for level 5, 30 for 10, 115 for 20, 250 for 30, 630 for 50 and 2,250 for 100. The first one comes after a game or two. It was quicker at first, and four games reached level 8 */
+const LVTOP = 999, lvAt = n => Math.round(1000 * (n - 1) ** 1.8);
+const lvOf = xp => { let n = Math.max(1, Math.floor((xp / 1000) ** (1 / 1.8))); while (n < LVTOP && xp >= lvAt(n + 1)) n++; return Math.min(LVTOP, n); };
 /* games played before there were levels count too, worked out from the stats in the same way as a score */
 function xpNow() { const v = store.get('an-xp'); if (v) return +v || 0; const s = stats(), xp = s.hyp + s.crews * 25 + s.halls * 50 + num('an-wins') * 200; store.set('an-xp', String(xp)); return xp; }
 const lvNow = () => lvOf(xpNow()), lvPart = xp => { const n = lvOf(xp), a = lvAt(n); return Math.min(1, (xp - a) / (lvAt(n + 1) - a)); };
