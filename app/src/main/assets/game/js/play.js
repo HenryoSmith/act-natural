@@ -214,6 +214,7 @@ function tick(dt) {
     else if (k === 'board') { chime([392, 494], .2, .15); hiss(.25, 1.4, 350, .8, .11, 1200); note(70, .3, 1.2, 'sawtooth', .07, 140); buzz([20, 40, 20]); toast('All aboard!', 1300); }
     else if (k === 'land' && e.train) { burst(e.x, e.y, e.z, 2, 18, 1.1); chime([494, 392], .18, .15); hiss(0, .5, 1000, .8, .09, 300); buzz(25); }
     else if (k === 'land') { burst(e.x, e.y, e.z, 3, 26, 1.3); groundRing([e.x, e.y, e.z], '#fff0c2', 6, .5); shake = .25; note(120, 0, .2, 'sine', .16, 60); hiss(0, .2, 500, 1, .1, 200); buzz(35); }
+    else if (k === 'noroom' && e.most) { toast(`${e.most} taken! That's the most in one visit to your ship`, 2200); note(150, 0, .14, 'sine', .14, 90); buzz(12); }
     else if (k === 'noroom') { toast(`Full! Empty out at your ship to swallow ${nameOf(e.who)}`, 2200); const m = $('mine'); m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); note(150, 0, .14, 'sine', .14, 90); buzz(12); }
     else if (k === 'stuffed') { if (clockT - fullT > 1.2) { fullT = clockT; const m = $('mine'); m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); note(130, 0, .12, 'sine', .14, 80); buzz(10); } tell('stuffed', 'Too full to eat! Drop off at your ship', 2400); }
     else if (k === 'reveal') { burst(...at(sim.swarms[1].lead), 3, 40, 1.7); toast(`Cover blown! ${theme.foes || 'The council'} can see you`, 2400); shake = .3; note(160, 0, .3, 'sawtooth', .1, 520); }

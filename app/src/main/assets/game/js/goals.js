@@ -108,7 +108,7 @@ function goalsPaint() {
   } else {
     const games = num('an-games'), wins = num('an-wins'), mins = Math.round(s.secs / 60), stars = Object.values(prog.stars()), all = Object.keys(PlanetSim.PLANETS).length;
     const rows = [['Games played', games], ['Games won', wins], ['Win rate', games ? Math.round(100 * wins / games) + '%' : '—'], ['Best winning streak', s.streak], ['Best score', bestScore()], ['Humans hypnotised', s.hyp], ['Rival crews swallowed', s.crews], ['Town halls taken', s.halls], ['Most crews in one game', s.bestCrews], ['Times gone MEGA', s.mega], ['Hidden things found', s.finds], ['Planets with 3 stars', `${stars.filter(n => n >= 3).length} of ${all}`], ['Planets 100% mastered', `${fullDone().length} of ${all}`], ['Time played', mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`]];
-    L.innerHTML = rows.map(([a, v]) => `<div class="glstat"><span>${a}</span><b>${typeof v === 'number' ? fmt(v) : v}</b></div>`).join('');
+    L.innerHTML = `<div class="xpc">${lvCard(xpNow())}</div>` + rows.map(([a, v]) => `<div class="glstat"><span>${a}</span><b>${typeof v === 'number' ? fmt(v) : v}</b></div>`).join('');
   }
 }
 function goalsOpen() { awardCheck(); $('goalsp').classList.remove('hide'); $('goalsp').scrollTop = 0; glNew = new Set(); const l = unseen(); if (l.length) glTab = l.some(k => k.startsWith('mis:')) ? 'mis' : 'ach'; paintGoalDot(); paintCash(); goalsPaint(); }

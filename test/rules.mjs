@@ -27,6 +27,17 @@ for (const p of Object.keys(PlanetSim.PLANETS).map(Number)) {
     console.log(`ok   ${S.place.name}: ${me.count} gathered, last stretch and finish`);
   } catch (e) { failed++; console.log(`FAIL planet ${p}: ${e.message}`); }
 }
+/* standing at your ship empties your crowd as fast as it fills, so a crew stuck to it could lose everything in seconds. One visit is worth 400 at most */
+try {
+  const S = PlanetSim.create(7, { planet: 1 }), me = S.swarms[1], q = S.swarms[2], P = S.P, put = (i, d) => { const n = Math.hypot(...d); for (let a = 0; a < 3; a++) P[i * 3 + a] = d[a] / n * S.R; };
+  const h = S.pads[0].p, a = Math.abs(h[1]) < Math.abs(h[0]) ? [0, 1, 0] : [1, 0, 0], k = (a[0] * h[0] + a[1] * h[1] + a[2] * h[2]) / (h[0] ** 2 + h[1] ** 2 + h[2] ** 2), v = a.map((x, i) => x - h[i] * k), l = Math.hypot(...v), beside = m => h.map((x, i) => x + v[i] / l * m);
+  S.t = 60; S.arrived = 1; me.coat = false; S.hold = 1; me.stored = 4000; q.stored = 1200; let told = 0;
+  const go = (secs, mine, theirs) => { for (let i = 0; i < secs * 60; i++) { put(me.lead, mine); if (q.alive) put(q.lead, theirs); for (let s = 3; s < 9; s++) if (S.swarms[s].alive) put(S.swarms[s].lead, h.map(x => -x)); S.step(1 / 60); for (const e of S.events) if (e.type === 'noroom' && e.most) told++; S.events.length = 0; } };
+  go(20, h, beside(.85)); const one = q.count, taken = S.taken; if (!q.alive || taken !== 400 || one < 750 || !told) throw new Error(`took ${taken}, left ${q.alive ? one : 'nobody'}, told ${told}`);
+  go(.5, beside(6), beside(6.85)); go(3, h, beside(.85)); if (q.count < one - me.limit - 5) throw new Error('hopping out and straight back in should not start a new 400');
+  go(5, beside(12), h.map(x => -x)); const two = q.count; go(3, h, beside(.85)); if (q.count > two - 50) throw new Error('the next visit should count from nothing again');
+  console.log(`ok   one visit to the ship takes ${taken} at most, and ${one} got away`);
+} catch (e) { failed++; console.log('FAIL the ship limit: ' + e.message); }
 /* stand on every launch pad and ride every train on every planet: each must carry you to where it says, and none may be left that does nothing */
 {
   let fired = 0; const bad = [];

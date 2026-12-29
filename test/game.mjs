@@ -17,7 +17,7 @@ async function test(name, run) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;      // ONLY='hats|locker' node test/game.mjs runs just those
   const page = await browser.newPage({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }), errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('response', r => { if (r.status() === 404 && !r.url().endsWith('favicon.ico')) errors.push('missing file ' + r.url()); });
+  page.on('response', r => { if (r.status() === 404 && !r.url().endsWith('favicon.ico') && !r.url().includes('supabase.co')) errors.push('missing file ' + r.url()); });
   await page.route('https://*.supabase.co/**', r => r.fulfill({ json: [] }));
   try {
     await page.goto(`http://localhost:${server.address().port}/`);
@@ -136,7 +136,7 @@ for (const planet of PLANETS) await test(`map ${planet} plays through to the res
 });
 
 await test('every locker item can be worn and played with', async page => {
-  await page.evaluate(() => { localStorage.setItem('an-cash', '9999999'); localStorage.setItem('an-tut', '1'); localStorage.setItem('an-three', JSON.stringify({ 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10, 7: 10, 8: 10 })); localStorage.setItem('an-runbest', '15'); document.getElementById('mstore').click(); });
+  await page.evaluate(() => { localStorage.setItem('an-cash', '9999999'); localStorage.setItem('an-xp', '9999999'); localStorage.setItem('an-tut', '1'); localStorage.setItem('an-three', JSON.stringify({ 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10, 7: 10, 8: 10 })); localStorage.setItem('an-runbest', '15'); document.getElementById('mstore').click(); });
   const wide = await page.evaluate(() => { for (const tab of document.querySelectorAll('#lktabs button')) { tab.click(); const ids = [...document.querySelectorAll('#lkgrid [data-id]')].map(b => b.dataset.id); for (const id of ids) { document.querySelector(`#lkgrid [data-id="${id}"]`).click(); document.getElementById('lkbuy').click(); if (!document.querySelector(`#lkgrid [data-id="${id}"]`).classList.contains('worn')) throw new Error('could not wear ' + tab.dataset.t + ' ' + id); } } return document.scrollingElement.scrollWidth; });
   check(wide <= 390, `locker is wider than the screen (${wide}px)`);
   await page.evaluate(() => { document.getElementById('lkclose').click(); const G = window.game; G.halt(); G.choose(1); G.start(); });
@@ -199,23 +199,41 @@ await test('long-term awards: anything already done is paid once when they arriv
   const wide = await page.evaluate(() => { document.getElementById('mgoals').click(); document.querySelector('#gltabs [data-t=ach]').click(); const L = document.getElementById('gllist'); return { rows: L.querySelectorAll('.glrow').length, over: [...L.querySelectorAll('.glrow')].some(e => e.scrollWidth > e.clientWidth + 1), page: document.documentElement.scrollWidth }; });
   check(wide.rows === a.all && !wide.over && wide.page <= 390, 'the awards list does not fit: ' + JSON.stringify(wide));
 });
+await test('every game raises your level, and levels open things in the Store', async page => {
+  const maths = await page.evaluate(() => { const bad = []; for (let n = 1; n < 300; n++) { if (lvOf(lvAt(n)) !== n) bad.push(n); if (n > 1 && lvOf(lvAt(n) - 1) !== n - 1) bad.push(-n); } const empty = []; for (let n = 2; n <= 50; n++) if (!lvOpens(n).length) empty.push(n); return { bad, empty, one: lvNow(), above: Object.values(LVNEED).filter(n => n > 50).length, free: Object.keys(SHOP).every(t => Object.keys(SHOP[t]).some(i => SHOP[t][i].price > 0 && lvNeed(t, i) === 1)), wrong: Object.keys(LVNEED).filter(k => { const [t, i] = k.split(':'); return SHOP[t][i].earn || SHOP[t][i].sku; }) }; });
+  check(!maths.bad.length && !maths.empty.length && maths.one === 1 && !maths.above && maths.free && !maths.wrong.length, 'the levels do not add up: ' + JSON.stringify(maths));
+  /* locked until the level, then bought with cash as before, and anything already bought stays */
+  const shop = await page.evaluate(() => { prog.cash = 90000; jset('an-own', ['none', 'classic', 'duck']); storeOpen('lock'); lkShow('hat'); const pickIt = id => document.querySelector(`#lkgrid [data-id=${id}]`).click(), buy2 = document.getElementById('lkbuy'); pickIt('cake'); const shut = [buy2.disabled, buy2.textContent, document.querySelector('#lkgrid [data-id=cake]').textContent]; lkBuy(); const kept = has('hat', 'duck') && !lvLocked('hat', 'duck'), sneaky = has('hat', 'cake'); store.set('an-xp', String(lvAt(lvNeed('hat', 'cake')))); lkPaint(); const open = [buy2.disabled, buy2.textContent]; lkBuy(); const got = has('hat', 'cake'), left = prog.cash; storeClose(); return { shut, kept, sneaky, open, got, left }; });
+  check(shop.shut[0] && /Reach level \d+ to unlock/.test(shop.shut[1]) && /Level \d+/.test(shop.shut[2]) && shop.kept && !shop.sneaky, 'locked things should say which level they need: ' + JSON.stringify(shop)); check(!shop.open[0] && shop.got && shop.left === 55000, 'the right level should let you buy it with cash: ' + JSON.stringify(shop));
+  /* a game played before levels existed counts, a game played now adds its score, and going up shows on the results */
+  const old = await page.evaluate(() => { localStorage.removeItem('an-xp'); store.set('an-wins', '10'); jset('an-stats', { ...stats(), hyp: 9000, crews: 40, halls: 20 }); return xpNow(); }); check(old === 13000, 'earlier games should count: ' + old);
+  await page.evaluate(() => { store.set('an-xp', String(lvAt(10) - 100)); store.set('an-tut', '1'); store.set('an-name', 'Tester'); ADS.ready = false; const G = window.game; G.halt(); G.choose(1); G.start(); }); await play(page, 12);
+  await page.evaluate(() => { sim.swarms[1].stored += 2500; RS.caught = 640; sim.t = sim.limit - .1; }); await play(page, 5); await page.waitForSelector('#xprow.up', { timeout: 60000 }).catch(() => { throw new Error('going up a level never showed'); });
+  const up = await page.evaluate(() => { const sc = +document.getElementById('score').textContent; return { row: document.getElementById('xprow').textContent, right: xpNow() === lvAt(10) - 100 + sc, sc }; }); check(/Level 1\d!/.test(up.row) && /Now in the Store/.test(up.row) && up.right, 'the level row is wrong: ' + JSON.stringify(up));
+  /* the Top 10 shows levels when the server has them and still works when it doesn't */
+  let has3 = false; await page.route('https://*.supabase.co/**', r => { const fn = r.request().url().split('/').pop(); if (fn === 'leaderboard_v3' && !has3) return r.fulfill({ status: 404, json: { code: 'PGRST202' } }); r.fulfill({ json: /^leaderboard/.test(fn) ? [1, 2, 3, 4].map(n => ({ rank: n, name: 'P' + n, score: 900 - n, me: false, hat: null, ...(has3 ? { level: 30 + n } : {}) })) : [] }); });
+  const board = () => page.evaluate(async () => { lbShow(1); await new Promise(r => setTimeout(r, 900)); return [document.querySelectorAll('#lbrows li').length, [...document.querySelectorAll('#lbpod .xpb,#lbrows .xpb')].map(e => e.textContent).join()]; });
+  const none = await board(); check(none[0] >= 1 && none[1] === '', 'the Top 10 should work before the database has levels: ' + none); has3 = true; await page.evaluate(() => { lbOld = false; }); const four = await board(); check(four[1].split(',').sort().join() === '31,32,33,34', 'the Top 10 should show levels: ' + four);
+});
 await test('the home screen buttons are clear of the logo, the character and each other', async page => {
   for (const [width, height] of [[320, 568], [360, 640], [360, 780], [390, 844], [412, 915]]) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(2500);
     const hits = await page.evaluate(() => {
-      const ids = ['mstore', 'mgoals', 'mboard', 'mplay', 'mset', 'logo', 'hero', 'mhow'], box = ids.map(id => [id, document.getElementById(id).getBoundingClientRect()]), out = [];
+      const ids = ['mstore', 'mgoals', 'mboard', 'mplay', 'mset', 'logo', 'hero', 'mhow', 'mlevel', 'mcash'], box = ids.map(id => [id, document.getElementById(id).getBoundingClientRect()]), out = [];
       const h = document.getElementById('hero').getBoundingClientRect(); if (Math.abs((h.left + h.right) / 2 - innerWidth / 2) > 9) out.push('the character is not in the middle');
       for (let i = 0; i < 4; i++) for (let j = i + 1; j < box.length; j++) { const [a, p] = box[i], [b, q] = box[j]; if (p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) out.push(a + ' over ' + b); }
       return out;
     });
     check(!hits.length, `at ${width}x${height}: ${hits.join(', ')}`);
   }
+  /* a player with a fortune: the level, the cash and the two corner buttons still have a gap between them */
+  for (const width of [320, 360]) { await page.setViewportSize({ width, height: 640 }); const gaps = await page.evaluate(() => { prog.cash = 1284500; paintCash(); const b = ['mlevel', 'mcash', 'mhow', 'mset'].map(id => document.getElementById(id).getBoundingClientRect()); return [1, 2, 3].map(i => Math.round(b[i].left - b[i - 1].right)); }); check(gaps.every(g => g >= 1), `at ${width} wide the top row is squashed: ${gaps}`); }
   /* phones with a camera cut-out push the top row down, and the logo has to follow. Its letters start 13% of the way down: above that there are only the two antennas in the middle */
   const cdp = await page.context().newCDPSession(page);
   for (const [width, height, top] of [[360, 780, 0], [360, 780, 28], [360, 780, 48], [390, 844, 59], [320, 568, 0]]) {
     await page.setViewportSize({ width, height }); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top } }); await page.waitForTimeout(600);
     const over = await page.evaluate(() => { dispatchEvent(new Event('resize')); const L = document.getElementById('logo'), t = L.offsetTop, w = L.offsetWidth, h = L.offsetHeight, x = innerWidth / 2 - w / 2, up = 7, out = [], parts = [[.4, 0, .6, .14], [.255, .13, .745, .56], [.01, .5, 1, 1]].map(p => [x + p[0] * w, t + p[1] * h - up, x + p[2] * w, t + p[3] * h]);
-      for (const id of ['mhow', 'mset', 'mcash', 'mstore']) { const e = document.getElementById(id), r = id === 'mcash' ? 0 : 4, a = [e.offsetLeft - r, e.offsetTop - r, e.offsetLeft + e.offsetWidth + r, e.offsetTop + e.offsetHeight + r]; if (parts.some(q => q[0] < a[2] && a[0] < q[2] && q[1] < a[3] && a[1] < q[3])) out.push(id); } return out; });
+      for (const id of ['mhow', 'mset', 'mcash', 'mlevel', 'mstore']) { const e = document.getElementById(id), r = id === 'mcash' ? 0 : 4, a = [e.offsetLeft - r, e.offsetTop - r, e.offsetLeft + e.offsetWidth + r, e.offsetTop + e.offsetHeight + r]; if (parts.some(q => q[0] < a[2] && a[0] < q[2] && q[1] < a[3] && a[1] < q[3])) out.push(id); } return out; });
     check(!over.length, `at ${width}x${height} with a ${top}px cut-out the logo covers: ${over}`);
   }
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
@@ -263,8 +281,11 @@ await test('watching an ad doubles the cash, and gives two more minutes once', a
   await page.click('#offyes'); await page.waitForFunction(() => mode === 'play', null, { timeout: 15000 }); check(await page.evaluate(() => sim.limit === 360 && !sim.over && RS.par > 0), 'two minutes were not added');
   await play(page, 3); check(await page.evaluate(() => !sim.rush && /^1:5/.test(document.getElementById('timer').textContent)), 'the clock should show just under two minutes');
   await page.evaluate(() => { sim.swarms[1].stored += 2500; RS.caught += 400; sim.t = sim.limit - .1; }); await play(page, 5); check(await page.evaluate(() => sim.over === 1), 'extra time should only be offered once');
-  await page.waitForFunction(() => !document.getElementById('dbl').classList.contains('hide'), null, { timeout: 60000 }); const was = await page.evaluate(() => [prog.cash, parseInt(document.getElementById('cashgot').textContent.replace(/\D/g, '')) - +(document.getElementById('cashwhy').textContent.match(/Missions \+(\d+)/)?.[1] || 0), bestOf(1), RS.par, parseInt(document.getElementById('dbl').textContent.replace(/\D/g, '')), document.getElementById('cashwhy').textContent]); check(was[1] === was[4] && /Missions/.test(was[5]), 'the ad should offer the cash from the game without the missions: ' + JSON.stringify(was));
-  check(was[2] === was[3], 'the best score should be the one from four minutes'); await page.click('#dbl'); await page.waitForFunction(n => prog.cash === n, was[0] + was[1], { timeout: 15000 });
+  await page.waitForFunction(() => !document.getElementById('dbl').classList.contains('hide'), null, { timeout: 60000 }); const was = await page.evaluate(() => [prog.cash, parseInt(document.getElementById('cashgot').textContent.replace(/\D/g, '')) - +(document.getElementById('cashwhy').textContent.match(/Missions \+(\d+)/)?.[1] || 0), bestOf(1), RS.par, parseInt(document.querySelector('#dbl em').textContent.replace(/\D/g, '')), document.getElementById('cashwhy').textContent]); check(was[1] === was[4] && /Missions/.test(was[5]), 'the ad should offer the cash from the game without the missions: ' + JSON.stringify(was));
+  check(was[2] === was[3], 'the best score should be the one from four minutes'); await page.click('#dblyes'); await page.waitForFunction(n => prog.cash === n, was[0] + was[1], { timeout: 15000 }); check(await page.evaluate(() => !dblOpen() && mode === 'end'), 'the pop-up should close once the ad has paid out');
+  const no = await page.evaluate(async () => { ADS.ready = true; ADS.then = null; const cash = prog.cash; let after = 0; offerDouble(150, 150, () => after++); const open = dblOpen(); document.getElementById('dblno').click(); const shut = !dblOpen() && after === 1 && prog.cash === cash;
+    offerDouble(150, 150, () => after++); const was2 = window.appAsk; ADS.then = null; document.getElementById('dblyes').click(); const mine = ADS.then; if (mine) adEvent({ type: 'adDone', got: false }); const told = dblOpen() && /didn't finish/.test(document.getElementById('dbl').textContent) && prog.cash === cash; document.getElementById('dblno').click(); offerDouble(150, 150, () => after++); if (!dblOpen()) { ADS.ready = true; offerDouble(150, 150, () => {}); } show('menu'); const gone = !dblOpen(); return { open, shut, told: told || !mine, gone }; });
+  check(no.open && no.shut && no.told && no.gone, 'the pop-up can be turned down: ' + JSON.stringify(no));
 });
 
 await test('a win can be shared as a picture, and asks for a rating only now and then', async page => {

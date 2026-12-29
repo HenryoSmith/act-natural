@@ -2,18 +2,27 @@
 const ADS = { ready: false, then: null }, MORETIME = 120;      // seconds of extra time
 const adReady = () => ADS.ready && !ADS.then && canShop();
 function adEvent(e) {
-  if (e.type === 'adReady') { ADS.ready = e.ready; if (!e.ready) $('dbl').classList.add('hide'); }
+  if (e.type === 'adReady') { ADS.ready = e.ready; if (!e.ready && !ADS.then && dblOpen() && !$('dblyes').classList.contains('hide')) dblClose(); }
   else if (e.type === 'adDone') { const then = ADS.then; ADS.then = null; adOn = false; wakeSound(); if (then) then(e.got); }
   else if (e.type === 'adPrivacy') $('adrow').classList.remove('hide');      // in some countries players can change their mind about personalised adverts
 }
 function watchAd(then) { if (!adReady()) return; ADS.ready = false; ADS.then = then; adOn = true; restSound(); if (!appAsk('ad')) adEvent({ type: 'adDone', got: false }); }
 $('adset').onclick = () => appAsk('adPrivacy');
 
-/* double the cash from the game itself, on the results screen. Missions and awards are not doubled. shown: the total on the screen */
-function offerDouble(cash, shown) {
-  const b = $('dbl'), round = sim; if (!adReady() || !cash) return; b.lastElementChild.textContent = `Watch an ad: +${fmt(cash)} cash`; b.classList.remove('hide');
-  b.onclick = () => watchAd(got => { b.classList.add('hide'); if (!got) return; prog.cash = prog.cash + cash; autoBackup(); if (sim !== round || mode !== 'end') return; countUp($('cashgot'), shown + cash, 700, () => sfx('coin', { gap: .06, v: -2 }), '+', shown); $('cashwhy').textContent = [$('cashwhy').textContent, `Ad +${fmt(cash)}`].filter(Boolean).join(' · '); tune('bell', [784, 988, 1175, 1568], .08, 0); confetti(80, .3); buzz([30, 30, 80]); });
+/* double the cash from the game itself: a pop-up once the results have finished. Missions and awards are not doubled. shown: the total on the screen. after: runs when the pop-up has gone, or straight away if there is no ad to offer. The count to the next game carries on behind it */
+let dblThen = null;
+const dblOpen = () => !$('dbl').classList.contains('hide');
+function dblClose(go = true) { const then = dblThen; dblThen = null; $('dbl').classList.add('hide'); if (go && then) then(); }
+function offerDouble(cash, shown, after) {
+  const el = $('dbl'), round = sim, note = el.querySelector('p'); if (!adReady() || !cash) return after(); dblThen = after;
+  el.querySelector('.badge').innerHTML = CASH_SVG; el.querySelector('em').textContent = '+' + fmt(cash); note.textContent = ''; $('dblyes').classList.remove('hide'); $('dblno').textContent = 'No thanks'; el.classList.remove('hide'); sfx('whoosh', { line: 'big', v: -3 });
+  $('dblyes').onclick = () => watchAd(got => {
+    if (!got) { $('dblyes').classList.add('hide'); note.textContent = "The ad didn't finish, so your cash stays as it was"; $('dblno').textContent = 'OK'; return; }
+    prog.cash = prog.cash + cash; autoBackup(); if (sim !== round || mode !== 'end') return dblClose(false); dblClose();
+    countUp($('cashgot'), shown + cash, 700, () => sfx('coin', { gap: .06, v: -2 }), '+', shown); $('cashwhy').textContent = [$('cashwhy').textContent, `Ad +${fmt(cash)}`].filter(Boolean).join(' · '); tune('bell', [784, 988, 1175, 1568], .08, 0); confetti(80, .3); buzz([30, 30, 80]);
+  });
 }
+$('dblno').onclick = () => dblClose();
 
 /* two more minutes, offered once when the clock runs out. The leaderboard keeps the score from the normal four minutes, so nobody can watch their way up it */
 function offerTime() {

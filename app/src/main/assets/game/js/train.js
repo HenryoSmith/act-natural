@@ -144,7 +144,7 @@ const HELP = {
   pri: [['stars', 'Win 3 stars', 'One for winning, one for taking every town hall and one for swallowing a rival crew.', 'star'],
     ['finds', 'Find the hidden five', 'Every planet hides 5 things in new places each game. A chime and a star tell you when one is close. Find all 5 in a 3-star win to master the planet 100%.'],
     ['planet', 'Discover planets', 'Win on your newest planet to unlock the next one. Each has its own streets, rides and surprises.'],
-    ['cash', 'Dress up', 'Games, missions and awards all pay Space Cash. Spend it in the Store on hats, coats, masks, ships and trails.']]
+    ['cash', 'Dress up', 'Games, missions and awards all pay Space Cash. Spend it in the Store on hats, coats, masks, ships and trails. Every game also raises your level, which unlocks more to buy.']]
 };
 function helpTab(t) {
   for (const b of $('hotabs').children) { b.classList.toggle('on', b.dataset.t === t); b.classList.toggle('soft', b.dataset.t !== t); }

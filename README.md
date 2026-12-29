@@ -23,6 +23,7 @@ The game itself lives in `app/src/main/assets/game/`.
 | `js/finds.js` | the five things hidden on every planet, the counter and 100% mastery |
 | `js/menus.js` | menus, galaxy tour, tutorial and results |
 | `js/goals.js` | daily missions, awards, stats and online backup |
+| `js/level.js` | your level, what each level opens in the Store, and the badges |
 | `js/play.js` | camera, drawing and the main loop |
 
 ## Tests
