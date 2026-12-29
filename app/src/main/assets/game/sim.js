@@ -9,7 +9,7 @@
     speed: 8.3, sizeSlow: .8, gait: .8,
     touch: .98, gap: .78, seam: .93, grace: 14,                 // seam: how far apart two fighting crowds stand
     carry: [30, 50, 80, 125, 200], need: [30, 100, 230, 420],     // how many can follow you, and how many you must deliver to raise it
-    shipTake: 400,                                              // the most you can take from other crews in one visit to your ship, which empties you as fast as you fill up
+    shipTake: 400,                                              // the most you can take from other crews while standing in the circle at your ship, which empties you as fast as you fill up
     dock: 4.2, gulp: 34, backup: 12,                            // landing ring size, aliens swallowed per second, how close squads must be to add up
     respawn: 10, bite: .3, hunt: 8, sulk: 7, puff: 8, truce: 2.5, nerve: 1.6, pace: 0.3, back: 0.6, bossy: 1.25, lonely: 1e9, peace: 24, leash: 70, stamina: 9,
     stations: [100, 320, 750],                                  // strength you need to eat each police station
@@ -456,7 +456,7 @@
     const shielded = w => w.id > 1 && (w.sarge ? w.sarge.swat : TUNE.chief.swat) ? 1 : 0;
     const ring = (d, r) => { const a = flat(randDir(), d[0] * R, d[1] * R, d[2] * R); return unit([d[0] + a[0] * r / R, d[1] + a[1] * r / R, d[2] + a[2] * r / R]); };
     const me = muster(1, CITY ? net.live.map(i => net.nodes[i]).filter(n => gapTo(n.d, home) > 4.8).sort((a, b) => gapTo(a.d, home) - gapTo(b.d, home))[0].d : ring(home, 3), 3, 0); me.coat = true; me.limit = TUNE.carry[0]; pop[me.lead] = 9;
-    S.pads = [{ d: home, p: home.map(a => a * R), ship: true }]; S.boosts = []; S.munch = 0; S.taken = S.takenT = 0; S.chaser = 0; S.lead = 1; let boostT = 8;
+    S.pads = [{ d: home, p: home.map(a => a * R), ship: true }]; S.boosts = []; S.munch = 0; S.shipTook = S.outCircle = 0; S.chaser = 0; S.lead = 1; let boostT = 8;
     const stations = S.stations = TUNE.stations.map((need, i) => ({ id: i, d: bases[i], p: bases[i].map(a => a * R), need, alive: true, bite: 0 }));
     PL.racers.forEach((g, i) => { swarms[2 + i].sarge = g; let d = ring(bases[i % 3], i < 3 ? 5 : 20); for (let k = 0; k < 30 && (gapTo(d, home) < 34 || (i > 2 && !clear(d, 1, 1))); k++) d = ring(bases[i % 3], 16 + rnd() * 10); if (CITY && i > 2) { const n = net.live.map(i => net.nodes[i]).filter(n => { const q = gapTo(n.d, bases[i % 3]); return q > 16 && q < 24 && gapTo(n.d, home) > 34; }); if (n.length) d = n[(rnd() * n.length) | 0].d; } const w = muster(2 + i, d, 3, 0); pop[w.lead] = 9; });
     { const n = PL.racers.length, deal = PL.racers.map((_, i) => i); for (let i = n - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [deal[i], deal[j]] = [deal[j], deal[i]]; } S.level = RIV.level; S.wits = deal.map(k => RIV.best + (RIV.worst - RIV.best) * k / (n - 1)); S.wits.forEach((v, i) => { swarms[2 + i].wits = v; }); S.aims = deal.map(k => RIV.top + (RIV.tail - RIV.top) * k / (n - 1)); S.aims.forEach((v, i) => { swarms[2 + i].aim = v; }); }      // how sharp each crew is, dealt out afresh every round
@@ -515,16 +515,16 @@
       const A = swarms[oi], B = swarms[oj]; if (A.count === B.count || (S.t < TUNE.peace && oi !== 1 && oj !== 1) || (oi > 1 && oj > 1 && (oi === CHIEF || oj === CHIEF || yours(A.count > B.count ? B : A)))) return;
       if (oi === 1 || oj === 1) { const q = oi === 1 ? B : A; if (q.count > me.count && q.id !== CHIEF && (q.bored > 0 || ((S.brawl > 0 || S.truce > 0) && !q.hunting))) return; }      // once he's given up he really has
       const win = A.count > B.count ? A : B, lose = win === A ? B : A, u = owner[i] === lose.id ? i : j;
-      if (win === me && lose.id !== CHIEF && S.taken >= TUNE.shipTake) { S.takenT = 3; if (!(S.fullT > 0)) { S.fullT = 2.5; S.events.push({ type: 'noroom', who: lose.id, most: TUNE.shipTake }); } return; }
+      if (win === me && me.docked && lose.id !== CHIEF && S.shipTook >= TUNE.shipTake) { if (!(S.fullT > 0)) { S.fullT = 2.5; S.events.push({ type: 'noroom', who: lose.id, most: TUNE.shipTake }); } return; }
       if (win === me && lose.id !== CHIEF && !room(me)) { if (!(S.fullT > 0)) { S.fullT = 2.5; S.events.push({ type: 'noroom', who: lose.id }); } return; }      // full up: you bump off other crews until you've emptied out at your ship
       if (lose.budget < 1 || cool[u] > 0) return;
       if (win === me) S.brawl = 3; lose.caught = .5; const a = win.count, b = lose.count, cost = 1 / Math.min(3.5, Math.max(.6, (a / b - 1) * 1.6 + .5));
       if (u !== lose.lead && armour[u]) { armour[u] = 0; cool[u] = .3; lose.budget -= cost * .8; S.events.push({ type: 'clang', unit: u, by: win.id }); }
-      else if (u !== lose.lead) { lose.budget -= cost; if (win === me && me.docked) { S.taken++; S.takenT = 3; } take(u, win); }
+      else if (u !== lose.lead) { lose.budget -= cost; if (win === me && me.docked) { S.shipTook++; } take(u, win); }
       else if (lose.stored + lose.belly > 0) {
         lose.budget -= cost; if (lose.belly > 0) lose.belly--; else lose.stored--; lose.count--; S.events.push({ type: 'drain', who: lose.id, by: win.id });
         if (!room(win) || win !== me) { if (win === me ? lose.stored & 1 : win === swarms[CHIEF] || lose === me ? lose.stored & 1 && win.count < me.count * 1.5 + 60 : rnd() < RIV.feast && win.count < me.count * RIV.cap + 60) { win.stored++; win.count++; } if (win === me || lose !== me) return; }
-        const n = S.total < MAX - 40 ? free() : -1; if (n >= 0) { S.total++; place(n, near([P[u * 3] / R, P[u * 3 + 1] / R, P[u * 3 + 2] / R], lose.reach + .6), 0); if (win === me && room(me)) { convert(n, 1); if (me.docked) { S.taken++; S.takenT = 3; } } else { cool[n] = 1; timer[n] = 1; pace[n] = 3; } }
+        const n = S.total < MAX - 40 ? free() : -1; if (n >= 0) { S.total++; place(n, near([P[u * 3] / R, P[u * 3 + 1] / R, P[u * 3 + 2] / R], lose.reach + .6), 0); if (win === me && room(me)) { convert(n, 1); if (me.docked) { S.shipTook++; } } else { cool[n] = 1; timer[n] = 1; pace[n] = 3; } }
       } else if (lose.drawn <= 3) wipe(lose.id, win.id);
     }
 
@@ -912,7 +912,8 @@
     /* extra time: S.ask is called when the clock runs out. If it says yes the round waits for more() or enough() */
     S.limit = S.train ? 1e9 : TUNE.time; S.held = false; S.ask = null; S.more = s => { S.limit += s; S.held = false; S.ask = null; }; S.enough = () => { S.held = false; S.ask = null; };
     S.step = dt => {
-      S.t += dt; if (!S.arrived && S.t >= TUNE.arrive) { S.arrived = 1; for (let q = 2; q < CHIEF; q++) if (swarms[q].alive) S.events.push({ type: 'arrive', who: q }); } S.truce = (S.truce || 0) - dt; S.brawl = (S.brawl || 0) - dt; if (S.takenT > 0) S.takenT -= dt; else if (!me.docked) S.taken = 0; tally(); const live = !S.over;
+      S.t += dt; if (!S.arrived && S.t >= TUNE.arrive) { S.arrived = 1; for (let q = 2; q < CHIEF; q++) if (swarms[q].alive) S.events.push({ type: 'arrive', who: q }); } S.truce = (S.truce || 0) - dt; S.brawl = (S.brawl || 0) - dt; S.outCircle = me.docked ? 0 : S.outCircle + dt; if (S.outCircle > 3) S.shipTook = 0;      // three seconds out of the circle and the next visit counts from nothing. Away from the ship it never holds you back
+      tally(); const live = !S.over;
       if (S.fly) flying(dt);
       else if (live && me.alive && (S.trains.length || S.cannons.length)) { const l = me.lead * 3, here = [P[l], P[l + 1], P[l + 2]];
         for (const c of S.trains) { if (c.dead) continue; const g = far(here, c.p); if (!c.armed) { if (g > 4) c.armed = true; } else if (g < 1.6) { board(c); break; } }

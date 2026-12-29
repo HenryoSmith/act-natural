@@ -1,7 +1,8 @@
 // the small wins: one growing number while you scoop people up, rings, sparkles and little rewards along the way
 /* Everything here is feedback only. Nothing in this file changes the rules or the score. */
 const spot = [0, 0];                                          // where your own number is on the screen
-const pulse = (el, from, ms = 160, ease = 'cubic-bezier(.2,1.6,.5,1)') => { try { el.animate([{ transform: `scale(${from})` }, { transform: 'scale(1)' }], { duration: ms, easing: ease, composite: 'add' }); } catch {} };
+/* one jump at a time: they multiply, so swallowing 200 people in one go used to make the number bigger than the screen */
+const pulse = (el, from, ms = 160, ease = 'cubic-bezier(.2,1.6,.5,1)') => { try { el._pulse?.cancel(); el._pulse = el.animate([{ transform: `scale(${from})` }, { transform: 'scale(1)' }], { duration: ms, easing: ease, composite: 'add' }); } catch {} };
 const PARTY = [1, 4, 5, 6, 7];
 function party(x, y, z, n, power = 1.3) { for (let i = 0; i < n; i += 3) burst(x, y, z, PARTY[(Math.random() * PARTY.length) | 0], 3, power * (.8 + Math.random() * .5)); }
 
@@ -27,13 +28,13 @@ function sweepAdd(at) {
   swept++; sweepT = .85;
   if (swept < 5) { if (at) plusOne(at); return; }
   const b = SWEEP.firstChild; b.textContent = '+' + swept; if (!sweepUp) { sweepUp = 1; say(SWEEP.lastChild, ''); for (const a of SWEEP.getAnimations()) a.cancel(); SWEEP.className = 'on'; }
-  SWEEP.style.setProperty('--z', (1 + Math.min(.75, swept / 80)).toFixed(2)); SWEEP.dataset.heat = swept >= 60 ? 3 : swept >= 30 ? 2 : swept >= 12 ? 1 : 0; pulse(b, 1.28, 130);
+  SWEEP.style.setProperty('--z', (1 + Math.min(.5, swept / 120)).toFixed(2)); SWEEP.dataset.heat = swept >= 60 ? 3 : swept >= 30 ? 2 : swept >= 12 ? 1 : 0; pulse(b, 1.28, 130);
   const cheer = CHEERS.find(c => c[0] === swept);
   if (cheer) { say(SWEEP.lastChild, cheer[1]); pulse(SWEEP.lastChild, .4, 240); const p = myPos(); groundRing(p, swept >= 60 ? '#ff5fae' : '#ffd23f', 6 + swept / 14, .6); party(...p, swept >= 60 ? 36 : 24, 1.5); shake = Math.max(shake, .12); chime([784, 988, 1175, 1568], .05, .16); buzz([25, 25, 45]); }
   else if (swept % 10 === 0) { party(...myPos(), 9, 1.1); chime([392, 494], .055, .1); buzz(14); }
 }
 function sweepStep(dt) {
-  if (!swept) return; if (sweepUp) SWEEP.style.transform = `translate(${spot[0].toFixed(0)}px,${(spot[1] - 40).toFixed(0)}px)`;
+  if (!swept) return; if (sweepUp) SWEEP.style.transform = `translate(${Math.max(100, Math.min(innerWidth - 100, spot[0])).toFixed(0)}px,${(spot[1] - 40).toFixed(0)}px)`;
   if ((sweepT -= dt) > 0) return; const n = swept; swept = 0; if (!sweepUp) return; sweepUp = 0;
   try { SWEEP.animate([{ transform: 'translateY(0) scale(1)', opacity: 1 }, { transform: 'translateY(-8px) scale(1.12)', opacity: 1, offset: .35 }, { transform: 'translateY(44px) scale(.25)', opacity: 0 }], { duration: 340, easing: 'ease-in', composite: 'add' }).onfinish = () => { if (!sweepUp) { SWEEP.className = ''; say(SWEEP.lastChild, ''); } }; } catch { SWEEP.className = ''; }
   if (n >= 12) setTimeout(() => { pulse(tags[1], 1.4, 220); chime([494, 587, 784], .07, .11); }, 300);

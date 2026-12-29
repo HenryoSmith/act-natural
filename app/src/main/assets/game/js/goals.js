@@ -39,8 +39,8 @@ const AWARDS = [
   { id: 'overlord', name: 'Overlord', text: 'Hypnotise 5,000 humans altogether', need: 5000, pay: 100, have: s => s.hyp },
   /* humans */
   ...[[25000, 'Crowd control', 250], [100000, 'Mind bender', 1000], [250000, 'World domination', 3000], [1000000, 'One in a million', 15000]].map(([n, name, pay], k) => ({ id: 'hyp' + k, name, text: `Hypnotise ${n.toLocaleString('en-GB')} humans altogether`, need: n, pay, have: s => s.hyp })),
-  ...[[1000, 'Packed house', 150], [2000, 'Standing room only', 1000], [3500, 'Mass hysteria', 5000]].map(([n, name, pay], k) => ({ id: 'house' + k, name, text: `Hypnotise ${n.toLocaleString('en-GB')} humans in one game`, need: n, pay, have: s => s.bestHyp })),
-  ...[[1500, 'Showing off', 100], [3000, 'High flyer', 1000], [4500, 'Off the scale', 5000]].map(([n, name, pay], k) => ({ id: 'score' + k, name, text: `Score ${n.toLocaleString('en-GB')} in one game`, need: n, pay, have: bestScore })),
+  ...[[1000, 'Packed house', 150], [2000, 'Standing room only', 500], [3500, 'Mass hysteria', 2500]].map(([n, name, pay], k) => ({ id: 'house' + k, name, text: `Hypnotise ${n.toLocaleString('en-GB')} humans in one game`, need: n, pay, have: s => s.bestHyp })),
+  ...[[1500, 'Showing off', 100], [3000, 'High flyer', 500], [4500, 'Off the scale', 2500]].map(([n, name, pay], k) => ({ id: 'score' + k, name, text: `Score ${n.toLocaleString('en-GB')} in one game`, need: n, pay, have: bestScore })),
   /* rival crews and town halls */
   ...[[100, 'Crew cut', 250], [500, 'Gang buster', 1500], [2000, 'Last crew standing', 7500]].map(([n, name, pay], k) => ({ id: 'crews' + k, name, text: `Swallow ${n.toLocaleString('en-GB')} rival crews altogether`, need: n, pay, have: s => s.crews })),
   ...[[6, 'Greedy guts', 200], [10, 'Bottomless pit', 3000]].map(([n, name, pay], k) => ({ id: 'feast' + k, name, text: `Swallow ${n} rival crews in one game`, need: n, pay, have: s => s.bestCrews })),

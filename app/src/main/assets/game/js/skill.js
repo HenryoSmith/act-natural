@@ -12,7 +12,8 @@ function skillNow() {
 function rivalLevel() { const s = skillNow(); return within(s.l - (s.bad > 1 ? Math.min(1.5, .5 * s.bad) : 0), -3, TOPLVL); }
 /* after a game: a close one hardly moves it, a runaway one moves it more. The first few games count for more, so it finds its feet quickly, and so does each win from the third in a row, so nobody good can run away with it */
 function skillAfter(win, me, top) {
-  const s = skillNow(), x = Math.min(1, Math.abs(Math.log(Math.max(1, me) / Math.max(1, top)))), step = win ? .08 + .24 * x : -(.16 + .30 * x);      // these four numbers settle at just under six wins in ten, whoever is playing
+  const s = skillNow(); if (!win && num('an-games') < 2 && !store.get('an-lvl')) s.l = -2;      // losing your very first game must not bring better rivals
+  const x = Math.min(1, Math.abs(Math.log(Math.max(1, me) / Math.max(1, top)))), step = win ? .08 + .24 * x : -(.16 + .30 * x);      // these four numbers settle at just under six wins in ten, whoever is playing
   const run = win ? (s.run || 0) + 1 : 0, hot = s.l > 0 ? Math.min(2.5, 1 + .5 * Math.max(0, run - 2)) : 1;
   jset('an-lvl', { ...s, l: +within(s.l + step * hot * (1 + 1.5 * Math.exp(-s.n / 3)), -3, TOPLVL).toFixed(3), n: s.n + 1, bad: win ? 0 : s.bad + 1, run });
 }

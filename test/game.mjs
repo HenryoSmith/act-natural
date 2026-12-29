@@ -175,6 +175,11 @@ await test('a finished game counts towards goals, and a backup can be restored',
   check(await page.evaluate(() => localStorage.getItem('an-cash')) === before, 'restoring did not bring the Space Cash back');
 });
 
+await test('the number that counts people up never gets big, even with a whole crew at once', async page => {
+  await page.setViewportSize({ width: 320, height: 640 }); await page.evaluate(() => { store.set('an-tut', '1'); const G = window.game; G.halt(); G.choose(1); G.start(); }); await play(page, 6);
+  const most = await page.evaluate(() => { let wide = 0, tall = 0; for (const n of [40, 160, 800]) { for (let i = 0; i < n; i++) sweepAdd(); const b = SWEEP.firstChild; for (const a of b.getAnimations()) a.currentTime = 1; const r = b.getBoundingClientRect(); wide = Math.max(wide, r.width); tall = Math.max(tall, r.height); } return { text: SWEEP.firstChild.textContent, wide: Math.round(wide), tall: Math.round(tall), running: SWEEP.firstChild.getAnimations().length }; });
+  check(most.text === '+1000' && most.running <= 2 && most.wide < 170 && most.tall < 62, 'the number is too big: ' + JSON.stringify(most));
+});
 await test('a hidden thing sparkles and chimes once when you come close', async page => {
   await page.evaluate(() => { localStorage.setItem('an-tut', '1'); localStorage.setItem('an-name', 'Tester'); const G = window.game; G.halt(); G.choose(1); G.start(); }); await play(page, 4);
   const got = await page.evaluate(() => {
@@ -304,6 +309,7 @@ await test('the other crews get better or gentler to suit each player, but only 
     fresh(30); skillAfter(false, 100, 105); const one = skillNow().l; out.close = one; skillAfter(false, 50, 200); out.loss = skillNow().l; out.relief = at(); skillAfter(true, 200, 190); out.after = skillNow().bad; for (let k = 0; k < 60; k++) skillAfter(false, 10, 300); out.low = at(); fresh(30); store.set('an-live', '1'); start(1); const L = sim.level; skillAfter(true, 900, 100); out.same = sim.level === L; out.quit = L; return out;
   });
   check(got.new === -2 && got.old === 0, 'a new player should start gently: ' + got.new + ', ' + got.old); check(got.wins > .8 && got.sharp > .58, 'winning by a lot should bring better rivals'); check(got.top === 6 && got.low === -3, 'the level should stay on its scale'); check(got.pay === 90, 'the best rivals should pay 90% more'); check(got.steps[4] > got.steps[0] * 1.8, 'a winning run should bring tougher rivals faster: ' + got.steps); check(got.moved > 2.8 && got.moved < 3.6 && got.once === got.moved && got.stays === -1, 'someone who has kept winning should be moved up once: ' + [got.moved, got.once, got.stays]);
+  const lost = await page.evaluate(() => { const keep = [store.get('an-lvl'), store.get('an-games')]; localStorage.removeItem('an-lvl'); store.set('an-games', '1'); skillAfter(false, 150, 400); const l = rivalLevel(); localStorage.removeItem('an-lvl'); skillAfter(true, 400, 150); const w = rivalLevel(); if (keep[0]) store.set('an-lvl', keep[0]); store.set('an-games', keep[1] || '0'); return [l, w]; }); check(lost[0] < -2 && lost[1] > 0, 'losing the very first game should make the next one easier, and winning it by miles harder: ' + lost);
   check(got.close < 0 && got.close > -.6 && got.loss < got.close, 'a loss should ease things off a little'); check(got.relief < got.loss - .4 && got.after === 0, 'two losses in a row should make the next game easier still'); check(got.same, 'the level changed during a game'); check(got.quit < 0, 'walking out should count a little');
 });
 
