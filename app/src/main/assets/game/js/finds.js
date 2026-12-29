@@ -27,23 +27,23 @@ function findSetup() { recast(findM, () => glue(FINDS[planet].parts())); findM.s
 function findPaint(bump) { const el = $('finds'); el.querySelector('b').textContent = `${sim.found}/${sim.finds.length}`; el.classList.toggle('all', sim.found >= sim.finds.length); if (bump) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
 /* each one turns slowly on a ring of light, and every few seconds a glint climbs off it, high enough to catch over a rooftop when you are close.
    Come closer still and three soft notes play, and a star on the screen shows where it is, even behind a building (findStar) */
-const CLOSE = 18, CLOSEAIR = 26;
+const CLOSE = 18;
 function findStep() {
   const w = sim.swarms[1], l = w.lead * 3, here = w.lead >= 0 ? [sim.P[l], sim.P[l + 1], sim.P[l + 2]] : [0, 0, 0]; let n = 0, g = 0, r = 0;
   if (mode !== 'menu' && mode !== 'fly') sim.finds.forEach((f, i) => {
-    if (f.got) return; const q = f.d.map(v => v * R), t = clockT * 1.1 + i * 1.7, a = Math.abs(f.d[1]) < .9 ? [f.d[2], 0, -f.d[0]] : [0, -f.d[2], f.d[1]], b = [f.d[1] * a[2] - f.d[2] * a[1], f.d[2] * a[0] - f.d[0] * a[2], f.d[0] * a[1] - f.d[1] * a[0]], c = Math.cos(t), s = Math.sin(t), h = a.map((v, k) => v * c + b[k] * s), up = f.up + .16 + Math.sin(clockT * 2.2 + i) * .07;
-    stand(findM.instanceMatrix.array, n, ...q, ...h, up, f.air ? 1.7 : 1.05, f.air ? 1.7 : 1.05); findM.instanceColor.setXYZ(n++, 1, 1, 1);
-    if (!f.air) { stand(haloM.instanceMatrix.array, r, ...q, ...h, .06, 1 + Math.sin(clockT * 3 + i) * .06, 1); haloM.instanceColor.setXYZ(r++, 1, 1, 1); }
-    const near = Math.hypot(here[0] - f.p[0], here[1] - f.p[1], here[2] - f.p[2]); const by = near < (f.air ? CLOSEAIR : CLOSE); if (by && mode === 'play' && !(clockT - f.heard < 15)) { if (!f.by) chime([392, 494, 587], .1, .1); f.heard = clockT; } f.by = by;
-    if (by || near > (f.air ? 60 : 26)) return; const k = (clockT * .42 + i * .37) % 1 * 2.4; if (k > 1) return;
-    const z = Math.sin(k * Math.PI) * (f.air ? 1.9 : 1.15); stand(glintM.instanceMatrix.array, g, ...q, C.x, C.y, C.z, f.up + 1.1 + k * (f.air ? 1.6 : 4.2), z, z); glintM.instanceColor.setXYZ(g++, 1, 1, 1);
+    if (f.got) return; const q = f.d.map(v => v * R), t = clockT * 1.1 + i * 1.7, a = Math.abs(f.d[1]) < .9 ? [f.d[2], 0, -f.d[0]] : [0, -f.d[2], f.d[1]], b = [f.d[1] * a[2] - f.d[2] * a[1], f.d[2] * a[0] - f.d[0] * a[2], f.d[0] * a[1] - f.d[1] * a[0]], c = Math.cos(t), s = Math.sin(t), h = a.map((v, k) => v * c + b[k] * s), up = .16 + Math.sin(clockT * 2.2 + i) * .07;
+    stand(findM.instanceMatrix.array, n, ...q, ...h, up, 1.05, 1.05); findM.instanceColor.setXYZ(n++, 1, 1, 1);
+    stand(haloM.instanceMatrix.array, r, ...q, ...h, .06, 1 + Math.sin(clockT * 3 + i) * .06, 1); haloM.instanceColor.setXYZ(r++, 1, 1, 1);
+    const near = Math.hypot(here[0] - f.p[0], here[1] - f.p[1], here[2] - f.p[2]); const by = near < CLOSE; if (by && mode === 'play' && !(clockT - f.heard < 15)) { if (!f.by) chime([392, 494, 587], .1, .1); f.heard = clockT; } f.by = by;
+    if (by || near > 26) return; const k = (clockT * .42 + i * .37) % 1 * 2.4; if (k > 1) return;
+    const z = Math.sin(k * Math.PI) * 1.15; stand(glintM.instanceMatrix.array, g, ...q, C.x, C.y, C.z, 1.1 + k * 4.2, z, z); glintM.instanceColor.setXYZ(g++, 1, 1, 1);
   });
   findM.count = n; glintM.count = g; haloM.count = r; for (const m of [findM, glintM, haloM]) sendUp(m);
 }
 /* the star over the nearest one you are close to. If it is off the screen, the star waits at that edge */
 function findStar(live, you, far, fits) {
   const el = $('findstar'); let f = null, best = 1e9; if (live) for (const q of sim.finds) if (q.by && !q.got && far(q.p) < best) { best = far(q.p); f = q; }
-  el.classList.toggle('hide', !f); if (!f) return; let p = onScreen(...f.p, f.air ? 0 : 1.2);
+  el.classList.toggle('hide', !f); if (!f) return; let p = onScreen(...f.p, 1.2);
   if (!fits(p)) { const v = f.p.map((q, k) => q - you[k]), dx = v[0] * Rt.x + v[1] * Rt.y + v[2] * Rt.z, dy = -(v[0] * F.x + v[1] * F.y + v[2] * F.z), cy = (H + 200) / 2, k = Math.min((W / 2 - 28) / Math.abs(dx || 1e-6), (cy - 200 - 10) / Math.abs(dy || 1e-6)); p = { x: W / 2 + dx * k, y: cy + dy * k }; }
   el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`;
 }

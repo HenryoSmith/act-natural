@@ -142,7 +142,7 @@ const HELP = {
     ['hall', 'Take town halls', 'Reach the number above one, then step into its ring. You get a bonus and another place to drop people off.'],
     ['mega', 'Go MEGA', 'Glowing orbs turn you into a giant for 25 seconds. Smash buildings to get the people inside.']],
   pri: [['stars', 'Win 3 stars', 'One for winning, one for taking every town hall and one for swallowing a rival crew.', 'star'],
-    ['finds', 'Find the hidden five', 'Every planet hides 5 things in new places each game. A chime and a star tell you when one is close. Where there are launch pads or a sky train, one hangs along a ride. Find all 5 in a 3-star win to master the planet 100%.'],
+    ['finds', 'Find the hidden five', 'Every planet hides 5 things in new places each game. A chime and a star tell you when one is close. Find all 5 in a 3-star win to master the planet 100%.'],
     ['planet', 'Discover planets', 'Win on your newest planet to unlock the next one. Each has its own streets, rides and surprises.'],
     ['cash', 'Dress up', 'Games, missions and awards all pay Space Cash. Spend it in the Store on hats, coats, masks, ships and trails.']]
 };

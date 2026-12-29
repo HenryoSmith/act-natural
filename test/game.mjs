@@ -178,7 +178,7 @@ await test('a finished game counts towards goals, and a backup can be restored',
 await test('a hidden thing sparkles and chimes once when you come close', async page => {
   await page.evaluate(() => { localStorage.setItem('an-tut', '1'); localStorage.setItem('an-name', 'Tester'); const G = window.game; G.halt(); G.choose(1); G.start(); }); await play(page, 4);
   const got = await page.evaluate(() => {
-    const me = sim.swarms[1], l = me.lead * 3, f = sim.finds.find(f => !f.air), real = window.tune, u = f.d, side = Math.abs(u[1]) < .9 ? [u[2], 0, -u[0]] : [0, -u[2], u[1]], m = Math.hypot(...side), put = far => { const q = u.map((v, k) => v * R + side[k] / m * far), g = R / Math.hypot(...q); for (let k = 0; k < 3; k++) sim.P[l + k] = me.c[k] = q[k] * g; findStep(); };
+    const me = sim.swarms[1], l = me.lead * 3, f = sim.finds[0], real = window.tune, u = f.d, side = Math.abs(u[1]) < .9 ? [u[2], 0, -u[0]] : [0, -u[2], u[1]], m = Math.hypot(...side), put = far => { const q = u.map((v, k) => v * R + side[k] / m * far), g = R / Math.hypot(...q); for (let k = 0; k < 3; k++) sim.P[l + k] = me.c[k] = q[k] * g; findStep(); };
     put(40); const away = !!f.by; put(12); const near = f.by, heard = f.heard; put(40); put(12); return { away, near, once: f.heard === heard || clockT - heard < 15, left: !f.got };
   });
   check(!got.away && got.near && got.once && got.left, 'the hint is wrong: ' + JSON.stringify(got));

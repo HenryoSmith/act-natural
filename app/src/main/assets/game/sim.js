@@ -699,7 +699,7 @@
     }
 
     S.penned = (x, y, z) => { if (gapAt(x, y, z) < .25) return false; const l = me.lead * 3, was = [P[l], P[l + 1], P[l + 2]]; P[l] = x; P[l + 1] = y; P[l + 2] = z; const way = wayOut(me); P[l] = was[0]; P[l + 1] = was[1]; P[l + 2] = was[2]; return !!way; };      // for the tests: is this spot shut in?
-    /* ---- five things hidden on every planet, in new places every round: tucked in behind buildings and off the streets, well apart, and always with a way in wide enough to walk. Where there are launch pads or a sky train one of them hangs on the way across, so you have to ride to get it ---- */
+    /* ---- five things hidden on every planet, in new places every round: tucked in behind buildings and off the streets, well apart, and always on the ground with a way in wide enough to walk ---- */
     S.finds = []; S.found = 0;
     if (CITY) {
       const fr = rngFrom(seed * 31 + 7), want = 5, lines = net.segs.map(e => [net.nodes[e.a].p, net.nodes[e.b].p, e.hw]), wet = q => ground[spotAt(...q)] === 1;
@@ -717,12 +717,10 @@
         pool.push({ q, d, score: around.filter(([i, j]) => hidden(q, beside(q, i, j))).length / 10 + Math.min(.3, off * .06) + fr() * .3 });
       }
       pool.sort((a, b) => b.score - a.score);
-      const rides = [...S.cannons.filter(c => c.to).map(c => ({ c })), ...S.rails.map(L => ({ L }))];
-      if (rides.length) { const { c, L } = rides[(fr() * rides.length) | 0]; let d, up; if (L) { d = railPt(L, L.L / 2); up = railH(L.L / 2, L.L) + 1; } else { const ang = gapTo(c.d, c.to.d) / R; d = unit([0, 1, 2].map(k => c.d[k] + c.to.d[k])); up = 6 + ang * 3 + .6; } S.finds.push({ d, up, p: d.map(v => v * (R + up)), air: L ? 'rail' : 'launch', got: 0 }); }
-      for (const gap of [.55, .38, .2, 0]) for (const c of pool) { if (S.finds.length >= want) break; if (c.used || S.finds.some(f => gapTo(f.d, c.d) < R * gap)) continue; if (c.ok === undefined) c.ok = walkIn(c.q); if (!c.ok) continue; c.used = 1; S.finds.push({ d: c.d, up: 0, p: c.q, air: '', got: 0 }); }
-      S.hideout = (from, lo) => { const c = pool.filter(c => far(c.q, from) > lo).sort((a, b) => far(a.q, from) - far(b.q, from)).find(c => walkIn(c.q)); return c && { d: c.d, up: 0, p: c.q, air: '', got: 0 }; };
+      for (const gap of [.55, .38, .2, 0]) for (const c of pool) { if (S.finds.length >= want) break; if (c.used || S.finds.some(f => gapTo(f.d, c.d) < R * gap)) continue; if (c.ok === undefined) c.ok = walkIn(c.q); if (!c.ok) continue; c.used = 1; S.finds.push({ d: c.d, p: c.q, got: 0 }); }
+      S.hideout = (from, lo) => { const c = pool.filter(c => far(c.q, from) > lo).sort((a, b) => far(a.q, from) - far(b.q, from)).find(c => walkIn(c.q)); return c && { d: c.d, p: c.q, got: 0 }; };
     }
-    const lookIn = () => { const l = me.lead * 3, at = [P[l], P[l + 1], P[l + 2]]; for (const f of S.finds) if (!f.got && far(at, f.p) < (f.air ? 2.6 : .85 + me.reach * .5)) { f.got = 1; S.found++; S.events.push({ type: 'find', n: S.found, of: S.finds.length, x: f.p[0], y: f.p[1], z: f.p[2] }); } };
+    const lookIn = () => { const l = me.lead * 3, at = [P[l], P[l + 1], P[l + 2]]; for (const f of S.finds) if (!f.got && far(at, f.p) < .85 + me.reach * .5) { f.got = 1; S.found++; S.events.push({ type: 'find', n: S.found, of: S.finds.length, x: f.p[0], y: f.p[1], z: f.p[2] }); } };
     /* ---- the training level: the same planet with no clock and nobody to race. js/train.js brings each thing on when its lesson comes round ---- */
     if (opts.train) {
       S.train = S.arrived = 1; S.finds = []; TUNE.grace = TUNE.peace = 0;
