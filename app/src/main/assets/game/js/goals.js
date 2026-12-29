@@ -20,46 +20,46 @@ function missions() {
   const made = { day, list }; jset('an-mis', made); return made;
 }
 
-/* the first thirteen are done in a week or two. The rest are ladders that take weeks, months and for the last few a year or more */
+/* awards pay about a quarter of what the games themselves do, so Space Cash has to be played for or bought. They used to pay as much again, and four good games made 7,000 from awards alone. The first thirteen are done in a week or two. The rest are ladders that take weeks, months and for the last few a year or more */
 const bestScore = () => Math.max(0, ...Object.keys(PlanetSim.PLANETS).map(n => Math.max(num('an-best-' + n), bestOf(+n)))), starWins = () => Object.values(threes()).reduce((a, b) => a + b, 0);
 const bought = () => own().filter(k => k !== 'none' && k !== 'classic').length, forSale = Object.values(SHOP).reduce((t, list) => t + Object.values(list).filter(q => q.price > 0).length, 0);
 const AWARDS = [
-  { id: 'first', name: 'First contact', text: 'Win a game', need: 1, pay: 100, have: () => num('an-wins') },
-  { id: 'crowd', name: 'Crowd pleaser', text: 'Hypnotise 200 humans in one game', need: 200, pay: 200, have: s => s.bestHyp },
-  { id: 'stadium', name: 'Stadium filler', text: 'Hypnotise 500 humans in one game', need: 500, pay: 500, have: s => s.bestHyp },
-  { id: 'hungry', name: 'Big appetite', text: 'Swallow 3 rival crews in one game', need: 3, pay: 300, have: s => s.bestCrews },
-  { id: 'land', name: 'Landlord', text: 'Take every town hall in one game', need: 1, pay: 200, have: s => s.sweeps },
-  { id: 'gotcha', name: 'Gotcha!', text: 'Swallow 10 rival crews altogether', need: 10, pay: 300, have: s => s.crews },
-  { id: 'mega', name: 'Going large', text: 'Go MEGA 5 times', need: 5, pay: 200, have: s => s.mega },
-  { id: 'streak', name: 'Hot streak', text: 'Win 3 games in a row', need: 3, pay: 400, have: s => s.streak },
-  { id: 'regular', name: 'Frequent flyer', text: 'Play 25 games', need: 25, pay: 400, have: () => num('an-games') },
-  { id: 'tourist', name: 'Galaxy tourist', text: 'Win on 4 different planets', need: 4, pay: 400, have: s => s.won.length },
-  { id: 'perfect', name: 'Perfectionist', text: 'Win with every town hall and a crew swallowed', need: 1, pay: 300, have: starWins },
-  { id: 'disguise', name: 'Master of disguise', text: 'Buy 10 things in the Locker', need: 10, pay: 300, have: bought },
-  { id: 'overlord', name: 'Overlord', text: 'Hypnotise 5,000 humans altogether', need: 5000, pay: 1000, have: s => s.hyp },
+  { id: 'first', name: 'First contact', text: 'Win a game', need: 1, pay: 50, have: () => num('an-wins') },
+  { id: 'crowd', name: 'Crowd pleaser', text: 'Hypnotise 200 humans in one game', need: 200, pay: 50, have: s => s.bestHyp },
+  { id: 'stadium', name: 'Stadium filler', text: 'Hypnotise 500 humans in one game', need: 500, pay: 100, have: s => s.bestHyp },
+  { id: 'hungry', name: 'Big appetite', text: 'Swallow 3 rival crews in one game', need: 3, pay: 50, have: s => s.bestCrews },
+  { id: 'land', name: 'Landlord', text: 'Take every town hall in one game', need: 1, pay: 50, have: s => s.sweeps },
+  { id: 'gotcha', name: 'Gotcha!', text: 'Swallow 10 rival crews altogether', need: 10, pay: 100, have: s => s.crews },
+  { id: 'mega', name: 'Going large', text: 'Go MEGA 5 times', need: 5, pay: 50, have: s => s.mega },
+  { id: 'streak', name: 'Hot streak', text: 'Win 3 games in a row', need: 3, pay: 100, have: s => s.streak },
+  { id: 'regular', name: 'Frequent flyer', text: 'Play 25 games', need: 25, pay: 250, have: () => num('an-games') },
+  { id: 'tourist', name: 'Galaxy tourist', text: 'Win on 4 different planets', need: 4, pay: 100, have: s => s.won.length },
+  { id: 'perfect', name: 'Perfectionist', text: 'Win with every town hall and a crew swallowed', need: 1, pay: 50, have: starWins },
+  { id: 'disguise', name: 'Master of disguise', text: 'Buy 10 things in the Locker', need: 10, pay: 200, have: bought },
+  { id: 'overlord', name: 'Overlord', text: 'Hypnotise 5,000 humans altogether', need: 5000, pay: 100, have: s => s.hyp },
   /* humans */
-  ...[[25000, 'Crowd control', 1000], [100000, 'Mind bender', 3000], [250000, 'World domination', 7500], [1000000, 'One in a million', 25000]].map(([n, name, pay], k) => ({ id: 'hyp' + k, name, text: `Hypnotise ${n.toLocaleString('en-GB')} humans altogether`, need: n, pay, have: s => s.hyp })),
-  ...[[1000, 'Packed house', 1000], [2000, 'Standing room only', 2500], [3500, 'Mass hysteria', 7500]].map(([n, name, pay], k) => ({ id: 'house' + k, name, text: `Hypnotise ${n.toLocaleString('en-GB')} humans in one game`, need: n, pay, have: s => s.bestHyp })),
-  ...[[1500, 'Showing off', 750], [3000, 'High flyer', 3000], [4500, 'Off the scale', 8000]].map(([n, name, pay], k) => ({ id: 'score' + k, name, text: `Score ${n.toLocaleString('en-GB')} in one game`, need: n, pay, have: bestScore })),
+  ...[[25000, 'Crowd control', 250], [100000, 'Mind bender', 1000], [250000, 'World domination', 3000], [1000000, 'One in a million', 15000]].map(([n, name, pay], k) => ({ id: 'hyp' + k, name, text: `Hypnotise ${n.toLocaleString('en-GB')} humans altogether`, need: n, pay, have: s => s.hyp })),
+  ...[[1000, 'Packed house', 150], [2000, 'Standing room only', 1000], [3500, 'Mass hysteria', 5000]].map(([n, name, pay], k) => ({ id: 'house' + k, name, text: `Hypnotise ${n.toLocaleString('en-GB')} humans in one game`, need: n, pay, have: s => s.bestHyp })),
+  ...[[1500, 'Showing off', 100], [3000, 'High flyer', 1000], [4500, 'Off the scale', 5000]].map(([n, name, pay], k) => ({ id: 'score' + k, name, text: `Score ${n.toLocaleString('en-GB')} in one game`, need: n, pay, have: bestScore })),
   /* rival crews and town halls */
-  ...[[100, 'Crew cut', 1000], [500, 'Gang buster', 4000], [2000, 'Last crew standing', 15000]].map(([n, name, pay], k) => ({ id: 'crews' + k, name, text: `Swallow ${n.toLocaleString('en-GB')} rival crews altogether`, need: n, pay, have: s => s.crews })),
-  ...[[6, 'Greedy guts', 1500], [10, 'Bottomless pit', 7500]].map(([n, name, pay], k) => ({ id: 'feast' + k, name, text: `Swallow ${n} rival crews in one game`, need: n, pay, have: s => s.bestCrews })),
-  ...[[50, 'Council house', 500], [300, 'Mayor of everywhere', 3000], [1000, 'Property tycoon', 10000]].map(([n, name, pay], k) => ({ id: 'halls' + k, name, text: `Take ${n.toLocaleString('en-GB')} town halls altogether`, need: n, pay, have: s => s.halls })),
-  ...[[25, 'Clean sweep', 1500], [150, 'Total takeover', 7500]].map(([n, name, pay], k) => ({ id: 'sweep' + k, name, text: `Take every town hall in ${n} games`, need: n, pay, have: s => s.sweeps })),
-  ...[[50, 'Heavy footed', 500], [250, 'Demolition crew', 3000], [1000, 'Giant among humans', 10000]].map(([n, name, pay], k) => ({ id: 'giant' + k, name, text: `Go MEGA ${n.toLocaleString('en-GB')} times`, need: n, pay, have: s => s.mega })),
+  ...[[100, 'Crew cut', 250], [500, 'Gang buster', 1500], [2000, 'Last crew standing', 7500]].map(([n, name, pay], k) => ({ id: 'crews' + k, name, text: `Swallow ${n.toLocaleString('en-GB')} rival crews altogether`, need: n, pay, have: s => s.crews })),
+  ...[[6, 'Greedy guts', 200], [10, 'Bottomless pit', 3000]].map(([n, name, pay], k) => ({ id: 'feast' + k, name, text: `Swallow ${n} rival crews in one game`, need: n, pay, have: s => s.bestCrews })),
+  ...[[50, 'Council house', 150], [300, 'Mayor of everywhere', 1000], [1000, 'Property tycoon', 5000]].map(([n, name, pay], k) => ({ id: 'halls' + k, name, text: `Take ${n.toLocaleString('en-GB')} town halls altogether`, need: n, pay, have: s => s.halls })),
+  ...[[25, 'Clean sweep', 250], [150, 'Total takeover', 2000]].map(([n, name, pay], k) => ({ id: 'sweep' + k, name, text: `Take every town hall in ${n} games`, need: n, pay, have: s => s.sweeps })),
+  ...[[50, 'Heavy footed', 250], [250, 'Demolition crew', 1500], [1000, 'Giant among humans', 7500]].map(([n, name, pay], k) => ({ id: 'giant' + k, name, text: `Go MEGA ${n.toLocaleString('en-GB')} times`, need: n, pay, have: s => s.mega })),
   /* playing and winning */
-  ...[[100, 'Season ticket', 1000], [500, 'Part of the furniture', 5000], [1000, 'Local celebrity', 10000], [2500, 'Never going home', 25000]].map(([n, name, pay], k) => ({ id: 'games' + k, name, text: `Play ${n.toLocaleString('en-GB')} games`, need: n, pay, have: () => num('an-games') })),
-  ...[[50, 'Winner, winner', 1000], [250, 'Serial winner', 5000], [1000, 'Galactic legend', 20000]].map(([n, name, pay], k) => ({ id: 'wins' + k, name, text: `Win ${n.toLocaleString('en-GB')} games`, need: n, pay, have: () => num('an-wins') })),
-  ...[[5, 'On fire', 1000], [10, 'Unstoppable', 4000]].map(([n, name, pay], k) => ({ id: 'run' + k, name, text: `Win ${n} games in a row`, need: n, pay, have: s => s.streak })),
-  ...[[7, 'Settling in', 500], [30, 'Neighbourhood regular', 3000], [100, 'Deep cover', 10000], [365, 'A year in disguise', 30000]].map(([n, name, pay], k) => ({ id: 'days' + k, name, text: `Play on ${n} different days`, need: n, pay, have: s => s.days })),
-  ...[[15, 'Reporting for duty', 500], [100, 'Secret agent', 3000], [365, 'Mission control', 10000]].map(([n, name, pay], k) => ({ id: 'mis' + k, name, text: `Complete ${n} daily missions`, need: n, pay, have: s => s.mis })),
+  ...[[100, 'Season ticket', 750], [500, 'Part of the furniture', 4000], [1000, 'Local celebrity', 10000], [2500, 'Never going home', 25000]].map(([n, name, pay], k) => ({ id: 'games' + k, name, text: `Play ${n.toLocaleString('en-GB')} games`, need: n, pay, have: () => num('an-games') })),
+  ...[[50, 'Winner, winner', 500], [250, 'Serial winner', 3000], [1000, 'Galactic legend', 15000]].map(([n, name, pay], k) => ({ id: 'wins' + k, name, text: `Win ${n.toLocaleString('en-GB')} games`, need: n, pay, have: () => num('an-wins') })),
+  ...[[5, 'On fire', 200], [10, 'Unstoppable', 1500]].map(([n, name, pay], k) => ({ id: 'run' + k, name, text: `Win ${n} games in a row`, need: n, pay, have: s => s.streak })),
+  ...[[7, 'Settling in', 250], [30, 'Neighbourhood regular', 1000], [100, 'Deep cover', 4000], [365, 'A year in disguise', 20000]].map(([n, name, pay], k) => ({ id: 'days' + k, name, text: `Play on ${n} different days`, need: n, pay, have: s => s.days })),
+  ...[[15, 'Reporting for duty', 250], [100, 'Secret agent', 1500], [365, 'Mission control', 6000]].map(([n, name, pay], k) => ({ id: 'mis' + k, name, text: `Complete ${n} daily missions`, need: n, pay, have: s => s.mis })),
   /* mastering planets */
-  ...[[10, 'Star collector', 1000], [50, 'Constellation', 4000], [200, 'Supernova', 15000]].map(([n, name, pay], k) => ({ id: 'stars' + k, name, text: `Win with every town hall and a crew swallowed, ${n} times`, need: n, pay, have: starWins })),
-  { id: 'five', name: 'Eagle eyes', text: 'Find all 5 hidden things in one game', need: 5, pay: 1000, have: s => s.bestFinds },
-  ...[[50, 'Finders keepers', 1500], [250, 'Treasure hunter', 5000], [1000, 'Nothing stays hidden', 15000]].map(([n, name, pay], k) => ({ id: 'finds' + k, name, text: `Find ${n.toLocaleString('en-GB')} hidden things altogether`, need: n, pay, have: s => s.finds })),
-  ...[[1, 'Flawless', 1500], [4, 'Home galaxy hero', 5000], [8, 'Planet collector', 10000], [16, 'Master of the galaxy', 25000]].map(([n, name, pay], k) => ({ id: 'full' + k, name, text: `Get all 5 stars on ${n === 1 ? 'a planet' : n + ' planets'}`, need: n, pay, have: () => fullDone().length })),
+  ...[[10, 'Star collector', 150], [50, 'Constellation', 1000], [200, 'Supernova', 5000]].map(([n, name, pay], k) => ({ id: 'stars' + k, name, text: `Win with every town hall and a crew swallowed, ${n} times`, need: n, pay, have: starWins })),
+  { id: 'five', name: 'Eagle eyes', text: 'Find all 5 hidden things in one game', need: 5, pay: 200, have: s => s.bestFinds },
+  ...[[50, 'Finders keepers', 200], [250, 'Treasure hunter', 1000], [1000, 'Nothing stays hidden', 5000]].map(([n, name, pay], k) => ({ id: 'finds' + k, name, text: `Find ${n.toLocaleString('en-GB')} hidden things altogether`, need: n, pay, have: s => s.finds })),
+  ...[[1, 'Flawless', 250], [4, 'Home galaxy hero', 1000], [8, 'Planet collector', 3000], [16, 'Master of the galaxy', 10000]].map(([n, name, pay], k) => ({ id: 'full' + k, name, text: `Get all 5 stars on ${n === 1 ? 'a planet' : n + ' planets'}`, need: n, pay, have: () => fullDone().length })),
   /* the Locker, and the last one of all */
-  ...[[25, 'Walk-in wardrobe', 2000], [50, 'Costume department', 5000], [forSale, 'Nothing left to buy', 20000]].map(([n, name, pay], k) => ({ id: 'own' + k, name, text: n === forSale ? 'Buy everything in the Locker' : `Buy ${n} things in the Locker`, need: n, pay, have: bought })),
+  ...[[25, 'Walk-in wardrobe', 1000], [50, 'Costume department', 3000], [forSale, 'Nothing left to buy', 20000]].map(([n, name, pay], k) => ({ id: 'own' + k, name, text: n === forSale ? 'Buy everything in the Locker' : `Buy ${n} things in the Locker`, need: n, pay, have: bought })),
   { id: 'every', name: 'Act Natural!', text: 'Earn every other award', need: 0, pay: 50000, have: () => jget('an-ach', []).filter(k => k !== 'every').length }
 ];
 AWARDS[AWARDS.length - 1].need = AWARDS.length - 1;
