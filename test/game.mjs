@@ -177,7 +177,7 @@ await test('a finished game counts towards goals, and a backup can be restored',
 
 await test('the number that counts people up never gets big, even with a whole crew at once', async page => {
   await page.setViewportSize({ width: 320, height: 640 }); await page.evaluate(() => { store.set('an-tut', '1'); const G = window.game; G.halt(); G.choose(1); G.start(); }); await play(page, 6);
-  const most = await page.evaluate(() => { let wide = 0, tall = 0; for (const n of [40, 160, 800]) { for (let i = 0; i < n; i++) sweepAdd(); const b = SWEEP.firstChild; for (const a of b.getAnimations()) a.currentTime = 1; const r = b.getBoundingClientRect(); wide = Math.max(wide, r.width); tall = Math.max(tall, r.height); } return { text: SWEEP.firstChild.textContent, wide: Math.round(wide), tall: Math.round(tall), running: SWEEP.firstChild.getAnimations().length }; });
+  const most = await page.evaluate(() => { swept = 0; let wide = 0, tall = 0; for (const n of [40, 160, 800]) { for (let i = 0; i < n; i++) sweepAdd(); const b = SWEEP.firstChild; for (const a of b.getAnimations()) a.currentTime = 1; const r = b.getBoundingClientRect(); wide = Math.max(wide, r.width); tall = Math.max(tall, r.height); } return { text: SWEEP.firstChild.textContent, wide: Math.round(wide), tall: Math.round(tall), running: SWEEP.firstChild.getAnimations().length }; });
   check(most.text === '+1000' && most.running <= 2 && most.wide < 170 && most.tall < 62, 'the number is too big: ' + JSON.stringify(most));
 });
 await test('a hidden thing sparkles and chimes once when you come close', async page => {
