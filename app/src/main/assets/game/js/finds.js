@@ -21,6 +21,8 @@ const FINDS = {
 };
 const FDN = 5, findM = crowd(() => glue(FINDS[1].parts()), toon(.3), FDN), glintM = crowd(glue([[ball(4, 2), '#fff6c8', 3, M4(0, 0, 0, .1, .5, .1)], [ball(4, 2), '#fff6c8', 3, M4(0, 0, 0, .5, .1, .1)], [ball(4, 2), '#fff6c8', 3, M4(0, 0, 0, .1, .1, .5)]]), toon(.2), FDN), haloM = crowd(glue([[new T.TorusGeometry(.74, .075, 5, 28), '#ffd84a', 3, M4(0, .05, 0, 1, 1, 1, 1.5708)]]), toon(.2), FDN);
 const nameFind = (p, n = 2) => n === 1 ? FINDS[p].one : FINDS[p].many;
+/* the five stars of a win: winning, every town hall, swallowing a crew, three of the hidden five, and all five. Each one is earned by itself. A loss earns none */
+const STARFINDS = 3, starsNow = (win, halls, crews) => [true, halls, crews >= 1, sim.found >= STARFINDS, sim.found >= sim.finds.length].map(q => win && q);
 /* the most found in one game on each planet, and the planets done in full: a win, every town hall, a crew and all five in the same game */
 const findBest = () => jget('an-finds', {}), fullDone = () => jget('an-full', []);
 function findSetup() { recast(findM, () => glue(FINDS[planet].parts())); findM.shape = null; $('finds').style.setProperty('--p', planet - 1); findPaint(); }

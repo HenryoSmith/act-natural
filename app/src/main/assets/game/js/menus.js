@@ -45,7 +45,8 @@ const fmt = n => Math.round(n).toLocaleString('en-GB');
 const prog = {
   get cash() { return +store.get('an-cash') || 0; }, set cash(v) { store.set('an-cash', String(Math.max(0, Math.round(v)))); paintCash(); },
   get n() { const v = +store.get('an-free') || FREE.filter(p => p <= (+store.get('an-tour') || 1)).length; return Math.max(1, Math.min(FREE.length, v)); }, set n(v) { store.set('an-free', String(Math.max(1, Math.min(FREE.length, v)))); },
-  stars: () => jget('an-stars', {}), played: () => jget('an-played', {})
+  /* the most stars in one game on each planet. One that was 100% done before there were five stars has all five */
+  stars: () => { const st = jget('an-stars', {}); for (const p of fullDone()) st[p] = 5; return st; }, played: () => jget('an-played', {})
 };
 function paintCash() { for (const e of document.querySelectorAll('.cashn')) e.textContent = fmt(prog.cash); }
 /* the game picks your next planet: a new discovery first, then the ones you have not mastered, never the same twice running */
@@ -55,7 +56,7 @@ function tourPlan(fresh = false) {
   const last = +store.get('an-last'), want = +store.get('an-next');
   if (!fresh && want && open.includes(want) && (want !== last || open.length === 1)) return want;
   if (open.length === 1) return open[0];
-  const st = prog.stars(), front = prog.n < FREE.length ? FREE[prog.n - 1] : 0, c = open.filter(p => p !== last), w = c.map(p => 1 + (3 - (st[p] || 0)) * 1.4 + (pl[p] ? 0 : 2) + (p === front ? 2.5 : 0));
+  const st = prog.stars(), front = prog.n < FREE.length ? FREE[prog.n - 1] : 0, c = open.filter(p => p !== last), w = c.map(p => 1 + (5 - (st[p] || 0)) * .85 + (pl[p] ? 0 : 2) + (p === front ? 2.5 : 0));
   let r = Math.random() * w.reduce((a, b) => a + b, 0), pick = c[0]; for (let k = 0; k < c.length; k++) if ((r -= w[k]) <= 0) { pick = c[k]; break; }
   store.set('an-next', String(pick)); return pick;
 }
@@ -64,7 +65,7 @@ function reward(win, score, record, prev, earned) {
   const why = [], more = toughPay(sim.level); let c = Math.round(score / 7 * (1 + more / 100)); if (more) why.push('Skill bonus');      // the size stays hidden, because it would give the difficulty away
   const today = new Date().toDateString(); if (win && store.get('an-day') !== today) { store.set('an-day', today); c *= 2; why.push('First win today ×2'); }
   if (record && prev) { c += 50; why.push('New best +50'); }
-  const st = prog.stars(), got = win ? earned.filter(Boolean).length : 0; if (got > (st[planet] || 0)) { st[planet] = got; jset('an-stars', st); }
+  const st = prog.stars(), got = earned.filter(Boolean).length; if (got > (st[planet] || 0)) { st[planet] = got; jset('an-stars', st); }
   let found = 0; if (win && planet === FREE[prog.n - 1] && prog.n < FREE.length) { prog.n = prog.n + 1; found = FREE[prog.n - 1]; store.set('an-fresh', String(found)); c += 100; why.push('New planet +100'); }
   c = Math.max(win ? 20 : 5, c); prog.cash = prog.cash + c; return { c, why, found, next: tourPlan(true) };
 }
@@ -72,12 +73,12 @@ function reward(win, score, record, prev, earned) {
 function planetList() {
   const n = prog.n, st = prog.stars(), open = openMaps(), fresh = +store.get('an-fresh'), full = fullDone(), fb = findBest();
   let i = 0;
-  const item = (cls, col, orb, title, sub, stars = -1) => `<li class="${cls}" style="--c:${col};--i:${i++}"><i class="orb">${orb}</i><div><b>${title}</b><small>${sub}</small></div><span class="gst">${stars > 3 ? '<em class="full">100%</em>' : stars < 0 ? '' : [0, 1, 2].map(k => `<i class="${k < stars ? 'on' : ''}"></i>`).join('')}</span></li>`;
-  const planetRow = p => { const s = full.includes(p) ? 4 : st[p] || 0; return item(fresh === p ? 'nx' : '', MAPC[p] || '#fff', '', PNAME(p), fresh === p ? 'Just discovered!' : s > 3 ? '100% mastered' : `Best: ${fb[p] || 0} of 5 ${nameFind(p)}`, s); };
+  const item = (cls, col, orb, title, sub, stars = -1) => `<li class="${cls}" style="--c:${col};--i:${i++}"><i class="orb">${orb}</i><div><b>${title}</b><small>${sub}</small></div><span class="gst${stars > 4 ? ' full' : ''}">${stars < 0 ? '' : [0, 1, 2, 3, 4].map(k => `<i class="${k < stars ? 'on' : ''}"></i>`).join('')}</span></li>`;
+  const planetRow = p => { const s = st[p] || 0; return item(fresh === p ? 'nx' : '', MAPC[p] || '#fff', '', PNAME(p), fresh === p ? 'Just discovered!' : s > 4 ? '100% mastered' : `Best: ${fb[p] || 0} of 5 ${nameFind(p)}`, s); };
   const section = (title, tag, on, rows) => `<h3 class="ghead"><span>${title}</span><em class="${on ? 'on' : ''}">${tag}</em></h3><ol>${rows}</ol>`;
   let html = section('Home Galaxy', 'Free', true, FREE.map((p, k) => k < n ? planetRow(p) : item('lock', '#fff', '?', 'Undiscovered', k === n ? `Win on ${PNAME(FREE[n - 1])} to discover` : 'Further out in the galaxy')).join(''));
   for (const k of PACKS) { const has = ownsPack(k.id); html += section(`${k.name} pack`, has ? 'Unlocked' : '<button class="gosee">In the Store</button>', has, k.maps.map(p => has ? planetRow(p) : item('lock', '#fff', LOCK_SVG, PNAME(p), 'In this pack')).join('')); }
-  return `<p class="glnote">${open.length} planet${open.length === 1 ? '' : 's'} open · ${open.reduce((a, p) => a + (st[p] || 0), 0)} of ${open.length * 3} stars · ${full.length} at 100%</p><div class="galist">${html}</div><p class="gahelp">You don't pick where you land. Win on your newest Home planet to discover the next one.</p>`;
+  return `<p class="glnote">${open.length} planet${open.length === 1 ? '' : 's'} open · ${open.reduce((a, p) => a + (st[p] || 0), 0)} of ${open.length * 5} stars · ${full.length} at 100%</p><div class="galist">${html}</div><p class="gahelp">You don't pick where you land. Win on your newest Home planet to discover the next one.</p>`;
 }
 const LOCK_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#cfc8ff" stroke-width="2.6" stroke-linecap="round"/><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#cfc8ff"/></svg>';
 
@@ -189,7 +190,7 @@ $('pmenu').onclick = () => armTap($('pmenu'), 'Tap to quit', goMenu);
 $('restart').onclick = () => armTap($('restart'), 'Tap again to restart', () => { show(''); start(planet, training); });
 $('endmenu').onclick = goMenu;
 $('setnamesave').onclick = () => { const c = $('setname').value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (c.length < 2) { $('setname').focus(); return; } vet(c, $('setname'), () => { store.set('an-name', c); $('setname').value = c; const b = $('setnamesave'); b.textContent = 'Saved!'; setTimeout(() => b.textContent = 'Save', 1400); for (const n of Object.keys(PlanetSim.PLANETS)) { const v = bestOf(+n); if (v > 0) lbSubmit(+n, v).catch(() => {}); } }); };
-$('resetall').onclick = () => armTap($('resetall'), 'Sure?', () => { try { for (const k of Object.keys(localStorage)) if (/^(planet-best|planet-held|an-best-|an-games|an-wins|an-streak|an-bosses|an-cash|an-own|an-wear|an-tut|an-tour|an-free|an-locked|an-stars|an-played|an-fresh|an-next|an-last|an-day|an-stats|an-mis|an-ach|an-new|an-unseen|an-xp|an-code|an-peak|an-three|an-finds|an-full|an-lvl|an-run|an-live|an-show|an-log|an-setup)/.test(k)) localStorage.removeItem(k); } catch {} diaryClear(); applyLook(); paintCash(); paintLevel(); const b = $('resetall'); b.textContent = 'Done'; setTimeout(() => b.textContent = 'Reset', 1600); });
+$('resetall').onclick = () => armTap($('resetall'), 'Sure?', () => { try { for (const k of Object.keys(localStorage)) if (/^(planet-best|planet-held|an-best-|an-games|an-wins|an-streak|an-bosses|an-cash|an-own|an-wear|an-tut|an-tour|an-free|an-locked|an-stars|an-played|an-fresh|an-next|an-last|an-day|an-stats|an-mis|an-ach|an-new|an-unseen|an-xp|an-code|an-peak|an-three|an-finds|an-full|an-lvl|an-run|an-live|an-show|an-log|an-setup)/.test(k)) localStorage.removeItem(k); } catch {} threes(); diaryClear(); applyLook(); paintCash(); paintLevel(); const b = $('resetall'); b.textContent = 'Done'; setTimeout(() => b.textContent = 'Reset', 1600); });
 function copyOut(txt, b, box) { box.value = txt; const done = () => { b.textContent = 'Copied! Paste it into the chat'; }; const fall = () => { box.classList.remove('hide'); box.focus(); box.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} b.textContent = ok ? 'Copied! Paste it into the chat' : 'Press and hold the text to copy it'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fall); else fall(); }
 $('report').onclick = () => copyOut(report(), $('report'), $('reportbox'));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); restSound(); } else wakeSound(); });
@@ -227,9 +228,9 @@ function finish(win, by, why = '') { snapCrowd(); trainOff();
   if (win && !held().includes(planet)) store.set('planet-held', JSON.stringify([...held(), planet]));
   const parts = [['Humans hypnotised', RS.caught + RS.stolen, 1], ['Crews swallowed', RS.crews, 25], ['Town halls', sim.fell, 50]]; if (win) parts.push(['Victory', 1, 200]);
   const score = parts.reduce((a, p) => a + p[1] * p[2], 0), normal = RS.par ?? score, key = 'an-best-' + planet, prev = +store.get(key) || 0, record = normal > prev, games = (+store.get('an-games') || 0) + 1, wins = (+store.get('an-wins') || 0) + (win ? 1 : 0), streak = win ? (+store.get('an-streak') || 0) + 1 : 0;
-  const rw = reward(win, score, record, prev, [true, allHalls, RS.crews >= 1]);
+  const earned = starsNow(win, allHalls, RS.crews), rw = reward(win, score, record, prev, earned);
   if (record) store.set(key, String(normal)); store.set('an-games', games); store.set('an-wins', wins); store.set('an-streak', streak); store.set('an-peak', String(Math.max(num('an-peak'), win1.peak)));
-  feats(win, allHalls && RS.crews >= 1); const inFull = findsAfter(win && allHalls && RS.crews >= 1 && sim.found >= sim.finds.length); { const g = goalsAfter({ finds: sim.found, win, hyp: RS.caught + RS.stolen, crews: RS.crews, halls: sim.fell, sweep: allHalls, score, secs: t, mega: RS.mega, streak, planet }); rw.won = g.won; }
+  feats(win, allHalls && RS.crews >= 1); const inFull = findsAfter(earned.every(Boolean)); { const g = goalsAfter({ finds: sim.found, win, hyp: RS.caught + RS.stolen, crews: RS.crews, halls: sim.fell, sweep: allHalls, score, secs: t, mega: RS.mega, streak, planet }); rw.won = g.won; }
   const lv = lvAfter(score);
   const cnt = {}; for (const [q, c] of lastStand) cnt[q] = c; cnt[1] = me.count; if (!win) for (let q = 2; q < CHIEF; q++) if (sim.swarms[q].alive) cnt[q] = sim.swarms[q].count; const order = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a]); skillAfter(win, cnt[1], Math.max(1, ...order.filter(q => q !== 1).map(q => cnt[q]))); const place = order.indexOf(1) + 1, first = order[0] === 1 ? order[1] : order[0];
   diaryEnd({ win, place, me: cnt[1], top: cnt[first] || 0, how: why === 'time' ? '' : win ? 'last crew standing' : `swallowed by ${by === CHIEF ? 'the boss' : nameOf(by)}`, halls: `${sim.fell}/${sim.stations.length}`, finds: sim.found, score, cash: rw.c });
@@ -248,13 +249,13 @@ function finish(win, by, why = '') { snapCrowd(); trainOff();
     const gap = $('gap'); gap.classList.toggle('hide', win || !first); if (!win && first) { const top = cnt[order[0]], k = Math.max(.04, Math.min(1, cnt[1] / Math.max(1, top))); gap.firstElementChild.style.width = '0%'; gap.lastElementChild.textContent = order[0] === 1 ? '' : `${top - cnt[1]} short of 1st place`; setTimeout(() => gap.firstElementChild.style.width = (k * 100).toFixed(0) + '%', 600); }
     $('next').classList.toggle('hide', !win); $('next').textContent = 'Next game'; $('again').classList.toggle('hide', win); $('again').textContent = 'Try again'; $('cashrow').classList.add('hide'); $('xprow').classList.add('hide'); $('cashgot').textContent = '+0'; $('cashwhy').textContent = ''; { const d = $('discover'); d.classList.add('hide'); if (rw.found) { d.innerHTML = `New planet discovered: <b></b>`; d.lastElementChild.textContent = PNAME(rw.found); d.style.setProperty('--c', MAPC[rw.found] || '#ffd23f'); } }
     show('end'); requestAnimationFrame(() => end.classList.add('on'));
-    if (win) { await wait(450); const earned = [true, allHalls, RS.crews >= 1]; for (let n = 0; n < 3; n++) { st[n].className = earned[n] ? 'got' : 'miss'; if (earned[n]) { sfx('star', { line: 'big', rate: [1, 1.26, 1.5][n], exact: 1 }); buzz(25); } await wait(380); } }
+    if (win) { await wait(450); for (let n = 0; n < 5; n++) { st[n].className = earned[n] ? 'got' : 'miss'; if (earned[n]) { sfx('star', { line: 'big', rate: [1, 1.26, 1.5, 1.68, 2][n], exact: 1 }); buzz(25); } await wait(300); } }
     else await wait(500);
     let run = 0; for (const d of tally.children) { d.classList.add('on'); const v = +d.dataset.v; await countUp(d.lastElementChild, v, Math.min(700, 250 + v * 2), k => sfx('count', { rate: .9 + k * .6, exact: 1 })); run += v; await countUp($('score'), run, 280); await wait(120); }
     if (record) { $('newbest').className = 'on'; $('bestline').textContent = prev ? `Old best ${prev}` : 'First score on ' + sim.place.name; clapping(); buzz([30, 30, 30, 30, 80]); confetti(170, .25, 5); }
     else { $('bestline').textContent = prev ? `Best ${prev} · ${prev - normal} short` : 'Catch some humans to set a score'; }
     { const cr = $('cashrow'); cr.classList.remove('hide'); $('cashwhy').textContent = rw.why.join(' · '); const coin = () => sfx('coin', { gap: .06, v: -2 }); await countUp($('cashgot'), rw.c, Math.min(900, 300 + rw.c * 3), coin, '+'); tune('bell', [988, 1175, 1568], .07, -3); await lvShow(lv, () => sim === round && mode === 'end');
-      let cash = rw.c, bonus = 0; for (const w of rw.won) { await wait(250); if (sim !== round || mode !== 'end') return; await prizeShow(w); if (sim !== round || mode !== 'end') return; bonus += w.pay; $('cashwhy').textContent = [...rw.why, `Missions +${bonus}`].join(' · '); await countUp($('cashgot'), cash + w.pay, 500, coin, '+', cash); cash += w.pay; } if (rw.found) { await wait(250); $('discover').classList.remove('hide'); clapping(); confetti(170, .3, 5); buzz([30, 30, 30, 80]); } if (inFull && sim === round && mode === 'end') { await wait(250); await prizeShow({ kind: 'full', name: PNAME(planet), text: `A win, every town hall, a crew and all 5 ${nameFind(planet)} in one game`, pay: 0 }); } if (sim === round && mode === 'end') await unlockAll(); if (sim === round && mode === 'end') { offerDouble(rw.c, cash, () => askRating(win, wins)); } }
+      let cash = rw.c, bonus = 0; for (const w of rw.won) { await wait(250); if (sim !== round || mode !== 'end') return; await prizeShow(w); if (sim !== round || mode !== 'end') return; bonus += w.pay; $('cashwhy').textContent = [...rw.why, `Missions +${bonus}`].join(' · '); await countUp($('cashgot'), cash + w.pay, 500, coin, '+', cash); cash += w.pay; } if (rw.found) { await wait(250); $('discover').classList.remove('hide'); clapping(); confetti(170, .3, 5); buzz([30, 30, 30, 80]); } if (inFull && sim === round && mode === 'end') { await wait(250); await prizeShow({ kind: 'full', name: PNAME(planet), text: 'All 5 stars in one game', pay: 0 }); } if (sim === round && mode === 'end') await unlockAll(); if (sim === round && mode === 'end') { offerDouble(rw.c, cash, () => askRating(win, wins)); } }
     if (!win) $('again').classList.add('nudge');
     { const pl = planet, sc = normal, lbl = $('lbline'); lbTab = pl; const send = () => { lbl.textContent = 'Saving to the leaderboard…'; lbSubmit(pl, sc).then(r => lbl.textContent = `You're #${r} on ${sim.place.name}` + (RS.par == null ? '' : ` (${sc} at 4:00)`), () => lbl.textContent = 'Leaderboard offline'); };
       if (sc > 0) { if (store.get('an-name')) send(); else askName(send); } }
