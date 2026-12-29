@@ -40,6 +40,18 @@ try {
   go(5, beside(12), h.map(x => -x)); const two = q.count; go(3, h, beside(.85)); if (q.count > two - 50) throw new Error('the next visit should count from nothing again');
   console.log(`ok   one visit to the ship takes ${taken} at most, and ${one} got away`);
 } catch (e) { failed++; console.log('FAIL the ship limit: ' + e.message); }
+/* a bigger crew comes looking for you, one at a time, with a rest in between, and never takes more than about a fifth. Here you stand still in the open, which is the worst you can do */
+try {
+  let hunts = [], worst = 0, sizes = [];
+  for (const seed of [3, 4, 5]) {
+    const S = PlanetSim.create(seed, { planet: 1, level: 3 }), me = S.swarms[1]; S.t = 40; S.arrived = 1; me.coat = false; me.stored = 300; S.hold = 1; let from = 0, at = [], now = 0;
+    for (let i = 0; i < 60 * 110 && !S.over; i++) { for (let s = 2; s < 5; s++) { const w = S.swarms[s]; if (w.alive && w.count < 420) w.stored += 420 - w.count; } S.step(1 / 60); now = S.swarms.filter(w => w && w.id > 1 && w.hunting).length; if (now > 1) throw new Error('two crews hunting at once');
+      for (const e of S.events) { if (e.type === 'spot') { at.push(S.t); from = me.count; } if (e.type === 'giveup' && from) { worst = Math.max(worst, (from - me.count) / from); from = 0; } } S.events.length = 0; }
+    if (!me.alive) throw new Error('caught outright'); hunts.push(at.length); at.slice(1).forEach((t, i) => sizes.push(t - at[i]));
+  }
+  if (Math.min(...hunts) < 1) throw new Error('nobody came looking: ' + hunts); if (worst > .24) throw new Error(`a hunt took ${Math.round(worst * 100)}%`); if (sizes.some(g => g < 20)) throw new Error('hunts too close together: ' + sizes.map(Math.round));
+  console.log(`ok   bigger crews come looking for you (${hunts.join(', ')} times in 110 s), and take ${Math.round(worst * 100)}% at most`);
+} catch (e) { failed++; console.log('FAIL the hunt: ' + e.message); }
 /* stand on every launch pad and ride every train on every planet: each must carry you to where it says, and none may be left that does nothing */
 {
   let fired = 0; const bad = [];

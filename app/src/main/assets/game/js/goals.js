@@ -34,7 +34,7 @@ const AWARDS = [
   { id: 'streak', name: 'Hot streak', text: 'Win 3 games in a row', need: 3, pay: 100, have: s => s.streak },
   { id: 'regular', name: 'Frequent flyer', text: 'Play 25 games', need: 25, pay: 250, have: () => num('an-games') },
   { id: 'tourist', name: 'Galaxy tourist', text: 'Win on 4 different planets', need: 4, pay: 100, have: s => s.won.length },
-  { id: 'perfect', name: 'Perfectionist', text: 'Win with every town hall and a crew swallowed', need: 1, pay: 50, have: starWins },
+  { id: 'perfect', name: 'Perfectionist', text: 'Win with every town hall and 2 crews swallowed', need: 1, pay: 50, have: starWins },
   { id: 'disguise', name: 'Master of disguise', text: 'Buy 10 things in the Locker', need: 10, pay: 200, have: bought },
   { id: 'overlord', name: 'Overlord', text: 'Hypnotise 5,000 humans altogether', need: 5000, pay: 100, have: s => s.hyp },
   /* humans */
@@ -54,7 +54,7 @@ const AWARDS = [
   ...[[7, 'Settling in', 250], [30, 'Neighbourhood regular', 1000], [100, 'Deep cover', 4000], [365, 'A year in disguise', 20000]].map(([n, name, pay], k) => ({ id: 'days' + k, name, text: `Play on ${n} different days`, need: n, pay, have: s => s.days })),
   ...[[15, 'Reporting for duty', 250], [100, 'Secret agent', 1500], [365, 'Mission control', 6000]].map(([n, name, pay], k) => ({ id: 'mis' + k, name, text: `Complete ${n} daily missions`, need: n, pay, have: s => s.mis })),
   /* mastering planets */
-  ...[[10, 'Star collector', 150], [50, 'Constellation', 1000], [200, 'Supernova', 5000]].map(([n, name, pay], k) => ({ id: 'stars' + k, name, text: `Win with every town hall and a crew swallowed, ${n} times`, need: n, pay, have: starWins })),
+  ...[[10, 'Star collector', 150], [50, 'Constellation', 1000], [200, 'Supernova', 5000]].map(([n, name, pay], k) => ({ id: 'stars' + k, name, text: `Win with every town hall and 2 crews swallowed, ${n} times`, need: n, pay, have: starWins })),
   { id: 'five', name: 'Eagle eyes', text: 'Find all 5 hidden things in one game', need: 5, pay: 200, have: s => s.bestFinds },
   ...[[50, 'Finders keepers', 200], [250, 'Treasure hunter', 1000], [1000, 'Nothing stays hidden', 5000]].map(([n, name, pay], k) => ({ id: 'finds' + k, name, text: `Find ${n.toLocaleString('en-GB')} hidden things altogether`, need: n, pay, have: s => s.finds })),
   ...[[1, 'Flawless', 250], [4, 'Home galaxy hero', 1000], [8, 'Planet collector', 3000], [16, 'Master of the galaxy', 10000]].map(([n, name, pay], k) => ({ id: 'full' + k, name, text: `Get all 5 stars on ${n === 1 ? 'a planet' : n + ' planets'}`, need: n, pay, have: () => fullDone().length })),
@@ -115,7 +115,7 @@ function goalsOpen() { awardCheck(); $('goalsp').classList.remove('hide'); $('go
 $('mgoals').onclick = goalsOpen; $('glclose').onclick = () => $('goalsp').classList.add('hide'); for (const b of $('gltabs').children) b.onclick = () => { glTab = b.dataset.t; goalsPaint(); $('goalsp').scrollTop = 0; };
 
 /* ---------- online backup: a long random code is the only key to your save ---------- */
-const SAVED = /^(planet-best|planet-held|an-)/, OURS = /^an-(code|packs|paid|bought|live|log)$/, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const SAVED = /^(planet-best|planet-held|an-)/, OURS = /^an-(code|packs|paid|bought|live|log|box|boxold)$/, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const pretty = c => c.replace(/(.{4})(?=.)/g, '$1-');
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(16))].map(n => LETTERS[n % 32]).join('');
 const saveData = () => { const o = {}; try { for (const k of Object.keys(localStorage)) if (SAVED.test(k) && !OURS.test(k)) o[k] = localStorage.getItem(k); } catch {} return JSON.stringify(o); };

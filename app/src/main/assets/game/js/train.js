@@ -141,7 +141,7 @@ const HELP = {
     ['danger', 'Dodge bigger crews', 'A red number means they are stronger. Break away or hide, and they soon give up.'],
     ['hall', 'Take town halls', 'Reach the number above one, then step into its ring. You get a bonus and another place to drop people off.'],
     ['mega', 'Go MEGA', 'Glowing orbs turn you into a giant for 25 seconds. Smash buildings to get the people inside.']],
-  pri: [['stars', 'Win 5 stars', 'One each for winning, taking every town hall, swallowing a rival crew, finding 3 hidden things, and finding all 5.', 'star'],
+  pri: [['stars', 'Win 5 stars', 'One each for winning, taking every town hall, swallowing 2 rival crews, finding 3 hidden things, and finding all 5.', 'star'],
     ['finds', 'Find the hidden five', 'Every planet hides 5 things in new places each game. A chime and a star tell you when one is close. Get all 5 stars in one game to master the planet 100%.'],
     ['planet', 'Discover planets', 'Win on your newest planet to unlock the next one. Each has its own streets, rides and surprises.'],
     ['cash', 'Dress up', 'Games, missions and awards all pay Space Cash. Spend it in the Store on hats, coats, masks, ships and trails. Every game also raises your level, which unlocks more to buy.']]

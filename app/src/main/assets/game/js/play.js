@@ -185,8 +185,11 @@ const FOOD = { apron: 'parked planes', dino: 'the dinosaur set', haunted: 'the h
 const mark = (who, text, cls) => { const w = sim.swarms[who], a = w.lead * 3, q = onScreen(sim.P[a], sim.P[a + 1], sim.P[a + 2], w.size * 1.1 + 1.9); if (!q.seen) return; const d = document.createElement('div'); d.className = 'mark ' + cls; d.textContent = text; d.style.left = Math.max(30, Math.min(W - 40, q.x)) + 'px'; d.style.top = Math.max(230, q.y - 62) + 'px'; $('marks').append(d); setTimeout(() => d.remove(), 900); };
 let fullT = -9, busyCops = 0;
 let realDt = 0;
+/* the home screen and the Store cover the whole screen, so nothing behind them is worked out or drawn. The planet from the last game used to go on being drawn back there at full quality */
+let covered = null; const underCover = () => mode === 'menu' || !$('locker').classList.contains('hide');
 function tick(dt) {
   if (!sim) return; realDt = dt;
+  { const c = underCover(); if (c !== covered) { covered = c; $('view').style.visibility = c ? 'hidden' : ''; } if (c) { try { soundStep(dt); } catch (err) { logErr('sound', err && err.message, err && err.stack); } return; } }
   if (mode === 'fly') journey(dt);
   if (mode === 'intro' && intro) introStep(dt);
   if (mode === 'play') {
@@ -225,7 +228,7 @@ function tick(dt) {
     else if (k === 'cured') { burst(...at(e.unit), 6, 3, .8); note(190, 0, .11, 'triangle', .11, 120); buzz(14); tell('cured', 'Council workers snap your humans out of it!', 2400); }
     else if (k === 'drain') { const w = sim.swarms[e.who]; w.yum = .35; burst(...at(w.lead), e.who === 1 ? 1 : 6, 2, 1.1); if (e.by === 1) popSound(); else if (e.who === 1) { note(165, 0, .12, 'triangle', .13, 95); buzz(18); } }
     else if (k === 'wipe' && e.who !== 1) { if (e.by !== 1) { toast(`${nameOf(e.by)} swallowed ${nameOf(e.who)}!`, 1500); continue; } shout('Pop!', 1); groundRing(myPos(), '#ff5fae', 9, .7); groundRing(myPos(), '#ffffff', 6, .5, .1); party(...myPos(), 39, 1.7); toast(`You swallowed ${e.who === CHIEF ? theme.boss : nameOf(e.who)}!`); shake = .35; earn(1); note(98, 0, .4, 'sine', .22, 49); hush(9, 1.3); buzz(60); }
-    else if (k === 'spot') { mark(e.who, '!', 'seen'); note(330, 0, .11, 'triangle', .13); note(247, .12, .2, 'triangle', .13); tell('spot', 'Spotted! Break away or hide', 2400); }
+    else if (k === 'spot') { mark(e.who, '!', 'seen'); note(330, 0, .11, 'triangle', .13); note(247, .12, .2, 'triangle', .13); if (told.spot) toast(`${nameOf(e.who)} is hunting you!`, 1800); else tell('spot', `${nameOf(e.who)} is hunting you! Break away or hide`, 2600); }
     else if (k === 'giveup') { mark(e.who, 'Puff!', 'puffed'); note(300, 0, .22, 'sine', .1, 130); tell('giveup', 'Lost them! They give up fast', 2400); }
     else if (k === 'radio') tell('radio', "They're calling for backup!", 2200);
     else if (k === 'mega' && e.who > 1) { const w = sim.swarms[e.who]; const y = sim.swarms[1].c; if (Math.hypot(w.c[0] - y[0], w.c[1] - y[1], w.c[2] - y[2]) < 30) { toast(`${nameOf(e.who)} went mega! Keep away`, 2200); sfx('mega', { v: -9, rate: 1.12, exact: 1 }); } }

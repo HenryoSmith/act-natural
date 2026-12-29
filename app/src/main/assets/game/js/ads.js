@@ -3,18 +3,18 @@ const ADS = { ready: false, then: null }, MORETIME = 120;      // seconds of ext
 const adReady = () => ADS.ready && !ADS.then && canShop();
 function adEvent(e) {
   if (e.type === 'adReady') { ADS.ready = e.ready; if (!e.ready && !ADS.then && dblOpen() && !$('dblyes').classList.contains('hide')) dblClose(); }
-  else if (e.type === 'adDone') { const then = ADS.then; ADS.then = null; adOn = false; wakeSound(); if (then) then(e.got); }
+  else if (e.type === 'adDone') { const then = ADS.then; ADS.then = null; adOn = false; crumb('ad over, ' + (e.got ? 'finished' : 'not finished')); wakeSound(); if (then) then(e.got); }
   else if (e.type === 'adPrivacy') $('adrow').classList.remove('hide');      // in some countries players can change their mind about personalised adverts
 }
-function watchAd(then) { if (!adReady()) return; ADS.ready = false; ADS.then = then; adOn = true; restSound(); if (!appAsk('ad')) adEvent({ type: 'adDone', got: false }); }
+function watchAd(then) { if (!adReady()) return; crumb('watching an ad'); ADS.ready = false; ADS.then = then; adOn = true; restSound(); if (!appAsk('ad')) adEvent({ type: 'adDone', got: false }); }
 $('adset').onclick = () => appAsk('adPrivacy');
 
 /* double the cash from the game itself: a pop-up once the results have finished. Missions and awards are not doubled. shown: the total on the screen. after: runs when the pop-up has gone, or straight away if there is no ad to offer. The count to the next game carries on behind it */
 let dblThen = null;
 const dblOpen = () => !$('dbl').classList.contains('hide');
-function dblClose(go = true) { const then = dblThen; dblThen = null; $('dbl').classList.add('hide'); if (go && then) then(); }
+function dblClose(go = true) { if (dblOpen()) crumb('cash pop-up closed'); const then = dblThen; dblThen = null; $('dbl').classList.add('hide'); if (go && then) then(); }
 function offerDouble(cash, shown, after) {
-  const el = $('dbl'), round = sim, note = el.querySelector('p'); if (!adReady() || !cash) return after(); dblThen = after;
+  const el = $('dbl'), round = sim, note = el.querySelector('p'); if (!adReady() || !cash) return after(); crumb('cash pop-up'); dblThen = after;
   el.querySelector('.badge').innerHTML = CASH_SVG; el.querySelector('em').textContent = '+' + fmt(cash); note.textContent = ''; $('dblyes').classList.remove('hide'); $('dblno').textContent = 'No thanks'; el.classList.remove('hide'); sfx('whoosh', { line: 'big', v: -3 });
   $('dblyes').onclick = () => watchAd(got => {
     if (!got) { $('dblyes').classList.add('hide'); note.textContent = "The ad didn't finish, so your cash stays as it was"; $('dblno').textContent = 'OK'; return; }

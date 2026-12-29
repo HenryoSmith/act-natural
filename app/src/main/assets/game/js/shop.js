@@ -71,8 +71,15 @@ function storeTab(t) {
   stTab = t; TILL.note = ''; for (const b of $('shtabs').children) b.classList.toggle('on', b.dataset.t === t); for (const [id, k] of [['shlock', 'lock'], ['shmaps', 'maps'], ['shcash', 'cash']]) $(id).classList.toggle('hide', k !== t);
   if (t === 'lock') { lkShow(lkTab); if (!pv.raf) pv.raf = requestAnimationFrame(lkLoop); } repaintShop(); $('locker').scrollTop = 0;
 }
-function storeOpen(t = 'lock') { $('locker').classList.remove('hide'); paintCash(); refresh(); lkSel = wear(); lkTab = 'hat'; storeTab(t); }
-function storeClose() { $('locker').classList.add('hide'); lkSel = null; TILL.note = ''; }
+function storeOpen(t = 'lock') { crumb('Store opened'); $('locker').classList.remove('hide'); paintCash(); refresh(); lkSel = wear(); lkTab = 'hat'; storeTab(t); }
+function storeClose() { crumb('Store closed'); $('locker').classList.add('hide'); lkSel = null; TILL.note = ''; if (mode === 'end') storeNudge(); }
+/* after a game: something new you can afford, with a way straight to it. It stays until you have looked in the Locker, and comes back when your cash or your level opens up something else. Hats first, then the dearest */
+const canAfford = () => Object.entries(SHOP).flatMap(([tab, list]) => Object.entries(list).filter(([id, q]) => q.price > 0 && prog.cash >= q.price && !has(tab, id) && !lvLocked(tab, id)).sort((a, b) => b[1].price - a[1].price).map(([id]) => tab + ':' + id));
+function storeNudge() {
+  const b = $('endstore'), seen = jget('an-nudge', []), key = canAfford().find(k => !seen.includes(k)); b.classList.toggle('hide', !key);
+  if (key) { const [tab, id] = key.split(':'); try { makeThumbs(tab, id); } catch {} b.querySelector('img').src = thumbs[key] || ''; b.querySelector('b').textContent = SHOP[tab][id].name; b.onclick = () => { storeOpen('lock'); lkShow(tab); lkSel[tab] = id; lkShowLook(); lkPaint(); }; }
+  endFit();
+}
 $('pklist').addEventListener('click', e => { const b = e.target.closest('.gbuy'); if (b) buy(SKU(b.dataset.id)); });
 $('cslist').addEventListener('click', e => { const b = e.target.closest('.gbuy'); if (b) buy(b.dataset.id); });
 $('cashadd').classList.toggle('plain', !canShop()); $('cashadd').onclick = () => canShop() && storeTab('cash');

@@ -1,21 +1,54 @@
 package com.actnatural.game;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 
 import androidx.core.content.FileProvider;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 /** Opens the phone's own share menu with the picture the game made (js/share.js). */
 final class Phone {
     private final Activity activity;
     Phone(Activity activity) { this.activity = activity; }
+
+    /** why Android says the app stopped the last few times: a crash, a freeze, not enough memory, or you closing it. For a freeze it also gives the first lines of what the app was busy with */
+    @JavascriptInterface
+    public String exits() {
+        if (Build.VERSION.SDK_INT < 30) return "";
+        StringBuilder out = new StringBuilder();
+        try {
+            String[] why = {"unknown", "closed itself", "killed by a signal", "NOT ENOUGH MEMORY", "CRASH in the app", "CRASH in native code", "FROZE (not answering)", "could not start", "permission change", "too much power or memory used", "closed by you", "closed by you", "something it needs stopped", "other", "frozen by the phone", "app updated or changed", "app updated or changed"};
+            SimpleDateFormat day = new SimpleDateFormat("d MMM HH:mm:ss", Locale.UK);
+            ActivityManager am = (ActivityManager) activity.getSystemService(Activity.ACTIVITY_SERVICE);
+            for (ApplicationExitInfo x : am.getHistoricalProcessExitReasons(null, 0, 6)) {
+                int r = x.getReason();
+                out.append("  ").append(day.format(new Date(x.getTimestamp()))).append("  ").append(r >= 0 && r < why.length ? why[r] : "reason " + r).append(" (").append(x.getProcessName()).append(", ").append(x.getRss() / 1024).append(" MB");
+                if (x.getDescription() != null) out.append(", ").append(x.getDescription());
+                out.append(")\n");
+                if (r == ApplicationExitInfo.REASON_ANR && x.getTraceInputStream() != null) {
+                    try (BufferedReader in = new BufferedReader(new InputStreamReader(x.getTraceInputStream()))) {
+                        String line; int kept = 0; boolean main = false;
+                        while (kept < 14 && (line = in.readLine()) != null) { if (line.startsWith("\"main\"")) main = true; if (main) { out.append("    ").append(line.trim()).append('\n'); kept++; } }
+                    }
+                }
+            }
+        } catch (Throwable t) { out.append("  could not ask: ").append(t); }
+        return out.toString();
+    }
 
     @JavascriptInterface
     public void share(String picture, String words) {

@@ -1,7 +1,7 @@
 // the Locker tab of the Store, and keeping count of what you own, earn and wear. The items themselves are in gear.js
 /* ---------- keeping count ---------- */
 const countOf = k => +store.get(k) || 0, paidFor = id => jget('an-bought', []).includes(id);
-/* how often each planet was won with the first three stars: the win, every town hall and a crew. Hats and coats are earned with these. A star count from before this rule existed is worth one of them, so it is worked out as the game opens, while no planet can have stars from the hidden five yet */
+/* how often each planet was won with the first three stars: the win, every town hall and two crews (one, before v123). Hats and coats are earned with these. A star count from before this rule existed is worth one of them, so it is worked out as the game opens, while no planet can have stars from the hidden five yet */
 const threes = () => { const t = jget('an-three', null); if (t) return t; const o = {}; for (const [p, n] of Object.entries(prog.stars())) if (n >= 3) o[p] = 1; jset('an-three', o); return o; };
 /* wins in a row, for the Crown. 'an-live' is set once the other crews appear and cleared when the game ends, so leaving a game you are losing counts as losing it */
 const runNow = () => { if (store.get('an-live') === '1') { store.set('an-live', ''); store.set('an-run', '0'); skillQuit(); } return countOf('an-run'); };
@@ -66,9 +66,9 @@ function trailShape(id) {
 const itemShape = (tab, id) => tab === 'hat' ? glue(HATPARTS[id]()) : tab === 'coat' ? glue(sewn(id)) : tab === 'mask' ? glue([...coatParts(COATS.classic.c), ...coatMask(id)]) : tab === 'ship' ? glue(SHIPPARTS[id]()) : trailShape(id);
 /* camera distance for each kind of thumbnail */
 const THUMB = { hat: [4.3, .2], coat: [3.7, -.05], mask: [2.1, .9], ship: [3.3, .4], trail: [3, .5] };
-function makeThumbs(tab) {
+function makeThumbs(tab, only) {
   const p = preview(), { r, cm, mesh } = p, cv = r.domElement, keep = mesh.geometry; r.setPixelRatio(1); r.setSize(160, 160, false); cm.aspect = 1; cm.updateProjectionMatrix(); mesh.rotation.set(0, -.35, 0); mesh.position.set(0, 0, 0);
-  for (const id in SHOP[tab]) { if (thumbs[tab + ':' + id] || id === 'none') continue; const g = itemShape(tab, id); mesh.geometry = g; aim3(cm, g, ...THUMB[tab]); if (tab === 'mask') { cm.position.set(.9, 2.5, 3.6); cm.lookAt(.05, 2.05, 0); } pvRender(); thumbs[tab + ':' + id] = cv.toDataURL(); g.dispose(); }
+  for (const id in SHOP[tab]) { if ((only && id !== only) || thumbs[tab + ':' + id] || id === 'none') continue; const g = itemShape(tab, id); mesh.geometry = g; aim3(cm, g, ...THUMB[tab]); if (tab === 'mask') { cm.position.set(.9, 2.5, 3.6); cm.lookAt(.05, 2.05, 0); } pvRender(); thumbs[tab + ':' + id] = cv.toDataURL(); g.dispose(); }
   mesh.geometry = keep;
 }
 function lkSize() { const p = preview(), st = $('lkstage'), w = st.clientWidth, h = st.clientHeight; p.r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); p.r.setSize(w, h, false); p.cm.aspect = w / h; p.cm.updateProjectionMatrix(); }
@@ -82,13 +82,14 @@ function lkShowLook() {
 }
 function lkLoop(now) { if (!pv || !lockerOn()) { if (pv) pv.raf = 0; return; } pv.raf = requestAnimationFrame(lkLoop); const t = now / 1000; pv.mesh.rotation.y = Math.sin(t * .6) * (lkTab === 'trail' ? .25 : .55); pv.mesh.position.y = lkTab === 'ship' ? Math.sin(t * 2) * .12 : Math.abs(Math.sin(t * 2.2)) * .04; pvRender(); }
 function lkPaint() {
+  jset('an-nudge', canAfford());
   const list = SHOP[lkTab], w = wear(), cur = lkSel[lkTab];
   for (const b of $('lktabs').children) { const on = b.dataset.t === lkTab; b.classList.toggle('on', on); b.classList.toggle('soft', !on); }
   $('lkgrid').innerHTML = Object.entries(list).map(([id, it]) => { const got = has(lkTab, id), shut = lvLocked(lkTab, id), worn = w[lkTab] === id, img = thumbs[lkTab + ':' + id]; return `<button class="lk${id === cur ? ' sel' : ''}${worn ? ' worn' : ''}${(it.earn || it.sku) && !got || shut ? ' earn' : ''}" data-id="${id}" style="--tc:${TIERC[it.tier]}">${img ? `<img src="${img}" alt="">` : '<i class="nohat"></i>'}<b>${it.name}</b><span class="pr">${worn ? 'Wearing' : got ? 'Owned' : it.earn ? `${Math.min(it.need, threes()[it.earn] || 0)}/${it.need} wins` : it.sku ? `${runNow()}/${CROWNRUN} in a row` : shut ? `${LOCK_SVG}Level ${lvNeed(lkTab, id)}` : CASH_SVG + fmt(it.price)}</span></button>`; }).join('');
   for (const b of $('lkgrid').children) b.onclick = () => { lkSel[lkTab] = b.dataset.id; lkShowLook(); lkPaint(); note(330, 0, .08, 'sine', .1, 392); };
   const it = list[cur], got = has(lkTab, cur), worn = w[lkTab] === cur, btn = $('lkbuy');
   $('lkname').querySelector('b').textContent = it.name; const t = $('lkname').querySelector('small'); t.textContent = it.sku ? 'Ultimate' : it.earn ? 'Mastery' : TIER[it.tier]; t.style.background = TIERC[it.tier];
-  const cost = it.sku && canShop() ? TILL.prices[it.sku] : ''; { const h = $('lkhow'), n = it.sku ? runNow() : threes()[it.earn] || 0, of = it.sku ? CROWNRUN : it.need; h.classList.toggle('hide', got || !(it.earn || it.sku)); if (!got && of) { h.querySelector('span').textContent = TILL.note && it.sku ? TILL.note : it.sku ? `Win ${CROWNRUN} games in a row${cost ? ', or buy it' : ''}. Your best run is ${countOf('an-runbest')}. Quitting a game ends the run` : `Win on ${PNAME(it.earn)} with every town hall and a crew swallowed, ${it.need} times`; h.querySelector('i').style.width = Math.min(100, n / of * 100) + '%'; h.querySelector('b').textContent = `${Math.min(n, of)} / ${of}`; } }
+  const cost = it.sku && canShop() ? TILL.prices[it.sku] : ''; { const h = $('lkhow'), n = it.sku ? runNow() : threes()[it.earn] || 0, of = it.sku ? CROWNRUN : it.need; h.classList.toggle('hide', got || !(it.earn || it.sku)); if (!got && of) { h.querySelector('span').textContent = TILL.note && it.sku ? TILL.note : it.sku ? `Win ${CROWNRUN} games in a row${cost ? ', or buy it' : ''}. Your best run is ${countOf('an-runbest')}. Quitting a game ends the run` : `Win on ${PNAME(it.earn)} with every town hall and 2 crews swallowed, ${it.need} times`; h.querySelector('i').style.width = Math.min(100, n / of * 100) + '%'; h.querySelector('b').textContent = `${Math.min(n, of)} / ${of}`; } }
   const shut = lvLocked(lkTab, cur); btn.disabled = worn || shut || (!got && (it.sku ? !cost || !!TILL.busy : it.earn || (prog.cash < it.price && !canShop()))); btn.innerHTML = worn ? 'Wearing' : got ? 'Wear' : shut ? `Reach level ${lvNeed(lkTab, cur)} to unlock` : it.earn ? 'Keep winning' : it.sku ? TILL.busy === it.sku ? 'One moment…' : cost ? `Buy for ${cost}` : 'Keep winning' : prog.cash >= it.price ? `Buy for ${CASH_SVG}${fmt(it.price)}` : `Need ${CASH_SVG}${fmt(it.price - prog.cash)} more`;
 }
 function lkShow(tab) { lkTab = tab; makeThumbs(tab); lkSize(); lkShowLook(); lkPaint(); $('lkgrid').scrollTop = 0; }
