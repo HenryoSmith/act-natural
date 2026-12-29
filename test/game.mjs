@@ -143,6 +143,17 @@ await test('every locker item can be worn and played with', async page => {
   await play(page, 15);
 });
 
+await test('the red dot on Missions shows what it is about', async page => {
+  const got = await page.evaluate(() => {
+    const day = new Date().toDateString(), out = [], dot = () => { const d = document.getElementById('goaldot'); return d.classList.contains('hide') ? 0 : +d.textContent; }, rows = () => [...document.querySelectorAll('#gllist .glrow')], fresh = () => rows().filter(r => r.querySelector('.glnew')).length, tab = () => document.querySelector('#gltabs .on').dataset.t, tabDot = t => +(document.querySelector(`#gltabs [data-t=${t}] i`)?.textContent || 0), click = q => document.querySelector(q).click();
+    jset('an-mis', { day, list: [{ id: 'crews', have: 5, done: false }, { id: 'halls', have: 0, done: false }, { id: 'hyp', have: 0, done: false }] });
+    goalsAfter({ hyp: 250, crews: 3, halls: 2, mega: 0, secs: 240, sweep: false, streak: 1, finds: 0, win: true, planet: 1, score: 900 });
+    out.push(['home', dot()]); click('#mgoals'); out.push(['opened', tab(), fresh(), rows()[0].classList.contains('done'), dot(), tabDot('mis'), tabDot('ach')]);
+    click('#gltabs [data-t=ach]'); out.push(['awards', fresh(), rows().slice(0, fresh()).every(r => r.classList.contains('fresh')), dot(), tabDot('ach')]); click('#glclose'); click('#mgoals'); click('#gltabs [data-t=ach]'); out.push(['again', fresh(), dot()]); click('#glclose'); return out;
+  });
+  const [home, opened, awards, again] = got, n = home[1] - 1; check(n > 0 && opened[1] === 'mis' && opened[2] === 1 && opened[3] && opened[4] === n && !opened[5] && opened[6] === n, 'opening from the dot is wrong: ' + JSON.stringify(got));
+  check(awards[1] === n && awards[2] && !awards[3] && !awards[4] && !again[1] && !again[2], 'the new awards are wrong: ' + JSON.stringify(got));
+});
 await test('a finished game counts towards goals, and a backup can be restored', async page => {
   let saved = null;
   await page.route('https://*.supabase.co/**', r => { const fn = r.request().url().split('/').pop(); if (fn === 'save_backup') { saved = r.request().postDataJSON().p_data; return r.fulfill({ status: 204, body: '' }); } r.fulfill({ json: fn === 'load_backup' ? saved : [] }); });
@@ -153,7 +164,7 @@ await test('a finished game counts towards goals, and a backup can be restored',
   await page.waitForFunction(() => !document.getElementById('end').classList.contains('hide'), null, { timeout: 45000 });
   await page.waitForSelector('#prize:not(.hide)', { timeout: 30000 }).catch(() => { throw new Error('the first win should show its award card'); });
   await page.waitForFunction(() => document.getElementById('prize').classList.contains('hide'), null, { timeout: 30000 });
-  const got = await page.evaluate(() => { document.getElementById('mgoals').click(); const missions = document.querySelectorAll('#gllist .glrow').length; document.querySelector('#gltabs [data-t=ach]').click(); const awards = document.querySelectorAll('#gllist .glrow.done').length; document.querySelector('#gltabs [data-t=sta]').click(); const stats = document.getElementById('gllist').textContent; document.getElementById('glclose').click(); document.getElementById('mset').click(); document.getElementById('bkmake').click(); return { missions, awards, stats }; });
+  const got = await page.evaluate(() => { document.getElementById('mgoals').click(); document.querySelector('#gltabs [data-t=mis]').click(); const missions = document.querySelectorAll('#gllist .glrow').length; document.querySelector('#gltabs [data-t=ach]').click(); const awards = document.querySelectorAll('#gllist .glrow.done').length; document.querySelector('#gltabs [data-t=sta]').click(); const stats = document.getElementById('gllist').textContent; document.getElementById('glclose').click(); document.getElementById('mset').click(); document.getElementById('bkmake').click(); return { missions, awards, stats }; });
   check(got.missions === 3, `expected 3 daily missions, saw ${got.missions}`);
   check(got.awards >= 1, 'winning a first game should earn an award');
   check(got.stats.includes('Games played1'), 'the stats did not count the game');

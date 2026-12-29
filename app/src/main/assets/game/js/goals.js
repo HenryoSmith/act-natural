@@ -2,16 +2,16 @@
 const stats = () => ({ hyp: 0, crews: 0, halls: 0, secs: 0, mega: 0, sweeps: 0, bestHyp: 0, bestCrews: 0, streak: 0, finds: 0, bestFinds: 0, mis: 0, days: 0, day: '', won: [], ...jget('an-stats', {}) });
 const num = k => +store.get(k) || 0;
 
-/* three a day, the same three all day */
+/* three a day, the same three all day. A good player needs three to six games for each */
 const MISSIONS = {
-  hyp: { text: 'Hypnotise 300 humans', need: 300, pay: 150, add: g => g.hyp },
-  wins: { text: 'Win 2 games', need: 2, pay: 200, add: g => +g.win },
-  crews: { text: 'Swallow 3 rival crews', need: 3, pay: 150, add: g => g.crews },
-  halls: { text: 'Take 4 town halls', need: 4, pay: 150, add: g => g.halls },
-  games: { text: 'Play 3 games', need: 3, pay: 100, add: () => 1 },
-  mega: { text: 'Go MEGA twice', need: 2, pay: 150, add: g => g.mega },
-  feast: { text: 'Swallow 2 rival crews in one game', need: 2, pay: 200, add: g => g.crews, best: 1 },
-  score: { text: 'Score 700 in one game', need: 700, pay: 150, add: g => g.score, best: 1 }
+  hyp: { text: 'Hypnotise 2,500 humans', need: 2500, pay: 150, add: g => g.hyp },
+  wins: { text: 'Win 3 games', need: 3, pay: 200, add: g => +g.win },
+  crews: { text: 'Swallow 6 rival crews', need: 6, pay: 150, add: g => g.crews },
+  halls: { text: 'Take 10 town halls', need: 10, pay: 150, add: g => g.halls },
+  games: { text: 'Play 5 games', need: 5, pay: 100, add: () => 1 },
+  mega: { text: 'Go MEGA 4 times', need: 4, pay: 150, add: g => g.mega },
+  feast: { text: 'Swallow 3 rival crews in one game', need: 3, pay: 200, add: g => g.crews, best: 1 },
+  score: { text: 'Score 1,500 in one game', need: 1500, pay: 150, add: g => g.score, best: 1 }
 };
 function missions() {
   const day = new Date().toDateString(), m = jget('an-mis', null); if (m && m.day === day) { for (const q of m.list) if (!MISSIONS[q.id]) q.id = 'feast'; return m; }      // a mission saved by an older version
@@ -63,44 +63,55 @@ const AWARDS = [
   { id: 'every', name: 'Act Natural!', text: 'Earn every other award', need: 0, pay: 50000, have: () => jget('an-ach', []).filter(k => k !== 'every').length }
 ];
 AWARDS[AWARDS.length - 1].need = AWARDS.length - 1;
+/* what you have earned but not looked at yet, as 'mis:halls' or 'ach:regular'. The red dot counts them. The page opens where they are, puts them first and marks them New */
+function unseen() {
+  let l = jget('an-unseen', null); if (!l) { const n = num('an-new'), got = jget('an-ach', []); l = n ? [...missions().list.filter(q => q.done).map(q => 'mis:' + q.id), ...got.slice(-n).map(id => 'ach:' + id)].slice(-n) : []; jset('an-unseen', l); }      // older versions only kept the number
+  const done = missions().list.filter(q => q.done).map(q => 'mis:' + q.id); return l.filter(k => k.startsWith('ach:') || done.includes(k));      // yesterday's missions are gone from the page
+}
+const unseenAdd = keys => jset('an-unseen', [...new Set([...unseen(), ...keys])]);
 /* pay out anything newly earned */
 function awardCheck() {
   const got = jget('an-ach', []), s = stats(), fresh = AWARDS.filter(a => !got.includes(a.id) && a.have(s) >= a.need);
-  if (fresh.length) { jset('an-ach', [...got, ...fresh.map(a => a.id)]); prog.cash = prog.cash + fresh.reduce((t, a) => t + a.pay, 0); store.set('an-new', String(num('an-new') + fresh.length)); }
+  if (fresh.length) { jset('an-ach', [...got, ...fresh.map(a => a.id)]); prog.cash = prog.cash + fresh.reduce((t, a) => t + a.pay, 0); unseenAdd(fresh.map(a => 'ach:' + a.id)); }
   return fresh;
 }
 /* called once at the end of every game */
 function goalsAfter(g) {
   const s = stats(); s.hyp += g.hyp; s.crews += g.crews; s.halls += g.halls; s.mega += g.mega; s.secs += Math.round(g.secs); s.sweeps += +g.sweep; s.bestHyp = Math.max(s.bestHyp, g.hyp); s.bestCrews = Math.max(s.bestCrews, g.crews); s.streak = Math.max(s.streak, g.streak); s.finds += g.finds || 0; s.bestFinds = Math.max(s.bestFinds, g.finds || 0); { const d = new Date().toDateString(); if (s.day !== d) { s.day = d; s.days++; } } if (g.win && !s.won.includes(g.planet)) s.won.push(g.planet); const won = [];
-  const m = missions();
-  for (const q of m.list) { const M = MISSIONS[q.id]; if (!M || q.done) continue; q.have = Math.min(M.need, M.best ? Math.max(q.have, M.add(g)) : q.have + M.add(g)); if (q.have >= M.need) { q.done = true; s.mis++; won.push({ kind: 'mis', name: M.text, pay: M.pay }); prog.cash = prog.cash + M.pay; store.set('an-new', String(num('an-new') + 1)); } }
-  jset('an-mis', m); jset('an-stats', s);
+  const m = missions(), done = [];
+  for (const q of m.list) { const M = MISSIONS[q.id]; if (!M || q.done) continue; q.have = Math.min(M.need, M.best ? Math.max(q.have, M.add(g)) : q.have + M.add(g)); if (q.have >= M.need) { q.done = true; s.mis++; won.push({ kind: 'mis', name: M.text, pay: M.pay }); prog.cash = prog.cash + M.pay; done.push('mis:' + q.id); } }
+  jset('an-mis', m); jset('an-stats', s); unseenAdd(done);
   for (const a of awardCheck()) won.push({ kind: 'ach', name: a.name, text: a.text, pay: a.pay });
   setTimeout(autoBackup, 500); paintGoalDot();
   return { won };
 }
-function paintGoalDot() { const n = num('an-new'), d = $('goaldot'); d.textContent = n > 9 ? '9+' : String(n); d.classList.toggle('hide', !n); }
+const dotText = n => n > 9 ? '9+' : String(n);
+function paintGoalDot() {
+  const l = unseen(), d = $('goaldot'); d.textContent = dotText(l.length); d.classList.toggle('hide', !l.length);
+  for (const [t, k] of [['mis', 'mis:'], ['ach', 'ach:']]) { const n = l.filter(q => q.startsWith(k)).length, b = document.querySelector(`#gltabs [data-t=${t}]`); let i = b.querySelector('i'); if (!n) i?.remove(); else { if (!i) b.append(i = document.createElement('i')); i.textContent = dotText(n); } }
+}
 
 /* ---------- the Missions screen ---------- */
-let glTab = 'mis';
+let glTab = 'mis', glNew = new Set();      // glNew: marked New until the page is closed
+const newTag = k => glNew.has(k) ? ' <i class="glnew">New</i>' : '', newRow = k => glNew.has(k) ? ' fresh' : '';
 const bar = (have, need) => `<div class="glbar"><i style="width:${Math.round(100 * Math.min(1, have / need))}%"></i></div>`;
 function goalsPaint() {
   for (const b of $('gltabs').children) { const on = b.dataset.t === glTab; b.classList.toggle('on', on); b.classList.toggle('soft', !on); }
-  const L = $('gllist'), s = stats();
+  const L = $('gllist'), s = stats(), look = glTab + ':', all = unseen(); for (const k of all) if (k.startsWith(look)) glNew.add(k); if (all.some(k => k.startsWith(look))) { jset('an-unseen', all.filter(k => !k.startsWith(look))); paintGoalDot(); }
   if (glTab === 'mis') {
-    L.innerHTML = '<p class="glnote">Three new missions every day</p>' + missions().list.map(q => { const M = MISSIONS[q.id]; return `<div class="glrow${q.done ? ' done' : ''}"><div><b>${M.text}</b>${bar(q.have, M.need)}<small>${q.done ? 'Done!' : `${fmt(q.have)} / ${fmt(M.need)}`}</small></div><em>${q.done ? '✓' : CASH_SVG + M.pay}</em></div>`; }).join('');
+    L.innerHTML = '<p class="glnote">Three new missions every day</p>' + missions().list.map(q => { const M = MISSIONS[q.id]; return `<div class="glrow${q.done ? ' done' : ''}${newRow('mis:' + q.id)}"><div><b>${M.text}${newTag('mis:' + q.id)}</b>${bar(q.done ? 1 : q.have, q.done ? 1 : M.need)}<small>${q.done ? 'Done!' : `${fmt(q.have)} / ${fmt(M.need)}`}</small></div><em>${q.done ? '✓' : CASH_SVG + M.pay}</em></div>`; }).join('');
   } else if (glTab === 'pla') {
     L.innerHTML = planetList(); for (const b of L.querySelectorAll('.gosee')) b.onclick = () => { $('goalsp').classList.add('hide'); storeOpen('maps'); };
   } else if (glTab === 'ach') {
     const got = jget('an-ach', []);
-    L.innerHTML = `<p class="glnote">${got.length} of ${AWARDS.length} earned</p>` + [...AWARDS].map(a => [a, got.includes(a.id) ? -1 : Math.min(1, a.have(s) / a.need)]).sort((a, b) => b[1] - a[1]).map(q => q[0]).map(a => { const done = got.includes(a.id), have = Math.min(a.need, a.have(s)); return `<div class="glrow${done ? ' done' : ''}"><div><b>${a.name}</b><span>${a.text}</span>${done || a.need === 1 ? '' : bar(have, a.need) + `<small>${fmt(have)} / ${fmt(a.need)}</small>`}</div><em>${done ? '✓' : CASH_SVG + fmt(a.pay)}</em></div>`; }).join('');
+    L.innerHTML = `<p class="glnote">${got.length} of ${AWARDS.length} earned</p>` + [...AWARDS].map(a => [a, glNew.has('ach:' + a.id) ? 2 : got.includes(a.id) ? -1 : Math.min(1, a.have(s) / a.need)]).sort((a, b) => b[1] - a[1]).map(q => q[0]).map(a => { const done = got.includes(a.id), have = Math.min(a.need, a.have(s)); return `<div class="glrow${done ? ' done' : ''}${newRow('ach:' + a.id)}"><div><b>${a.name}${newTag('ach:' + a.id)}</b><span>${a.text}</span>${done || a.need === 1 ? '' : bar(have, a.need) + `<small>${fmt(have)} / ${fmt(a.need)}</small>`}</div><em>${done ? '✓' : CASH_SVG + fmt(a.pay)}</em></div>`; }).join('');
   } else {
     const games = num('an-games'), wins = num('an-wins'), mins = Math.round(s.secs / 60), stars = Object.values(prog.stars()), all = Object.keys(PlanetSim.PLANETS).length;
     const rows = [['Games played', games], ['Games won', wins], ['Win rate', games ? Math.round(100 * wins / games) + '%' : '—'], ['Best winning streak', s.streak], ['Best score', bestScore()], ['Humans hypnotised', s.hyp], ['Rival crews swallowed', s.crews], ['Town halls taken', s.halls], ['Most crews in one game', s.bestCrews], ['Times gone MEGA', s.mega], ['Hidden things found', s.finds], ['Planets with 3 stars', `${stars.filter(n => n >= 3).length} of ${all}`], ['Planets 100% mastered', `${fullDone().length} of ${all}`], ['Time played', mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`]];
     L.innerHTML = rows.map(([a, v]) => `<div class="glstat"><span>${a}</span><b>${typeof v === 'number' ? fmt(v) : v}</b></div>`).join('');
   }
 }
-function goalsOpen() { awardCheck(); $('goalsp').classList.remove('hide'); $('goalsp').scrollTop = 0; store.set('an-new', '0'); paintGoalDot(); paintCash(); goalsPaint(); }
+function goalsOpen() { awardCheck(); $('goalsp').classList.remove('hide'); $('goalsp').scrollTop = 0; glNew = new Set(); const l = unseen(); if (l.length) glTab = l.some(k => k.startsWith('mis:')) ? 'mis' : 'ach'; paintGoalDot(); paintCash(); goalsPaint(); }
 $('mgoals').onclick = goalsOpen; $('glclose').onclick = () => $('goalsp').classList.add('hide'); for (const b of $('gltabs').children) b.onclick = () => { glTab = b.dataset.t; goalsPaint(); $('goalsp').scrollTop = 0; };
 
 /* ---------- online backup: a long random code is the only key to your save ---------- */
