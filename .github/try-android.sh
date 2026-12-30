@@ -7,7 +7,11 @@ adb shell am start -n com.actnatural.game/.MainActivity
 sleep 75
 adb exec-out screencap -p > check/1-open.png
 read W H <<< "$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')"
-adb shell input tap $((W / 2)) $((H * 91 / 100)); sleep 60; adb exec-out screencap -p > check/2-play.png
+# the screen may go dark on the home screen, but not once a game has begun
+lit() { adb shell dumpsys window windows | grep -A40 "Window{.*com.actnatural.game/" | grep -c KEEP_SCREEN_ON; }
+echo "kept on, on the home screen: $(lit)" | tee check/lit.txt
+adb shell input tap $((W / 2)) $((H * 91 / 100)); sleep 6; on=0; for i in 1 2 3 4 5 6; do adb shell input tap $((W / 2)) $((H * 925 / 1000)); sleep 3; done
+for i in $(seq 1 25); do [ "$(lit)" -gt 0 ] && on=$((on + 1)); sleep 1; done; echo "kept on, times out of 25 while a game started: $on" | tee -a check/lit.txt; adb exec-out screencap -p > check/2-play.png
 adb shell input keyevent KEYCODE_BACK; sleep 3
 adb shell dumpsys activity activities | grep -m3 -E "ResumedActivity|topResumed" > check/after-back.txt
 adb shell am start -n com.actnatural.game/.MainActivity; sleep 8
