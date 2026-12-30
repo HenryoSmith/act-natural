@@ -244,6 +244,26 @@ await test('signs over crews stay below the clock, and the numbers at the edge n
     performance.now = clock; gl.render = real; return { n, longest, over }; });
   check(r.longest < 36 && r.over < 6, 'markers cover each other or the clock: ' + JSON.stringify(r));      // sliding past each other for a moment is fine
 });
+await test('only what can be seen is drawn, and the picture is exactly the same as drawing everything', async page => {
+  for (const map of [3, 4]) {
+    await page.evaluate(map => { store.set('an-tut', '1'); if (mode !== 'menu') goMenu(); const G = window.game; stop = false; G.choose(map); G.start(); }, map); await page.waitForFunction(() => mode === 'play', null, { timeout: 90000 });
+    const r = await page.evaluate(() => { stop = true; const real = gl.render, ctx = gl.getContext(), w = gl.domElement.width, h = gl.domElement.height, A = new Uint8Array(w * h * 4), B = new Uint8Array(w * h * 4), out = { tested: 0, odd: 0, some: 0, all: 0, far: 0 }; gl.render = () => {};
+      for (let i = 0; i < 60 * 24; i++) sim.step(1 / 60); sim.events.length = 0;
+      const look = () => { real.call(gl, scene, cam); out.some += gl.info.render.triangles; ctx.readPixels(0, 0, w, h, ctx.RGBA, ctx.UNSIGNED_BYTE, A);
+        for (const m of propMeshes) { const v = m.view; v.instanceMatrix.array.set(m.instanceMatrix.array); v.instanceColor.array.set(m.instanceColor.array); v.slots.fill(-1); v.count = m.count; v.visible = true; for (const a of [v.instanceMatrix, v.instanceColor]) { a.clearUpdateRanges(); a.needsUpdate = true; } }
+        real.call(gl, scene, cam); out.all += gl.info.render.triangles; ctx.readPixels(0, 0, w, h, ctx.RGBA, ctx.UNSIGNED_BYTE, B); let d = 0; for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 24) d++; out.odd = Math.max(out.odd, d); out.tested++; };
+      for (let f = 0; f < 480 && sim.swarms[1].alive; f++) { window.game.steer([Math.sin(f / 90), 1]); window.game.tick(1 / 60); out.far = Math.max(out.far, lights.reduce((a, l) => a + l.count, 0)); if (f % 60 === 0) look(); }
+      mode = 'end'; far = 1; for (let f = 0; f < 60; f++) { resting = 1; window.game.tick(1 / 30); if (f % 30 === 0) look(); } mode = 'play'; gl.render = real; stop = false; return out; });
+    check(r.tested > 5 && r.odd < 9 && r.some < r.all * .5, `scenery is missing or too much is drawn on map ${map}: ` + JSON.stringify(r)); check(r.far > 0, 'nobody far away uses the light copy');
+  }
+  const kinds = await page.evaluate(() => people.map(m => { const g = m.geometry, l = lighter(g.parts), n = glue(l).index.count / g.index.count; g.computeBoundingBox(); const q = glue(l); q.computeBoundingBox(); return { n, taller: Math.abs(q.boundingBox.max.y - g.boundingBox.max.y) }; })); check(kinds.every(k => k.n < .6 && k.taller < .04), 'the light copies are not light, or a different size: ' + JSON.stringify(kinds));
+});
+await test('the screen stays on for a game and can go dark on the menus, the Store and the pause page', async page => {
+  const r = await page.evaluate(async () => { const said = [], wait = t => new Promise(r => setTimeout(r, t)); window.AndroidPhone = { awake: on => said.push(on), exits: () => '' }; awakeIs = null; store.set('an-tut', '1'); ADS.ready = false; const last = async () => { await wait(300); return said[said.length - 1]; }, out = {}; out.home = await last(); storeOpen('lock'); out.store = await last(); storeClose();
+    game.choose(1); game.start(); for (let i = 0; i < 300 && mode !== 'play'; i++) await wait(100); out.play = await last(); pause(); out.paused = await last(); resume(); out.again = await last(); count2.played = 1; sim.t = sim.limit - .01; for (let i = 0; i < 400 && !count2.timer; i++) { await wait(100); if (!document.getElementById('prize').classList.contains('hide')) document.getElementById('prize').click(); for (const b of document.querySelectorAll('button')) if (/^(Close|Maybe later)$/.test(b.textContent.trim()) && b.offsetWidth) b.click(); }
+    out.counting = await last(); nextStop(); out.results = await last(); goMenu(); out.menu = await last(); delete window.AndroidPhone; return { ...out, times: said.length }; });
+  check(!r.home && !r.store && r.play === true && r.paused === false && r.again === true && r.counting === true && r.results === false && r.menu === false && r.times < 10, 'the screen is kept on at the wrong times: ' + JSON.stringify(r));
+});
 await test('the report still knows what happened after a crash', async page => {
   await page.evaluate(() => { const G = window.game; store.set('an-tut', '1'); G.halt(); G.choose(1); G.start(); logErr('error', 'test trouble', 'x\n at somewhere'); }); await page.waitForTimeout(4600); await page.evaluate(() => { store.set = () => {}; });      // as if the app had been killed there and then
   await page.reload(); await page.waitForFunction(() => window.game && !document.getElementById('boot'), null, { timeout: 60000 });

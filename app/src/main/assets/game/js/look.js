@@ -89,7 +89,7 @@ function lbShow(pl = lbTab) {
   }, () => { if (lbTab !== pl) return; rows.innerHTML = '<p>Leaderboard offline.<br>Check your connection.<button class="soft" id="lbretry">Try again</button></p>'; $('lbretry').onclick = () => lbShow(pl); });
 }
 function askName(after) { const nb = $('namebox'); nb.classList.remove('hide'); const inp = $('nameinput'); inp.value = store.get('an-name') || ''; $('namesave').onclick = () => { const v = inp.value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); return; } vet(v, inp, () => { store.set('an-name', v); nb.classList.add('hide'); for (const n of Object.keys(PlanetSim.PLANETS)) { const b = bestOf(+n); if (b > 0) lbSubmit(+n, b).catch(() => {}); } after && after(); }); }; }
-const BUILD = 'v125', errLog = [], fps = [];
+const BUILD = 'v126', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); try { BOX.errs.push(`${kind}: ${String(msg).slice(0, 200)} ${String(stack || '').split('\n').slice(1, 4).join(' ').slice(0, 300)}`); if (BOX.errs.length > 6) BOX.errs.shift(); boxSave(); } catch {} const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 /* ---------- the black box ----------
    A crash or a freeze takes everything in memory with it, so the last thing the game was doing is written down as it goes: a line for each big step, how it was running every few seconds, and any errors. The next time it opens, that becomes "last time" in the report */
@@ -191,5 +191,5 @@ function glue(parts) {
     at += p.count;
   }
   const g = new T.BufferGeometry(), a = (n, d, s) => g.setAttribute(n, new T.BufferAttribute(new Float32Array(d), s));
-  a('position', P, 3); a('normal', N, 3); a('tone', C, 3); a('tint', Q, 1); a('limb', L, 2); g.setIndex(I); return g;
+  a('position', P, 3); a('normal', N, 3); a('tone', C, 3); a('tint', Q, 1); a('limb', L, 2); g.setIndex(I); if (parts.some(q => q[4])) g.parts = parts; return g;      // figures that walk remember their parts, for lighter() in js/models.js
 }

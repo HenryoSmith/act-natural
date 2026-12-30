@@ -70,6 +70,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         case "save": UserDefaults.standard.set(id, forKey: "progress")
         case "tap": tap.impactOccurred()
         case "thump": thump.impactOccurred()
+        case "awake": UIApplication.shared.isIdleTimerDisabled = id == "1"      // the screen stays on during a game (stayAwake in js/play.js)
         case "load": shop.load(); ads.start()
         case "buy": shop.buy(id)
         case "restore": shop.restore()

@@ -30,9 +30,10 @@ const elastic = t => t < 0 ? 1 : t > .45 ? 1 : 1 + Math.sin(t / .45 * 9.4) * .42
 const VP = new T.Matrix4();
 /* apocalypse and studio pieces that move every frame */
 const ZEDC = ['#6b6f78', '#7a6a5a', '#5a6a5a', '#6a5a6e'].map(rgb), CRATEC = { crowd: rgb('#c9934f'), rush: rgb('#ffb21f') }, CHUTEC = { crowd: rgb('#2fae5a'), rush: rgb('#ff6b2a') };
-let flameList = [];
+let flameList = [], FARPX = 28;      // anyone shorter than this on the screen is drawn with the light copy
 function buildNeeded() {
-  for (let i = unbuilt.length - 1; i >= 0; i--) { const m = unbuilt[i]; if (!m.count) continue; const g = m.build(), old = m.geometry; for (const k of ['gait', 'smash']) if (old.attributes[k]) g.setAttribute(k, old.attributes[k]); m.geometry = g; old.dispose(); m.visible = true; m.build = null; unbuilt.splice(i, 1); }
+  for (let i = unbuilt.length - 1; i >= 0; i--) { const m = unbuilt[i]; if (!m.count && !m.light?.count) continue; const g = m.build(), old = m.geometry; for (const k of ['gait', 'smash']) if (old.attributes[k]) g.setAttribute(k, old.attributes[k]); m.geometry = g; old.light?.dispose(); old.dispose(); m.visible = m.count > 0; m.build = null; unbuilt.splice(i, 1); }
+  for (const l of lights) { const g = l.of.geometry; if (!l.count || l.from === g) continue; l.from = g; g.light ||= glue(lighter(g.parts)); g.light.setAttribute('gait', l.gait); l.geometry = g.light; }
 }
 function drawSets(dt) {
   zeds.count = crates.count = chutes.count = marks.count = redSmoke.count = buggies.count = tramsM.count = beams.count = pools.count = 0;
@@ -58,7 +59,7 @@ function draw(dt) {
   let coatDone = 0; const P = sim.P, D = sim.D, put = (m, x, y, z, a, lift, sx, sy) => { if (m.count >= m.instanceMatrix.count) return -1; stand(m.instanceMatrix.array, m.count, x, y, z, D[a], D[a + 1], D[a + 2], lift + up, sx * thin, sy * thin); return m.count++; }, go = (m, n, ph, amp) => { if (n >= 0) m.gait.setXY(n, ph, amp); };
   beamT = sim.over > 0 ? beamT + dt : 0; const home = sim.swarms[1].lead * 3, mx = P[home], my = P[home + 1], mz = P[home + 2];
   const lean = (m, n, k) => { if (n < 0) return; const o = n * 16, t = m.instanceMatrix.array, u = Math.hypot(t[o + 4], t[o + 5], t[o + 6]), f = Math.hypot(t[o + 8], t[o + 9], t[o + 10]) || 1; for (let a = 0; a < 3; a++) t[o + 4 + a] += t[o + 8 + a] / f * u * k; };
-  const aliens = sim.swarms[1].drawn > 60 || far > .3 ? alienLite : alienFull, units = [alienFull, alienLite, ...people, ...dazed, ...panicky, coat, coaches, ...foeMeshes]; for (const m of units) m.count = 0; planesM.count = trains.count = hyp.count = 0; let ns = 0; { const e = pos.length(), edge = Math.cos(Math.min(3.1, Math.acos(Math.min(1, R / e)) + .78)); for (const m of propMeshes) m.visible = !m.dir || (m.dir[0] * pos.x + m.dir[1] * pos.y + m.dir[2] * pos.z) / e > edge; } const sm = shadows.instanceMatrix.array; clockT += dt;
+  const aliens = sim.swarms[1].drawn > 60 || far > .3 ? alienLite : alienFull, units = [alienFull, alienLite, ...people, ...dazed, ...panicky, coat, coaches, ...foeMeshes, ...lights], farW = .45 * H / Math.tan(cam.fov / 114.6) / FARPX; for (const m of units) m.count = 0; planesM.count = trains.count = hyp.count = 0; let ns = 0; const sm = shadows.instanceMatrix.array; clockT += dt;
   const el = pos.length(), ex = pos.x / el, ey = pos.y / el, ez = pos.z / el, cut = R * R / el - 3; VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const q = VP.elements;
   for (let i = 0; i < sim.MAX; i++) {
     const o = sim.owner[i]; if (o < 0 || (introHide && o === 1) || (o > 1 && !sim.arrived) || (o === 1 && sim.fly && sim.fly.train)) continue; const a = i * 3; let x = P[a], y = P[a + 1], z = P[a + 2]; up = 0; thin = 1; if (beamT && o === 1) { const q = Math.max(0, Math.min(1, i === sim.swarms[1].lead ? (beamT - 1.3) / .8 : (beamT - .35 - (i % 40) / 40 * .9) / .9)); if (q >= 1) continue; const e = Math.min(1, q * 1.5), nx = x + (mx - x) * e, ny = y + (my - y) * e, nz = z + (mz - z) * e, l = R / Math.hypot(nx, ny, nz); x = nx * l; y = ny * l; z = nz * l; up = q * q * 6.5; thin = 1 - q * .6; }
@@ -68,7 +69,7 @@ function draw(dt) {
     const yum = lead && w.yum > 0 ? 1 + Math.sin(w.yum * 22) * .1 * w.yum / .35 : 1, big = (lead ? w.size : 1) * b * yum, sq = 1 + (hop - .45) * .24, sway = Math.sin(sim.phase[i]); let n;
     if (lead && o === 1) { let k = coatK(w) * b * yum; if (!(k > .05 && k < 20)) k = coatK(w) > .05 ? coatK(w) : .46; coatDone = 1; w.tum = (w.tum || 0) + (Math.min(1, w.belly / w.limit) - (w.tum || 0)) * Math.min(1, dt * 6); n = put(coat, x, y, z, a, hop * .1 * k, k * (1 + .3 * w.tum), k * (1 + hop * .05)); tip(coat.instanceMatrix.array, n, sway * .16); go(coat, n, ph, .8 * speed); if (n >= 0 && intro && intro.pose) { const ps = intro.pose, t = coat.instanceMatrix.array; stand(t, n, x, y, z, D[a], D[a + 1], D[a + 2], ps.lift, k, k); pitch(t, n, ps.pitch); tip(t, n, ps.wob); coat.gait.setXY(n, clockT * 22, ps.kick ? 1.1 : 0); } if (n >= 0) { punch[0] += dt; punch[1] += dt; const ready = w.mega > 0 ? -.55 - Math.sin(clockT * 5) * .12 : 0; coat.smash.setXY(n, punch[0] < .55 ? armAt(punch[0]) : ready, punch[1] < .55 ? armAt(punch[1]) : ready); coat.smash.needsUpdate = true; } }
     else if (o === 1) { n = put(aliens, x, y, z, a, hop * .12, big * .98, big * (.97 + hop * .06)); lean(aliens, n, .22 * speed); go(aliens, n, ph, 1.15 * speed); if (n >= 0) { const c = team[1], f = sim.pop[i] < .22 && sim.pop[i] >= 0 ? (1 - sim.pop[i] / .22) * .8 : 0, j = 1 - (i % 5) * .022; aliens.instanceColor.setXYZ(n, c[0] * j + f, c[1] * j + f, c[2] * j + f); } }
-    else { const m = o ? foeMesh(o, i, lead) : sim.panic[i] > 0 ? panicky[i % 3] : people[i % 3], k = o && !lead ? 1.12 : 1; n = put(m, x, y, z, a, !o && sim.panic[i] > 0 ? .06 + Math.abs(Math.sin(clockT * 15 + i * 1.7)) * .32 : hop * (lead ? .1 * w.size : .07), big * k * 1.12, big * k * 1.12); lean(m, n, (o ? .2 : .12) * speed); go(m, n, ph, (o ? 1.1 : 1) * speed); if (n >= 0) { tip(m.instanceMatrix.array, n, sway * .06); if (!o) { m.instanceColor.setXYZ(n, ...shirts[i % 7]); if (sim.panic[i] > 0) tip(m.instanceMatrix.array, n, Math.sin(clockT * 21 + i) * .3); } else { const c = teamOf(o), f = sim.pop[i] < .22 && sim.pop[i] >= 0 && !lead ? (1 - sim.pop[i] / .22) * .7 : 0; m.instanceColor.setXYZ(n, c[0] + f, c[1] + f, c[2] + f); } } }
+    else { let m = o ? foeMesh(o, i, lead) : sim.panic[i] > 0 ? panicky[i % 3] : people[i % 3]; if (cw > farW * (lead ? w.size : 1)) m = lightOf(m); const k = o && !lead ? 1.12 : 1; n = put(m, x, y, z, a, !o && sim.panic[i] > 0 ? .06 + Math.abs(Math.sin(clockT * 15 + i * 1.7)) * .32 : hop * (lead ? .1 * w.size : .07), big * k * 1.12, big * k * 1.12); lean(m, n, (o ? .2 : .12) * speed); go(m, n, ph, (o ? 1.1 : 1) * speed); if (n >= 0) { tip(m.instanceMatrix.array, n, sway * .06); if (!o) { m.instanceColor.setXYZ(n, ...shirts[i % 7]); if (sim.panic[i] > 0) tip(m.instanceMatrix.array, n, Math.sin(clockT * 21 + i) * .3); } else { const c = teamOf(o), f = sim.pop[i] < .22 && sim.pop[i] >= 0 && !lead ? (1 - sim.pop[i] / .22) * .7 : 0; m.instanceColor.setXYZ(n, c[0] + f, c[1] + f, c[2] + f); } } }
     if (!up) stand(sm, ns++, x, y, z, D[a], D[a + 1], D[a + 2], .05, (lead && o === 1 ? .9 * coatK(w) : o === 1 ? .48 * big : .32 * big) * (1 - hop * .2), 1);
   }
   up = 0; thin = 1;
@@ -116,7 +117,7 @@ function draw(dt) {
   for (const f of sim.painted) { kind4[f] = sim.land[f]; wake(f); for (const q of mesh.near[f]) wake(q); } sim.painted.length = 0;
   if (busy.length) { const k = 1 - Math.exp(-dt * 11); let keep = 0; for (const f of busy) if (settle(f, k)) busy[keep++] = f; else busyAt[f] = 0; busy.length = keep; shareA.needsUpdate = true; }
   if (sim.over) for (const p of propList) { if (p.p.gone) continue; const t = sim.land[p.p.spot]; if (t !== p.team) { p.team = t; p.k = 0; } if (p.k < 1) { p.k = Math.min(1, p.k + dt * 1.6); const c = t === 1 ? mix(soil[1], p.own, .2) : p.own; p.now = mix(p.now, c, p.k); p.m.instanceColor.setXYZ(p.i, ...p.now); p.m.instanceColor.needsUpdate = true; } }
-  lifeStep(dt); buildNeeded(); gl.render(scene, cam);
+  lifeStep(dt); buildNeeded(); lookAround(q, ex, ey, ez, el); gl.render(scene, cam);
 }
 
 let tickAt = -1, plus = 0;
@@ -268,9 +269,12 @@ function tick(dt) {
   if (coach) document.body.classList.toggle('coachaway', mode !== 'play');
   sim.events.length = 0; frameUp(false, dt); if (mode === 'play') { hud(dt); winsStep(dt); if (coach) coachStep(dt); else diaryStep(); } try { soundStep(dt); } catch (err) { logErr('sound', err && err.message, err && err.stack); } try { if (mode !== 'menu') draw(dt * slowNow()); } catch (err) { logErr('draw', err && err.message, err && err.stack); try { gl.render(scene, cam); } catch (e2) { logErr('render', e2 && e2.message, e2 && e2.stack); } } if (dt > 0) { fps.push(1 / dt); if (fps.length > 120) fps.shift(); }
 }
+/* the phone's screen stays on while a game is running or the next one is counting down. On the menus, the Store, the pause page and a lesson waiting for you to read it, it goes dark after a while like it does anywhere else */
+let awakeIs = null; const needScreen = () => !underCover() && (mode === 'intro' || mode === 'fly' || (mode === 'play' && !(coach && coach.wait)) || (mode === 'end' && !!count2.timer));
+function stayAwake() { const on = needScreen(); if (on === awakeIs) return; awakeIs = on; try { if (window.AndroidPhone?.awake) window.AndroidPhone.awake(on); else window.webkit?.messageHandlers?.phone?.postMessage({ what: 'awake', id: on ? '1' : '' }); } catch {} }
 let last = 0, acc = 0, frames = 0, stop = false;
 function loop(now) {
-  if (stop) return; requestAnimationFrame(loop); const raw = last ? (now - last) / 1000 : .016; last = now; tick(Math.min(raw, .04));
+  if (stop) return; requestAnimationFrame(loop); const raw = last ? (now - last) / 1000 : .016; last = now; tick(Math.min(raw, .04)); stayAwake();
   if (mode === 'play' && raw < .2) { acc += raw; if (++frames === 90) { if (acc / 90 > .0195 && ratio > 1) { ratio = Math.max(1, ratio - .5); size(); } acc = frames = 0; } }   // drop sharpness before dropping frames
 }
 /* no world is built until you press Play: the menu has its own painted backdrop */

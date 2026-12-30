@@ -200,6 +200,8 @@ let foe = null, foeMeshes = [];
 /* the right model for one rival: which crew, which seat in it, and whether it still has its shield */
 const foeMesh = (o, i, lead) => { const sw = sim.racers[o - 2].swat, whole = sw && sim.armour[i]; if (foe) return lead ? foe[1] : foe[0][(i & 1) * 2 + (whole ? 0 : 1)]; if (lead) return sw ? captains : sim.theme ? supervisors : sergeants; return sw ? swats[(i & 1) * 2 + (whole ? 0 : 1)] : sim.theme ? guards[i % 3] : cops[i % 3]; };
 function pickFoes() { for (const m of foeMeshes) { m.count = 0; m.visible = false; } const unit = FOES[planet]; foe = unit ? [foeSet.slice(0, 4), foeSet[4]] : null; if (unit && foeSet.unit !== unit) { foeSet.unit = unit; foeSet.forEach((m, i) => recast(m, () => i < 4 ? unit(i % 2 ? 0 : 1, 0) : unit(1, 1))); } foeMeshes = foe ? foeSet.slice() : sim.theme ? [...guards, supervisors] : [...cops, ...swats, sergeants, captains]; }
+/* a light copy of a crowd, for whoever is far away. It is made the first time someone needs it, and again when the crowd changes its clothes */
+const lights = [], lightOf = m => { if (!m.light) { m.light = crowd(new T.BufferGeometry(), m.material, m.instanceMatrix.count); m.light.of = m; m.light.visible = false; lights.push(m.light); } return m.light; };
 /* small vehicles, drops and floating nibblers are the same rules in different clothes */
 let ride = null; const RIDES = { small: 'buggy', big: 'tram', smallC: STUCOL.buggies, bigC: STUCOL.trams, size: .85 };
 const recast = (m, shape) => { if (m.shape === shape) return; m.shape = shape; m.build = () => (typeof shape === 'function' ? shape() : shapes[shape].clone()); m.visible = false; if (!unbuilt.includes(m)) unbuilt.push(m); };
@@ -232,8 +234,25 @@ function stand(out, i, x, y, z, dx, dy, dz, lift, sx, sy, sz = sx) {
 /* ---------- a new round ---------- */
 const punch = [9, 9]; let punchSide = 0; const armAt = t => t < .16 ? -2.7 * Math.sin(t / .16 * 1.5708) : t < .3 ? -2.7 + 2.2 * ((t - .16) / .14) ** 2 : t < .55 ? -.5 * (1 - (t - .3) / .25) : 0;
 let sim, railMeshes = [], propMeshes = [], propList = [], bites = [], told = {};
-const REGIONS = (() => { const g = 1.618, o = []; for (const a of [1, -1]) for (const b of [1, -1]) { for (const c of [1, -1]) o.push([a, b, c]); o.push([0, a / g, b * g], [a / g, b * g, 0], [a * g, 0, b / g]); } return o.map(v => v.map(k => k / Math.sqrt(3))); })();
-const regions = list => { const out = REGIONS.map(d => Object.assign([], { dir: d })); for (const p of list) { let b = 0, bd = -2; REGIONS.forEach((d, i) => { const q = d[0] * p.d[0] + d[1] * p.d[1] + d[2] * p.d[2]; if (q > bd) { bd = q; b = i; } }); out[b].push(p); } return out.filter(l => l.length); };
+/* Only the scenery that can really be seen is drawn: on the screen, this side of the horizon, and not eaten. That is about one thing in twenty. Things that move by themselves get room to swing. Every prop keeps its own place in its crowd (m), and each frame the ones in sight are copied into the crowd that is drawn (m.view) */
+function sceneryView(m) {
+  const g = m.geometry; g.computeBoundingSphere(); const far1 = (g.boundingSphere.radius + g.boundingSphere.center.length()) * 1.2 + (isLive(g) ? 1.8 : 0), A = m.instanceMatrix.array, n = m.count, Z = m.reach = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const o = i * 16, r = far1 * Math.max(Math.hypot(A[o], A[o + 1], A[o + 2]), Math.hypot(A[o + 4], A[o + 5], A[o + 6]), Math.hypot(A[o + 8], A[o + 9], A[o + 10])) + .4, top = Math.max(R, Math.hypot(A[o + 12], A[o + 13], A[o + 14])) + r, b = Math.min(3, Math.acos(R / top) + r / R + .02); Z[i * 3] = r; Z[i * 3 + 1] = Math.cos(b); Z[i * 3 + 2] = Math.sin(b); }
+  const v = m.view = new T.InstancedMesh(g, m.material, n); v.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); v.instanceMatrix.setUsage(T.DynamicDrawUsage); v.instanceColor.setUsage(T.DynamicDrawUsage); v.frustumCulled = false; v.renderOrder = m.renderOrder; v.count = 0; v.slots = new Int32Array(n).fill(-1); v.ver = -1; scene.remove(m); scene.add(v);
+}
+function lookAround(q, ex, ey, ez, el) {
+  const ca = Math.min(1, R / el), sa = Math.sqrt(1 - ca * ca), tv = Math.tan(cam.fov / 114.6), th = tv * cam.aspect, kv = Math.hypot(1, tv), kh = Math.hypot(1, th);
+  for (const m of propMeshes) {
+    const v = m.view, A = m.instanceMatrix.array, C = m.instanceColor.array, B = v.instanceMatrix.array, D = v.instanceColor.array, Z = m.reach, L = v.slots, ver = m.instanceMatrix.version + m.instanceColor.version; let n = 0, from = -1; if (ver !== v.ver) { v.ver = ver; L.fill(-1); }
+    for (let i = 0, o = 0; i < m.count; i++, o += 16) {
+      if (!A[o] && !A[o + 1] && !A[o + 2]) continue; const x = A[o + 12], y = A[o + 13], z = A[o + 14], r = Z[i * 3], cb = Z[i * 3 + 1], sb = Z[i * 3 + 2];
+      if ((x * ex + y * ey + z * ez) < (ca * cb - sa * sb) * Math.sqrt(x * x + y * y + z * z)) continue;      // over the horizon
+      const w = q[3] * x + q[7] * y + q[11] * z + q[15]; if (w < -r) continue; const cx = q[0] * x + q[4] * y + q[8] * z + q[12]; if (Math.abs(cx) * th > w * th + r * kh) continue; const cy = q[1] * x + q[5] * y + q[9] * z + q[13]; if (Math.abs(cy) * tv > w * tv + r * kv) continue;      // off the screen
+      if (L[n] !== i) { if (from < 0) from = n; L[n] = i; const t = n * 16; for (let k = 0; k < 16; k++) B[t + k] = A[o + k]; D[n * 3] = C[i * 3]; D[n * 3 + 1] = C[i * 3 + 1]; D[n * 3 + 2] = C[i * 3 + 2]; } n++;
+    }
+    v.count = n; v.visible = n > 0; if (from >= 0) for (const a of [v.instanceMatrix, v.instanceColor]) { a.addUpdateRange(from * a.itemSize, (n - from) * a.itemSize); a.needsUpdate = true; }
+  }
+}
 const PAL = {};                                               // colours for the buildings of the newer maps, by look
 const MARKS = { dash: 1, ydash: 1, fdash: 1, zebra: 1, star: 1 };      // painted flat on the road
 const BLOB = { crater: 1.9, wtower: 1.3, rubble: 1.1, wreck: 1, wreckbus: 1.5, tram: 1.5, buggy: .8, oildrum: .5, firebarrel: .5, tyres: .6, deadtree: .6, deadlamp: .32, palm: .5, chair: .45, camera: .55, lights: .4, island: 1.7, fountain: 1.8, bus: 1.5, cart: .75, lamp: .32, cup: 1.5, hydrant: .5, car: 1, bin: .3, bench: .5, planter: .6, post: .25, balloons: .4, tree: .6, pine: .6, torch: .3, barrel: .45, wagon: 1, trolley: .5, cone: .3, bagtrain: 1, fueltruck: 1.1 };
@@ -257,15 +276,14 @@ function setup(seed, which = planet, perks = []) {
     sim.pylons.forEach((p, i) => stand(pt, i, p.d[0] * R, p.d[1] * R, p.d[2] * R, ...p.f, -.05, 1, lift ? p.h + .62 : p.h - .3, 1));
     for (const m of [beam, py]) { m.instanceMatrix.needsUpdate = true; scene.add(m); railMeshes.push(m); }
   }
-  flameList = []; propMeshes.forEach(m => { scene.remove(m); m.dispose(); m.geometry.dispose(); m.material.dispose(); }); propMeshes = []; propList = []; castStart();
+  flameList = []; propMeshes.forEach(m => { scene.remove(m.view); m.view.dispose(); m.dispose(); m.geometry.dispose(); m.material.dispose(); }); propMeshes = []; propList = []; castStart();
   const NEWOWN = { ruinA: (i, p) => p(APOCCOL.walls, i + 2), ruinB: (i, p) => p(APOCCOL.walls, i + 5), ruinC: (i, p) => p(APOCCOL.walls, i + 1), wreck: (i, p) => p(APOCCOL.rust, i + 1), wreckbus: (i, p) => p(APOCCOL.rust, i + 3), stage: (i, p) => p(STUCOL.stages, i), office: (i, p) => p(STUCOL.offices, i + 1), trailer: (i, p) => p(STUCOL.trailers, i), buggy: (i, p) => p(STUCOL.buggies, i + 2), tram: (i, p) => p(STUCOL.trams, i) };
   for (const k of ['mast', 'crater', 'deadtree', 'deadlamp', 'oildrum', 'tyres', 'rubble', 'flames', 'smoke', 'firebarrel', 'saloon', 'arena', 'galleon', 'rocket', 'hill', 'bigsign', 'wtower', 'chair', 'camera', 'lights', 'star', 'windsock', 'fueltruck', 'bagtrain', 'ydash', 'dino', 'haunted', 'ufo', 'premiere']) NEWOWN[k] = () => [1, 1, 1];
   findSetup();
   for (const p of sim.props) p.look = lookOf(p);
   for (const look in shapes) {
     const all = sim.props.filter(p => p.look === look); if (!all.length) continue; const kind = all[0].kind, paint = MARKS[kind];
-    for (const list of paint ? [Object.assign(all, { dir: null })] : regions(all)) {
-    const m = crowd(shapes[look].clone(), toon(kind === 'tuft' || paint ? 0 : .2, { flat: paint, live: isLive(shapes[look]) }), Math.max(1, list.length)); if (paint) m.renderOrder = LAYER.mark; m.count = list.length; propMeshes.push(m);
+    const list = all, m = crowd(shapes[look].clone(), toon(kind === 'tuft' || paint ? 0 : .2, { flat: paint, live: isLive(shapes[look]) }), Math.max(1, list.length)); if (paint) m.renderOrder = LAYER.mark; m.count = list.length; propMeshes.push(m);
     list.forEach((p, i) => {
       const x = p.x, y = p.y, z = p.z, a = p.spin, t = Math.abs(p.d[1]) < .9 ? [p.d[2], 0, -p.d[0]] : [1, 0, 0], b = [p.d[1] * t[2] - p.d[2] * t[1], p.d[2] * t[0] - p.d[0] * t[2], p.d[0] * t[1] - p.d[1] * t[0]];
       const f = p.face || [0, 1, 2].map(k => t[k] * Math.cos(a) + b[k] * Math.sin(a)); p.dir = f; p.mesh = m; p.at = i;
@@ -274,8 +292,7 @@ function setup(seed, which = planet, perks = []) {
       if (p.box || kind === 'tree' || kind === 'pine' || kind === 'hut') propList.push({ p, m, i, own, now: own.slice(), team: 0, k: 1 });
 castFor(p, f); if (p.r) { const n = propBlobs.count; p.shade = n; const at = propBlobs.instanceMatrix.array, big = p.size * (BLOB[kind] || 1.05); if (n < propBlobs.instanceMatrix.count - 1) stand(at, propBlobs.count++, x, y, z, ...f, 0, big, 1); }
     });
-    m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; m.frustumCulled = true; if (kind === 'flames' || kind === 'smoke') flameList.push(...list); if (list.dir) m.boundingSphere = new T.Sphere(new T.Vector3(...list.dir).multiplyScalar(R), R * .6); else m.frustumCulled = false; m.dir = list.dir;
-    }
+    m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; if (kind === 'flames' || kind === 'smoke') flameList.push(...list); sceneryView(m);
   }
   for (const st of sim.stations) st.cast = [castShape('box', ...st.p, [st.p[1], st.p[2], st.p[0]], 0, 1.75, 1.7, 1.45)]; for (const p of sim.pads) p.cast = [castShape('disc', ...p.p, [p.p[1], p.p[2], p.p[0]], 0, 1.95, .75, 1.95)];
   castDone(); lifeSetup();

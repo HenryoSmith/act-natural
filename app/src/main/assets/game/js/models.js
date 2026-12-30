@@ -4,6 +4,22 @@ let lowPoly = false;
 const ball = (a = 12, b = 9) => new T.SphereGeometry(1, lowPoly ? Math.ceil(a * .6) : a, lowPoly ? Math.ceil(b * .6) : b);
 const lathe = (pts, n) => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), n);
 
+/* the same figure with far fewer corners, for people too far away to see the difference: round things get fewer sides, and only the tiniest details go */
+function lighter(parts) {
+  const out = [], v = new T.Vector3();
+  for (const q of parts) {
+    const g = q[0], p = g.parameters || {}, up = Math.min; if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getSize(v); if (q[3]) { const e = q[3].elements, s = k => Math.hypot(e[k], e[k + 1], e[k + 2]); v.set(v.x * s(0), v.y * s(4), v.z * s(8)); }
+    const d = [v.x, v.y, v.z].sort((a, b) => b - a), big = d[0], mid = d[1]; if (big * mid < .0012) continue; let n = g;
+    if (g.type === 'SphereGeometry') { const [a, b] = big > .25 ? [8, 5] : big > .13 ? [6, 4] : big > .08 ? [5, 3] : [4, 2]; n = new T.SphereGeometry(p.radius, up(a, p.widthSegments), up(b, p.heightSegments), p.phiStart, p.phiLength, p.thetaStart, p.thetaLength); }
+    else if (g.type === 'CylinderGeometry') n = new T.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, up(mid > .25 ? 8 : 5, p.radialSegments), 1, p.openEnded || !!q[4], p.thetaStart, p.thetaLength);
+    else if (g.type === 'ConeGeometry') n = new T.ConeGeometry(p.radius, p.height, up(mid > .25 ? 8 : 5, p.radialSegments), 1, p.openEnded, p.thetaStart, p.thetaLength);
+    else if (g.type === 'LatheGeometry') n = new T.LatheGeometry(p.points, up(8, p.segments), p.phiStart, p.phiLength);
+    else if (g.type === 'TorusGeometry') n = new T.TorusGeometry(p.radius, p.tube, 3, up(9, p.tubularSegments), p.arc);
+    out.push([n, ...q.slice(1)]);
+  }
+  return out;
+}
+
 /* y is up and +z is forward for every model */
 const eyes = (y, z, x, w, look = 0, k = 1) => [-1, 1].flatMap(s => [[ball(10, 8), '#ffffff', 0, M4(s * x, y, z, w, w * 1.12, w * .6)], [ball(6, 5), LINE, 0, M4(s * x + look * w * .35, y - .01, z + w * .52, w * .34 * k, w * .38 * k, w * .2)]]);
 const grin = (y, z, w) => [[ball(10, 6), '#5a1a35', 0, M4(0, y, z, w, w * .55, w * .3)], [new T.CylinderGeometry(w * .2, w * .2, w * .3, 5), '#ffffff', 0, M4(-w * .34, y + w * .3, z + w * .22)], [new T.CylinderGeometry(w * .2, w * .2, w * .3, 5), '#ffffff', 0, M4(w * .34, y + w * .3, z + w * .22)]];

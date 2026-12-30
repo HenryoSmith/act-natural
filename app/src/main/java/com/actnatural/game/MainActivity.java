@@ -55,7 +55,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);   // the volume buttons always turn the game up and down, not the ringer
 
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()

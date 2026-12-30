@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Base64;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 
 import androidx.core.content.FileProvider;
@@ -53,6 +54,15 @@ final class Phone {
             }
         } catch (Throwable t) { out.append("  could not ask: ").append(t); }
         return out.toString();
+    }
+
+    /** keeps the screen on during a game (stayAwake in js/play.js). When it lets go, the phone waits its usual time before going dark */
+    @JavascriptInterface
+    public void awake(boolean on) {
+        activity.runOnUiThread(() -> {
+            if (on) activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        });
     }
 
     @JavascriptInterface
