@@ -220,6 +220,30 @@ await test('nothing is drawn behind the home screen or the Store, and the planet
   const play1 = await drawn(); check(play1.n > 2 && play1.seen === 'visible', 'the game should be drawn while you play: ' + JSON.stringify(play1)); await page.evaluate(() => goMenu()); await page.waitForTimeout(400); const home = await drawn(); check(home.n === 0 && home.seen === 'hidden', 'the planet is still drawn behind the home screen: ' + JSON.stringify(home));
   await page.evaluate(() => { game.choose(2); game.start(); }); await page.waitForFunction(() => mode === 'play', null, { timeout: 60000 }); const again = await drawn(); check(again.n > 2 && again.seen === 'visible', 'the planet did not come back: ' + JSON.stringify(again));
 });
+await test('the results and the pause page are drawn less often, the badge fits, and losing the graphics pauses the game', async page => {
+  await page.evaluate(() => { store.set('an-tut', '1'); ADS.ready = false; const G = window.game; G.halt(); G.choose(2); G.start(); }); await play(page, 10);
+  const r = await page.evaluate(async () => { const G = window.game, out = {}; let n = 0; const real = gl.render; gl.render = () => { n++; }; const count = secs => { n = 0; for (let i = 0; i < 60 * secs; i++) G.tick(1 / 60); return n / secs; };
+    out.play = count(1); logErr = () => {}; gl.domElement.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); out.lost = mode; out.rest = count(2); resume(); out.back = mode; sim.swarms[1].stored += 900; RS.caught = 900; sim.t = sim.limit - .01; G.tick(1 / 60); gl.render = real; return out; });
+  check(r.play === 60 && r.lost === 'rest' && r.back === 'play' && r.rest > 2 && r.rest < 8, 'the pause page is drawn at the wrong rate: ' + JSON.stringify(r));
+  await page.waitForFunction(() => mode === 'end', null, { timeout: 30000 }); await page.waitForFunction(() => { if (!document.getElementById('prize').classList.contains('hide')) document.getElementById('prize').click(); return document.getElementById('newbest').className === 'on'; }, null, { timeout: 60000, polling: 200 });
+  const n = await page.evaluate(() => { let n = 0; const real = gl.render; gl.render = () => { n++; }; for (let i = 0; i < 300; i++) window.game.tick(1 / 60); n = 0; for (let i = 0; i < 120; i++) window.game.tick(1 / 60); gl.render = real; return n / 2; }); check(n > 20 && n <= 32, 'the results should be drawn about 30 times a second, not ' + n);
+  for (const [w, h] of [[320, 568], [360, 780], [412, 915]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500); await page.evaluate(() => document.getElementById('newbest').getAnimations().forEach(a => a.finish())); const b = await page.evaluate(() => { const q = document.getElementById('newbest').getBoundingClientRect(); return [q.left, q.right, innerWidth].map(Math.round); }); check(b[0] > 0 && b[1] <= b[2], `the New best badge goes off a ${w} wide screen: ` + b); }
+});
+await test("the phone's Back button closes the page on top, pauses a game, and otherwise leaves the app", async page => {
+  const steps = await page.evaluate(async () => { const wait = t => new Promise(r => setTimeout(r, t)), hid = id => document.getElementById(id).classList.contains('hide'), click = id => document.getElementById(id).click(), out = []; store.set('an-tut', '1'); await wait(2500); out.push(['home', backKey(), 1]);
+    for (const [open, page] of [['mset', 'setscreen'], ['mhow', 'howto'], ['mstore', 'locker'], ['mgoals', 'goalsp']]) { click(open); await wait(500); const was = !hid(page); out.push([page, was && backKey(), hid(page)]); await wait(200); }
+    click('mboard'); await wait(600); const was = !hid('lbscreen'); out.push(['top 10', was && backKey(), hid('lbscreen')]); out.push(['home again', backKey(), 1]); game.halt(); game.choose(1); game.start(); return out; });
+  await play(page, 10); steps.push(...await page.evaluate(() => [['playing', backKey(), mode === 'rest'], ['paused', backKey(), mode === 'rest']]));
+  const want = { home: 0, 'home again': 0, paused: 0 }; for (const [name, did, shut] of steps) check(did === (want[name] ?? 1) && shut, `Back did the wrong thing on ${name}: ` + JSON.stringify(steps));
+});
+await test('signs over crews stay below the clock, and the numbers at the edge never hide behind an arrow', async page => {
+  await page.evaluate(() => { store.set('an-tut', '1'); const G = window.game; G.halt(); G.choose(3); G.start(); }); await play(page, 6);
+  const r = await page.evaluate(() => { const G = window.game, real = gl.render; gl.render = () => {}; for (let i = 0; i < 60 * 24; i++) sim.step(1 / 60); sim.events.length = 0; let hid = 0, over = 0, n = 0; const box = e => e.getBoundingClientRect(), vis = e => !e.classList.contains('hide');
+    for (let f = 0; f < 1200; f++) { G.steer([Math.sin(f / 90), Math.cos(f / 140)]); if (sim.swarms[1].alive && f % 200 === 0) sim.swarms[1].stored += 60; G.tick(1 / 60); sim.t = Math.min(sim.t, 200); if (f < 60 || f % 5) continue; const top = box(document.getElementById('top')).bottom, el = [...peeks.filter(Boolean), ...ways].filter(vis).map(box);
+      for (const t of tags) if (t && vis(t) && !t.classList.contains('mine') && box(t).top < top - 4) over++; for (let i = 0; i < el.length; i++) for (let j = i + 1; j < el.length; j++) { const a = el[i], b = el[j]; n++; if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 14 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 14) hid++; } }
+    gl.render = real; return { n, hid, over }; });
+  check(r.n > 100 && r.hid < r.n * .02 && r.over < 6, 'markers cover each other or the clock: ' + JSON.stringify(r));
+});
 await test('the report still knows what happened after a crash', async page => {
   await page.evaluate(() => { const G = window.game; store.set('an-tut', '1'); G.halt(); G.choose(1); G.start(); logErr('error', 'test trouble', 'x\n at somewhere'); }); await page.waitForTimeout(4600); await page.evaluate(() => { store.set = () => {}; });      // as if the app had been killed there and then
   await page.reload(); await page.waitForFunction(() => window.game && !document.getElementById('boot'), null, { timeout: 60000 });

@@ -7,7 +7,7 @@ adb shell am start -n com.actnatural.game/.MainActivity
 sleep 75
 adb exec-out screencap -p > check/1-open.png
 read W H <<< "$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')"
-adb shell input tap $((W / 2)) $((H * 87 / 100)); sleep 60; adb exec-out screencap -p > check/2-play.png
+adb shell input tap $((W / 2)) $((H * 91 / 100)); sleep 60; adb exec-out screencap -p > check/2-play.png
 adb shell input keyevent KEYCODE_BACK; sleep 3
 adb shell dumpsys activity activities | grep -m3 -E "ResumedActivity|topResumed" > check/after-back.txt
 adb shell am start -n com.actnatural.game/.MainActivity; sleep 8
@@ -17,7 +17,7 @@ adb root; sleep 5; adb wait-for-device
 adb shell "ps -A -o PID,NAME | grep sandboxed_process" | tee check/page.txt; for p in $(awk '{print $1}' check/page.txt); do adb shell kill -9 $p; done; sleep 50
 adb exec-out screencap -p > check/4-reopened.png
 adb shell "ps -A -o PID,NAME | grep sandboxed_process" | tee check/page2.txt; adb logcat -d > check/log.txt
-test -s check/page.txt && { cmp -s check/page.txt check/page2.txt || test ! -s check/page2.txt; } && echo "page before and after:" && cat check/page.txt check/page2.txt
+cmp -s check/page.txt check/page2.txt && { echo "::error::The game's page was never closed, so this proves nothing"; exit 1; }
 test -s check/page2.txt || { echo "::error::The game's page did not open again after Android closed it"; exit 1; }
 grep -E "chromium|FATAL|AndroidRuntime|BillingClient|Ads" check/log.txt | tail -60 > check/short.txt
 cat check/after-back.txt; tail -30 check/short.txt
