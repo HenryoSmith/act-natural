@@ -145,6 +145,11 @@ function journey(dt) {                                    // up, through the sta
   if (t > 5) { ferry.count = 0; fly = null; const L = sim.swarms[1].c; C.set(...L).normalize(); begin(); }
 }
 $('liftoff').onclick = () => takeOff(null);
+/* the phone's Back button: closes the page or pop-up on top, or pauses a game. 0 means there was nothing to close, and the app goes to the background */
+function backKey() {
+  if (mode === 'play') { pause(); return mode === 'rest' ? 1 : 0; } if (dblOpen()) { $('dblno').click(); return 1; }
+  const b = [...document.querySelectorAll('.pback, #lbclose')].find(e => { const c = e.getBoundingClientRect(), t = c.width && document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); return t && e.contains(t) && !e.classList.contains('off'); }); if (!b) return 0; b.click(); return 1;
+}
 function pause() { $('reportbox').classList.add('hide'); $('report').textContent = errLog.length ? `Copy error report (${errLog.length})` : 'Copy error report'; if (mode !== 'play' || sim.over) return; mode = 'rest'; stick = null; $('stick').style.opacity = 0; show('rest'); }
 function resume() { wakeSound(); mode = 'play'; last = 0; show(''); }
 $('again').onclick = () => start(planet);

@@ -89,7 +89,7 @@ function lbShow(pl = lbTab) {
   }, () => { if (lbTab !== pl) return; rows.innerHTML = '<p>Leaderboard offline.<br>Check your connection.<button class="soft" id="lbretry">Try again</button></p>'; $('lbretry').onclick = () => lbShow(pl); });
 }
 function askName(after) { const nb = $('namebox'); nb.classList.remove('hide'); const inp = $('nameinput'); inp.value = store.get('an-name') || ''; $('namesave').onclick = () => { const v = inp.value.replace(/[^A-Za-z0-9 _.!-]/g, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); return; } vet(v, inp, () => { store.set('an-name', v); nb.classList.add('hide'); for (const n of Object.keys(PlanetSim.PLANETS)) { const b = bestOf(+n); if (b > 0) lbSubmit(+n, b).catch(() => {}); } after && after(); }); }; }
-const BUILD = 'v124', errLog = [], fps = [];
+const BUILD = 'v125', errLog = [], fps = [];
 function logErr(kind, msg, stack = '') { const key = kind + msg; const old = errLog.find(e => e.key === key); if (old) { old.n++; return; } errLog.push({ key, kind, msg: String(msg).slice(0, 300), stack: String(stack || '').slice(0, 700), t: (() => { try { return sim ? +sim.t.toFixed(1) : 0; } catch { return 0; } })(), n: 1, at: new Date().toISOString().slice(11, 19) }); if (errLog.length > 12) errLog.shift(); try { BOX.errs.push(`${kind}: ${String(msg).slice(0, 200)} ${String(stack || '').split('\n').slice(1, 4).join(' ').slice(0, 300)}`); if (BOX.errs.length > 6) BOX.errs.shift(); boxSave(); } catch {} const b = document.getElementById('report'); if (b) { b.classList.add('has'); b.textContent = `Copy error report (${errLog.length})`; } let playing = false; try { playing = mode === 'play'; } catch {} if (playing && !window.toldErr) { window.toldErr = 1; feed('Something went wrong. Pause and tap Copy error report', 4000); } }
 /* ---------- the black box ----------
    A crash or a freeze takes everything in memory with it, so the last thing the game was doing is written down as it goes: a line for each big step, how it was running every few seconds, and any errors. The next time it opens, that becomes "last time" in the report */
@@ -106,11 +106,11 @@ function report() {
   const g = gl.getContext(), dbg = g.getExtension('WEBGL_debug_renderer_info'), w = sim && sim.swarms[1], f = fps.length ? (fps.reduce((a, b) => a + b, 0) / fps.length).toFixed(0) : '?';
   const lines = [`Act Natural! ${BUILD} report ${new Date().toISOString()}`, `planet ${sim ? sim.place.name : '-'} | mode ${mode} | time ${sim ? sim.t.toFixed(1) : '-'}s | crowd ${w ? w.count : '-'} drawn ${w ? w.drawn : '-'} | mega ${w ? (w.mega > 0 ? 'on' : 'off') : '-'} | fly ${sim && sim.fly ? (sim.fly.train ? 'train' : 'cannon') : 'no'}`,
     `gpu ${dbg ? g.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)} | context lost ${g.isContextLost()} | canvas ${gl.domElement.width}x${gl.domElement.height} @${gl.getPixelRatio().toFixed(2)} | fps ~${f}`,
-    `draw calls ${gl.info.render.calls} | triangles ${gl.info.render.triangles} | geometries ${gl.info.memory.geometries} | textures ${gl.info.memory.textures}`, `device ${navigator.userAgent}`, '',
+    `draw calls ${gl.info.render.calls} | triangles ${gl.info.render.triangles}${(() => { try { return covered; } catch { return 0; } })() ? ' in the last picture drawn (nothing is drawn on this screen)' : ''} | geometries ${gl.info.memory.geometries} | textures ${gl.info.memory.textures}`, `device ${navigator.userAgent}`, '',
     errLog.length ? 'errors:' : 'errors: none recorded', ...errLog.map(e => `[${e.at} t=${e.t}s x${e.n}] ${e.kind}: ${e.msg}${e.stack ? '\n  ' + e.stack.split('\n').slice(0, 6).join('\n  ') : ''}`), '', ...boxOld()];
   return lines.join('\n');
 }
-addEventListener('resize', size); size(); gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); logErr('gl', 'WebGL context lost'); }); gl.domElement.addEventListener('webglcontextrestored', () => { logErr('gl', 'WebGL context restored'); size(); });
+addEventListener('resize', size); size(); gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); logErr('gl', 'WebGL context lost'); try { if (mode === 'play') pause(); } catch {} }); gl.domElement.addEventListener('webglcontextrestored', () => { logErr('gl', 'WebGL context restored'); size(); });
 
 /* One small shader draws everything: flat colour, soft sun, cool shade and a bright rim. */
 const LIT = `

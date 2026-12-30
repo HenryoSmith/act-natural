@@ -67,11 +67,11 @@ const itemShape = (tab, id) => tab === 'hat' ? glue(HATPARTS[id]()) : tab === 'c
 /* camera distance for each kind of thumbnail */
 const THUMB = { hat: [4.3, .2], coat: [3.7, -.05], mask: [2.1, .9], ship: [3.3, .4], trail: [3, .5] };
 function makeThumbs(tab, only) {
-  const p = preview(), { r, cm, mesh } = p, cv = r.domElement, keep = mesh.geometry; r.setPixelRatio(1); r.setSize(160, 160, false); cm.aspect = 1; cm.updateProjectionMatrix(); mesh.rotation.set(0, -.35, 0); mesh.position.set(0, 0, 0);
+  const p = preview(), { r, cm, mesh } = p, cv = r.domElement, keep = mesh.geometry; r.setPixelRatio(1); r.setSize(160, 160, false); cm.clearViewOffset(); cm.aspect = 1; cm.updateProjectionMatrix(); mesh.rotation.set(0, -.35, 0); mesh.position.set(0, 0, 0);
   for (const id in SHOP[tab]) { if ((only && id !== only) || thumbs[tab + ':' + id] || id === 'none') continue; const g = itemShape(tab, id); mesh.geometry = g; aim3(cm, g, ...THUMB[tab]); if (tab === 'mask') { cm.position.set(.9, 2.5, 3.6); cm.lookAt(.05, 2.05, 0); } pvRender(); thumbs[tab + ':' + id] = cv.toDataURL(); g.dispose(); }
   mesh.geometry = keep;
 }
-function lkSize() { const p = preview(), st = $('lkstage'), w = st.clientWidth, h = st.clientHeight; p.r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); p.r.setSize(w, h, false); p.cm.aspect = w / h; p.cm.updateProjectionMatrix(); }
+function lkSize() { const p = preview(), st = $('lkstage'), w = st.clientWidth, h = st.clientHeight; p.r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); p.r.setSize(w, h, false); p.cm.setViewOffset(w, h - 46, 0, 0, w, h); p.cm.aspect = w / (h - 46); p.cm.updateProjectionMatrix(); }      // the bottom 46 pixels are for the name
 function lkShowLook() {
   const p = preview(), old = p.mesh.geometry;
   p.mesh.geometry = lkTab === 'ship' ? glue(SHIPPARTS[lkSel.ship]()) : lkTab === 'trail' ? trailShape(lkSel.trail) : makeCoat(lkSel); old.dispose();

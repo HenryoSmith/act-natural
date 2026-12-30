@@ -123,6 +123,7 @@ let tickAt = -1, plus = 0;
 function shout(text, big) { const d = document.createElement('div'); d.className = big ? 'plus huge' : 'plus'; d.textContent = text; const vw = innerWidth, vh = innerHeight; d.style.left = (big ? Math.min(vw - 110, Math.max(110, spot[0])) : Math.min(vw - 50, Math.max(10, spot[0] + 30 + Math.random() * 26))) + 'px'; d.style.top = Math.min(vh - 140, Math.max(200, spot[1] + (big ? -30 : 8))) + 'px'; if (big && text.length > 15) { d.style.fontSize = Math.min(30, vw * 1.4 / text.length) + 'px'; d.style.left = vw / 2 + 'px'; d.style.whiteSpace = 'nowrap'; } $('marks').append(d); setTimeout(() => d.remove(), big ? 1100 : 800); }
 const say = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 let slow = 0, siren = 0, leader = 0, leadT = 0;
+let hudLow = 96, lowN = 0;      // signs over crews and places stay below the clock and the leaderboard
 const onScreen = (x, y, z, up) => { tmp.set(x, y, z); const seen = tmp.dot(pos) / (R * pos.length()) > R / pos.length() - .02; tmp.multiplyScalar(1 + up / R).project(cam); return { seen, x: (tmp.x + 1) / 2 * W, y: (1 - tmp.y) / 2 * H, z: tmp.z }; };
 /* the same grow and wiggle as the arrows at the edge (callyou in style.css), for a sign that is on the screen */
 const callOut = el => { const t = (performance.now() - (el._c ||= performance.now())) % 2800 / 1000, up = Math.min(1, t / .16) * (1 - Math.max(0, Math.min(1, (t - .9) / .3))); return ` scale(${(1.06 + .44 * up).toFixed(3)}) rotate(${(up * Math.sin(t * 19) * 9).toFixed(1)}deg)`; };
@@ -138,10 +139,10 @@ function point(el, q, text) {                              // an arrow at the ed
   if (fresh || el._a === undefined) el._a = el._g = want; else if (Math.abs(gap(want, el._g)) > (n < -.55 ? .9 : .12)) el._g = want;
   if (el._a !== el._g) { const d = gap(el._g, el._a); el._a = Math.abs(d) < .01 ? el._g : el._a + d * Math.min(1, dt * 14); }
   const ux = Math.cos(el._a), uy = Math.sin(el._a), room = el._room = (el._room ?? 32) + ((el.classList.contains('full') ? 50 : 32) - (el._room ?? 32)) * Math.min(1, dt * 10), top = (W > H ? 120 : 196) + room - 32, hw = W / 2 - room, hh = (H - top - room - 2) / 2, k = Math.min(hw / Math.abs(ux || 1e-6), hh / Math.abs(uy || 1e-6));
-  el.style.transform = `translate(${W / 2 + ux * k}px,${top + hh + uy * k}px)`; el.firstElementChild.style.transform = `rotate(${Math.atan2(uy, ux)}rad)`; if (text !== undefined) say(el.lastElementChild, text);
+  el._x = W / 2 + ux * k; el._y = top + hh + uy * k; el.style.transform = `translate(${el._x}px,${el._y}px)`; el.firstElementChild.style.transform = `rotate(${Math.atan2(uy, ux)}rad)`; if (text !== undefined) say(el.lastElementChild, text);
 }
 function hud(dt) {
-  const me = sim.swarms[1], P = sim.P, live = !sim.over, A = me.lead * 3, you = [P[A], P[A + 1], P[A + 2]], far = q => Math.hypot(q[0] - you[0], q[1] - you[1], q[2] - you[2]), fits = p => p.seen && p.z < 1 && p.x > 8 && p.x < W - 8 && p.y > 96 && p.y < H - 8; let danger = 0; const threats = [];
+  const me = sim.swarms[1], P = sim.P, live = !sim.over, A = me.lead * 3, you = [P[A], P[A + 1], P[A + 2]], far = q => Math.hypot(q[0] - you[0], q[1] - you[1], q[2] - you[2]), fits = p => p.seen && p.z < 1 && p.x > 8 && p.x < W - 8 && p.y > hudLow && p.y < H - 8; let danger = 0; const threats = [];
   if (live) lastFight = me.count || lastFight;
   for (let s = 1; s < SW; s++) {
     const w = sim.swarms[s], a = w.lead * 3, on = w.alive && live && (s === 1 || sim.arrived) && !(s === 1 && sim.fly && sim.fly.train); if (!on) { tags[s].classList.add('hide'); continue; }
@@ -154,9 +155,12 @@ function hud(dt) {
   { const pl = sim.planes.find(p => p.ph !== 'out'); if (pl) { const p = onScreen(pl.pos[0], pl.pos[1], pl.pos[2], pl.h + 3.2); pin(planeTag, live && fits(p), p, pl.ph === 'unload' ? sim.kit?.planeLook?.out || 'Passengers!' : sim.kit?.planeLook?.name || 'Arrivals'); } else planeTag.classList.add('hide'); }
   { const me = sim.swarms[1], l = me.lead * 3; let q = null, bd = 1e9; if (sim.has.drops) for (const d of sim.drops) { const g = Math.hypot(d.p[0] - sim.P[l], d.p[1] - sim.P[l + 1], d.p[2] - sim.P[l + 2]); if (g < bd) { bd = g; q = d; } } if (q) { const p = onScreen(q.p[0], q.p[1], q.p[2], q.h + (q.landed ? 1.4 : 3.2)); pin(dropTag, live && fits(p), p, q.landed ? (q.kind === 'rush' ? 'Speed boost!' : sim.kit?.dropLook?.crowd || 'Survivors!') : sim.kit?.dropLook?.name || 'Supply drop'); } else dropTag.classList.add('hide'); }
   sim.boosts.forEach((b, i) => { if (i > 2) return; const p = onScreen(...b.p, 3.4), ok = live && b.alive && fits(p); pin(boostTags[i], ok, p, 'Mega!'); if (ok) tell('boost', 'Grab the glowing orb to go mega!', 2400); }); for (let i = sim.boosts.length; i < 3; i++) boostTags[i].classList.add('hide');
+  const taken = ways.filter(e => !e.classList.contains('hide')).map(e => [e._x, e._y, 43]);      // the numbers at the edge slide along it so none is hidden behind an arrow or another number
   for (let s = 2; s < SW; s++) { const w = sim.swarms[s], el = peeks[s]; if (!sim.arrived) { el.classList.add('hide'); continue; } const v = [w.c[0] - you[0], w.c[1] - you[1], w.c[2] - you[2]], g = Math.hypot(...v) - w.rad, a = w.lead * 3, p = onScreen(P[a], P[a + 1], P[a + 2], 1.6); if (!live || !w.alive || g > 46 || g < 4 || fits(p)) { el.classList.add('hide'); continue; }
     let dx = v[0] * Rt.x + v[1] * Rt.y + v[2] * Rt.z, dy = -(v[0] * F.x + v[1] * F.y + v[2] * F.z); const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const cx = W / 2, cy = (H + 230) / 2, k = Math.min(dx ? (dx > 0 ? W - 34 - cx : cx - 34) / Math.abs(dx) : 1e9, dy ? (dy > 0 ? H - 44 - cy : cy - 232) / Math.abs(dy) : 1e9);
-    el.classList.remove('hide'); el.style.transform = `translate(${cx + dx * k}px,${cy + dy * k}px) translate(-50%,-50%)`; el.style.background = sim.racers[s - 2] ? sim.racers[s - 2].color : '#20264f'; el.classList.toggle('bad', w.eff > me.count); say(el.lastChild, String(w.eff)); el.firstChild.style.transform = `rotate(${Math.atan2(dy, dx) * 180 / Math.PI + 90}deg)`; el.style.opacity = g > 36 ? .75 : 1; }
+    { const q = [cx + dx * k, cy + dy * k], along = q[0] > 40 && q[0] < W - 40 ? 0 : 1, base = q[along], lo = along ? 232 : 34, hi = along ? H - 44 : W - 34; for (let n = 0; n < 3; n++) for (const t of taken) if (Math.abs(q[0] - t[0]) < t[2] && Math.abs(q[1] - t[1]) < t[2]) { const up = q[along] >= t[along] ? 1 : -1; q[along] = t[along] + up * t[2]; if (q[along] < lo || q[along] > hi) q[along] = t[along] - up * t[2]; }
+      const off = q[along] - base; el._off = el.classList.contains('hide') || el._al !== along ? off : (el._off || 0) + (off - (el._off || 0)) * Math.min(1, dt * 12); el._al = along; taken.push([...q, 34]); q[along] = base + el._off; el.classList.remove('hide'); el.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px) translate(-50%,-50%)`; }
+    el.style.background = sim.racers[s - 2] ? sim.racers[s - 2].color : '#20264f'; el.classList.toggle('bad', w.eff > me.count); say(el.lastChild, String(w.eff)); el.firstChild.style.transform = `rotate(${Math.atan2(dy, dx) * 180 / Math.PI + 90}deg)`; el.style.opacity = g > 36 ? .75 : 1; }
   findStar(live && mode === 'play', you, far, fits);
   sim.stations.forEach((st, i) => { const p = onScreen(...st.p, 3.1), ok = live && st.alive && fits(p); if (ok && me.count >= st.need) p.x = Math.max(76, Math.min(W - 76, p.x)); pin(tags[SW + i], ok, p, me.count >= st.need ? CAPTURE : String(st.need), me.count >= st.need); tags[SW + i].style.opacity = me.count >= st.need ? '' : '.5'; });
   const home = sim.pads.slice().sort((a, b) => far(a.p) - far(b.p))[0], hp = onScreen(...home.p, 0), hideHome = !live || me.carry < 5 || (hp.seen && hp.x > W * .05 && hp.x < W * .95 && hp.y > 190 && hp.y < H - 20);
@@ -166,7 +170,7 @@ function hud(dt) {
   { const o = (danger * .8).toFixed(2), c = Math.sin(clockT * 11) > 0 ? '#ff2a3c' : '#ff9a1f', el = $('edge'); if (el._o !== o) el.style.opacity = el._o = o; if (danger && el._c !== c) el.style.color = el._c = c; }
   if (danger > .15 && (siren -= dt) < 0) { siren = .42; note(247, 0, .2, 'triangle', .1, 330); note(330, .2, .2, 'triangle', .1, 247); }
   if ((slow -= dt) > 0) return; slow = .32; if (plus) { shout('+' + plus); plus = 0; }
-  const full = me.carry >= me.limit; say($('count'), String(me.count));
+  if (!(lowN++ % 6)) hudLow = Math.max(96, $('top').getBoundingClientRect().bottom + 34); const full = me.carry >= me.limit; say($('count'), String(me.count));
   { const g = $('megabar'), m = me.mega || 0; g.classList.toggle('hide', !(m > 0) || !live); if (m > 0) { say(g.children[1], String(Math.ceil(m))); g.lastElementChild.firstElementChild.style.width = (m / sim.TUNE.mega.time * 100).toFixed(1) + '%'; g.classList.toggle('low', m < 5); } }
   if (!training) { const left = Math.max(0, sim.limit - sim.t), el = $('timer'); say(el, clock(Math.ceil(left))); $('clock').classList.toggle('low', left < 30); $('clock').classList.toggle('tick', left < 10.5 && left > 0); if (live && left < 10.5 && Math.ceil(left) !== tickAt) { tickAt = Math.ceil(left); sfx('tock', { rate: left < 4 ? 1.335 : 1, v: left < 4 ? 2 : 0, exact: 1 }); } }
   say($('held'), full ? 'Full!' : `${Math.max(0, me.carry)}/${me.limit}`); $('mine').classList.toggle('full', full); { const [a, b] = $('load').children, f = Math.min(1, me.belly / me.limit); a.style.width = Math.max(0, Math.min(1, me.carry / me.limit) - f) * 100 + '%'; b.style.width = f * 100 + '%'; } if (full) tell('full', 'Full! Run back to your ship', 2600);
@@ -186,10 +190,12 @@ const mark = (who, text, cls) => { const w = sim.swarms[who], a = w.lead * 3, q 
 let fullT = -9, busyCops = 0;
 let realDt = 0;
 /* the home screen and the Store cover the whole screen, so nothing behind them is worked out or drawn. The planet from the last game used to go on being drawn back there at full quality */
-let covered = null; const underCover = () => mode === 'menu' || !$('locker').classList.contains('hide');
+let covered = null, resting = 0; const underCover = () => mode === 'menu' || !$('locker').classList.contains('hide');
 function tick(dt) {
   if (!sim) return; realDt = dt;
   { const c = underCover(); if (c !== covered) { covered = c; $('view').style.visibility = c ? 'hidden' : ''; } if (c) { try { soundStep(dt); } catch (err) { logErr('sound', err && err.message, err && err.stack); } return; } }
+  /* behind the results the whole planet is in view, which is two to three times as much to draw as a game, and all it does is turn slowly. Thirty times a second looks the same and costs no more than playing. Behind the pause page and the extra time offer nothing moves and it is all blurred, so a few times a second is plenty */
+  { const gap = mode === 'end' && far > .98 ? 1 / 32 : mode === 'rest' || mode === 'offer' ? 1 / 6 : 0; if (gap && (resting += dt) < gap) return; if (gap) dt = Math.min(.1, resting); resting = 0; }
   if (mode === 'fly') journey(dt);
   if (mode === 'intro' && intro) introStep(dt);
   if (mode === 'play') {

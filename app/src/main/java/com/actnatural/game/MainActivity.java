@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.method.ScrollingMovementMethod;
 import android.view.Gravity;
 import android.view.View;
@@ -44,6 +45,8 @@ public class MainActivity extends Activity {
     private final StringBuilder log = new StringBuilder();
     private LinearLayout diag;
     private TextView diagText;
+    private boolean showing;
+    private static long stoppedAt;      // when the game's page last stopped by itself
 
     private void note(String line) {
         synchronized (log) { if (log.length() < 20000) log.append(line).append('\n'); }
@@ -96,7 +99,8 @@ public class MainActivity extends Activity {
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail d) {
                 note("web renderer stopped, crashed=" + d.didCrash());
-                showDiag("The game's renderer stopped.");
+                Phone.stopped(d.didCrash());
+                reopen(view);
                 return true;
             }
         });
@@ -146,12 +150,26 @@ public class MainActivity extends Activity {
         extras = new Extras(this, web);
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);      // newer phones don't call onBackPressed
         hideBars();
-        if (saved != null) web.restoreState(saved);
-        else web.loadUrl("https://appassets.androidplatform.net/assets/game/index.html");
+        if (saved == null || web.restoreState(saved) == null) web.loadUrl("https://appassets.androidplatform.net/assets/game/index.html");
+    }
+
+    /** Android can close the part that draws the game, usually to get memory back while another app is open. The page is dead after that, so it is opened again: straight away, or when the player comes back. If it happens twice in a minute something is really wrong, and the report says what */
+    private void reopen(WebView dead) {
+        if (dead != web) return;
+        ViewGroup in = (ViewGroup) dead.getParent();
+        if (in != null) in.removeView(dead);
+        web = null;
+        dead.destroy();
+        long now = SystemClock.elapsedRealtime();
+        boolean again = stoppedAt > 0 && now - stoppedAt < 60000;
+        stoppedAt = now;
+        if (again) showDiag("The game keeps stopping on this phone. Restarting the phone, or updating Android System WebView in the Play Store, usually fixes this.");
+        else if (showing) recreate();
     }
 
     /** older phones can take a while, so the game gets 45 seconds before anything is said. If it starts after all, the message goes away by itself */
     private void checkStarted() {
+        if (web == null) return;
         web.evaluateJavascript("window.game?1:0", r -> {
             if ("1".equals(r)) { diag.setVisibility(View.GONE); return; }
             later.postDelayed(this::checkStarted, 5000);
@@ -190,11 +208,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        web.saveState(out);
+        if (web != null) web.saveState(out);
     }
 
     @Override
     protected void onPause() {
+        showing = false;
+        if (web == null) { super.onPause(); return; }
         // pause the round when the app goes to the background
         web.evaluateJavascript("(function(){var b=document.getElementById('pause');if(window.game&&game.mode==='play'&&b)b.click();})()", null);
         web.onPause();
@@ -204,9 +224,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        showing = true;
+        if (web == null) { if (diag.getVisibility() != View.VISIBLE) recreate(); return; }      // its page was closed while the player was away
         web.onResume();
         extras.resume();      // a payment may have finished while the player was away
         web.evaluateJavascript("typeof wakeSound==='function'&&wakeSound()", null);   // the phone may have put the sound to sleep
+    }
+
+    @Override
+    protected void onDestroy() {
+        later.removeCallbacksAndMessages(null);
+        if (web != null) { web.destroy(); web = null; }      // otherwise the old page plays on where nobody can see it
+        super.onDestroy();
     }
 
     @Override
@@ -214,8 +243,8 @@ public class MainActivity extends Activity {
     public void onBackPressed() { goBack(); }
 
     private void goBack() {
-        // back pauses a round in progress; otherwise it sends the app to the background
-        web.evaluateJavascript("(function(){var b=document.getElementById('pause');if(window.game&&game.mode==='play'&&b){b.click();return 1}return 0})()",
-                r -> { if (!"1".equals(r)) moveTaskToBack(true); });
+        // back closes the page on top or pauses a round (backKey in js/menus.js). With nothing to close, it sends the app to the background
+        if (web == null) { moveTaskToBack(true); return; }
+        web.evaluateJavascript("typeof backKey==='function'&&window.game?backKey():0", r -> { if (!"1".equals(r)) moveTaskToBack(true); });
     }
 }

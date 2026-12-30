@@ -25,11 +25,16 @@ final class Phone {
     private final Activity activity;
     Phone(Activity activity) { this.activity = activity; }
 
+    /** times the page that draws the game stopped and was opened again, for the error report */
+    private static final StringBuilder stops = new StringBuilder();
+    static synchronized void stopped(boolean crashed) { if (stops.length() < 600) stops.append("  ").append(new SimpleDateFormat("d MMM HH:mm:ss", Locale.UK).format(new Date())).append(crashed ? "  the game's page CRASHED and was opened again\n" : "  Android closed the game's page to free memory, and it was opened again\n"); }
+    private static synchronized String pageStops() { return stops.toString(); }
+
     /** why Android says the app stopped the last few times: a crash, a freeze, not enough memory, or you closing it. For a freeze it also gives the first lines of what the app was busy with */
     @JavascriptInterface
     public String exits() {
-        if (Build.VERSION.SDK_INT < 30) return "";
-        StringBuilder out = new StringBuilder();
+        StringBuilder out = new StringBuilder(pageStops());
+        if (Build.VERSION.SDK_INT < 30) return out.toString();
         try {
             String[] why = {"unknown", "closed itself", "killed by a signal", "NOT ENOUGH MEMORY", "CRASH in the app", "CRASH in native code", "FROZE (not answering)", "could not start", "permission change", "too much power or memory used", "closed by you", "closed by you", "something it needs stopped", "other", "frozen by the phone", "app updated or changed", "app updated or changed"};
             SimpleDateFormat day = new SimpleDateFormat("d MMM HH:mm:ss", Locale.UK);
