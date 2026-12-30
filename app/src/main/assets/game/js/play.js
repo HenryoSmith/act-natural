@@ -128,18 +128,25 @@ const onScreen = (x, y, z, up) => { tmp.set(x, y, z); const seen = tmp.dot(pos) 
 /* the same grow and wiggle as the arrows at the edge (callyou in style.css), for a sign that is on the screen */
 const callOut = el => { const t = (performance.now() - (el._c ||= performance.now())) % 2800 / 1000, up = Math.min(1, t / .16) * (1 - Math.max(0, Math.min(1, (t - .9) / .3))); return ` scale(${(1.06 + .44 * up).toFixed(3)}) rotate(${(up * Math.sin(t * 19) * 9).toFixed(1)}deg)`; };
 function pin(el, on, p, text, call) { if (!call) el._c = 0; el.classList.toggle('hide', !on); if (on) { if (text !== undefined) say(el.lastElementChild || el, text); el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)${call ? callOut(el) : ''}`; } }
+/* markers at the edge of the screen move along it to make room for each other: el wants to be at q, and taken is where the others are, each with the room it needs */
+function slide(el, q, along, lo, hi, taken, room, dt) {
+  const base = q[along], other = 1 - along, near = taken.filter(t => Math.abs(q[other] - t[other]) < t[2]), free = v => v >= lo && v <= hi && near.every(t => Math.abs(v - t[along]) >= t[2] - .01), was = base + (el._al === along ? el._off || 0 : 0);
+  if (!near.every(t => Math.abs(base - t[along]) >= t[2])) { const ok = near.flatMap(t => [t[along] - t[2], t[along] + t[2]]).filter(free); if (ok.length) q[along] = ok.reduce((a, b) => Math.abs(b - base) + Math.abs(b - was) * .5 < Math.abs(a - base) + Math.abs(a - was) * .5 ? b : a); }
+  const off = q[along] - base; el._off = el._al !== along || el.classList.contains('hide') ? off : (el._off || 0) + (off - (el._off || 0)) * Math.min(1, dt * 12); el._al = along; taken.push([...q, room]); q[along] = base + el._off;
+}
+let arrows = [];
 function point(el, q, text) {                              // an arrow at the edge of the screen towards q
   const n = (q[0] * C.x + q[1] * C.y + q[2] * C.z) / R;
   // right round the back of the planet every direction leads there, so only the ship pointer stays (frozen); the others hide
   if (n < -.85 && !el.classList.contains('home')) { el.classList.add('hide'); return; }
-  const fresh = el.classList.contains('hide'); el.classList.remove('hide');
+  const fresh = el.classList.contains('hide'); el.classList.remove('hide'); if (fresh) el._al = -1;
   const tx = q[0] - C.x * n * R, ty = q[1] - C.y * n * R, tz = q[2] - C.z * n * R, want = Math.atan2(-(tx * F.x + ty * F.y + tz * F.z), tx * Rt.x + ty * Rt.y + tz * Rt.z), now = performance.now(), dt = Math.min(.1, (now - (el._t || now)) / 1000); el._t = now;
   const gap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   // ignore small wobbles; when the direction really changes, swing there quickly
   if (fresh || el._a === undefined) el._a = el._g = want; else if (Math.abs(gap(want, el._g)) > (n < -.55 ? .9 : .12)) el._g = want;
   if (el._a !== el._g) { const d = gap(el._g, el._a); el._a = Math.abs(d) < .01 ? el._g : el._a + d * Math.min(1, dt * 14); }
   const ux = Math.cos(el._a), uy = Math.sin(el._a), room = el._room = (el._room ?? 32) + ((el.classList.contains('full') ? 50 : 32) - (el._room ?? 32)) * Math.min(1, dt * 10), top = (W > H ? 120 : 196) + room - 32, hw = W / 2 - room, hh = (H - top - room - 2) / 2, k = Math.min(hw / Math.abs(ux || 1e-6), hh / Math.abs(uy || 1e-6));
-  el._x = W / 2 + ux * k; el._y = top + hh + uy * k; el.style.transform = `translate(${el._x}px,${el._y}px)`; el.firstElementChild.style.transform = `rotate(${Math.atan2(uy, ux)}rad)`; if (text !== undefined) say(el.lastElementChild, text);
+  { const at = [W / 2 + ux * k, top + hh + uy * k], along = hw / Math.abs(ux || 1e-6) <= hh / Math.abs(uy || 1e-6) ? 1 : 0; slide(el, at, along, along ? top : room, along ? top + hh * 2 : W - room, arrows, 50, dt); [el._x, el._y] = at; } el.style.transform = `translate(${el._x}px,${el._y}px)`; el.firstElementChild.style.transform = `rotate(${Math.atan2(uy, ux)}rad)`; if (text !== undefined) say(el.lastElementChild, text);
 }
 function hud(dt) {
   const me = sim.swarms[1], P = sim.P, live = !sim.over, A = me.lead * 3, you = [P[A], P[A + 1], P[A + 2]], far = q => Math.hypot(q[0] - you[0], q[1] - you[1], q[2] - you[2]), fits = p => p.seen && p.z < 1 && p.x > 8 && p.x < W - 8 && p.y > hudLow && p.y < H - 8; let danger = 0; const threats = [];
@@ -158,12 +165,11 @@ function hud(dt) {
   const taken = ways.filter(e => !e.classList.contains('hide')).map(e => [e._x, e._y, 43]);      // the numbers at the edge slide along it so none is hidden behind an arrow or another number
   for (let s = 2; s < SW; s++) { const w = sim.swarms[s], el = peeks[s]; if (!sim.arrived) { el.classList.add('hide'); continue; } const v = [w.c[0] - you[0], w.c[1] - you[1], w.c[2] - you[2]], g = Math.hypot(...v) - w.rad, a = w.lead * 3, p = onScreen(P[a], P[a + 1], P[a + 2], 1.6); if (!live || !w.alive || g > 46 || g < 4 || fits(p)) { el.classList.add('hide'); continue; }
     let dx = v[0] * Rt.x + v[1] * Rt.y + v[2] * Rt.z, dy = -(v[0] * F.x + v[1] * F.y + v[2] * F.z); const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const cx = W / 2, cy = (H + 230) / 2, k = Math.min(dx ? (dx > 0 ? W - 34 - cx : cx - 34) / Math.abs(dx) : 1e9, dy ? (dy > 0 ? H - 44 - cy : cy - 232) / Math.abs(dy) : 1e9);
-    { const q = [cx + dx * k, cy + dy * k], along = q[0] > 40 && q[0] < W - 40 ? 0 : 1, base = q[along], lo = along ? 232 : 34, hi = along ? H - 44 : W - 34; for (let n = 0; n < 3; n++) for (const t of taken) if (Math.abs(q[0] - t[0]) < t[2] && Math.abs(q[1] - t[1]) < t[2]) { const up = q[along] >= t[along] ? 1 : -1; q[along] = t[along] + up * t[2]; if (q[along] < lo || q[along] > hi) q[along] = t[along] - up * t[2]; }
-      const off = q[along] - base; el._off = el.classList.contains('hide') || el._al !== along ? off : (el._off || 0) + (off - (el._off || 0)) * Math.min(1, dt * 12); el._al = along; taken.push([...q, 34]); q[along] = base + el._off; el.classList.remove('hide'); el.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px) translate(-50%,-50%)`; }
+    { const q = [cx + dx * k, cy + dy * k], along = q[0] > 40 && q[0] < W - 40 ? 0 : 1; slide(el, q, along, along ? 232 : 34, along ? H - 44 : W - 34, taken, 34, dt); el.classList.remove('hide'); el.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px) translate(-50%,-50%)`; }
     el.style.background = sim.racers[s - 2] ? sim.racers[s - 2].color : '#20264f'; el.classList.toggle('bad', w.eff > me.count); say(el.lastChild, String(w.eff)); el.firstChild.style.transform = `rotate(${Math.atan2(dy, dx) * 180 / Math.PI + 90}deg)`; el.style.opacity = g > 36 ? .75 : 1; }
   findStar(live && mode === 'play', you, far, fits);
   sim.stations.forEach((st, i) => { const p = onScreen(...st.p, 3.1), ok = live && st.alive && fits(p); if (ok && me.count >= st.need) p.x = Math.max(76, Math.min(W - 76, p.x)); pin(tags[SW + i], ok, p, me.count >= st.need ? CAPTURE : String(st.need), me.count >= st.need); tags[SW + i].style.opacity = me.count >= st.need ? '' : '.5'; });
-  const home = sim.pads.slice().sort((a, b) => far(a.p) - far(b.p))[0], hp = onScreen(...home.p, 0), hideHome = !live || me.carry < 5 || (hp.seen && hp.x > W * .05 && hp.x < W * .95 && hp.y > 190 && hp.y < H - 20);
+  arrows = []; const home = sim.pads.slice().sort((a, b) => far(a.p) - far(b.p))[0], hp = onScreen(...home.p, 0), hideHome = !live || me.carry < 5 || (hp.seen && hp.x > W * .05 && hp.x < W * .95 && hp.y > 190 && hp.y < H - 20);
   if (hideHome) ways[0].classList.add('hide'); else point(ways[0], home.p); ways[0].classList.toggle('full', me.carry >= me.limit);
   const gp = goal && onScreen(...goal.p, 0); if (live && goal && !(gp.seen && gp.x > 0 && gp.x < W && gp.y > 170 && gp.y < H)) point(ways[1], goal.p); else ways[1].classList.add('hide'); ways[1].classList.toggle('full', !!goal && me.count >= goal.need); ways[1].style.opacity = goal && me.count < goal.need ? '.5' : '';
   threats.sort((a, b) => a[0] - b[0]); for (let i = 0; i < 3; i++) if (threats[i]) point(ways[2 + i], threats[i][1].c, String(threats[i][1].eff)); else ways[2 + i].classList.add('hide');
